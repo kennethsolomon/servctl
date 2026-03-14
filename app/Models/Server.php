@@ -62,4 +62,9 @@ class Server extends Model
     {
         return $this->hasMany(Database::class);
     }
+
+    public function metrics(): HasMany
+    {
+        return $this->hasMany(ServerMetric::class);
+    }
 }

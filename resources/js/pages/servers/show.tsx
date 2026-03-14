@@ -171,13 +171,29 @@ export default function ServerShow({ server }: { server: Server }) {
                     </div>
                 )}
 
+                {cpuUsage > 80 && (
+                    <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        CPU usage is critically high at {cpuUsage}%.
+                    </div>
+                )}
+                {ramUsage > 85 && (
+                    <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        Memory usage is critically high at {ramUsage}%.
+                    </div>
+                )}
+                {diskUsage > 80 && (
+                    <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+                        Disk usage is high at {diskUsage}%.
+                    </div>
+                )}
+
                 <div className="grid gap-4 md:grid-cols-3">
                     <ResourceCard
                         title="CPU Usage"
                         value={`${cpuUsage}%`}
                         progress={cpuUsage}
                         icon={Cpu}
-                        color="blue"
+                        color={cpuUsage > 80 ? 'red' : 'blue'}
                     />
                     <ResourceCard
                         title="Memory"
@@ -185,7 +201,7 @@ export default function ServerShow({ server }: { server: Server }) {
                         subtitle={server.ram ? `${server.ram} MB total` : undefined}
                         progress={ramUsage}
                         icon={MemoryStick}
-                        color={ramUsage > 60 ? 'amber' : 'green'}
+                        color={ramUsage > 85 ? 'red' : ramUsage > 60 ? 'amber' : 'green'}
                     />
                     <ResourceCard
                         title="Disk"
@@ -193,7 +209,7 @@ export default function ServerShow({ server }: { server: Server }) {
                         subtitle={server.disk ? `${server.disk} GB total` : undefined}
                         progress={diskUsage}
                         icon={HardDrive}
-                        color="green"
+                        color={diskUsage > 80 ? 'amber' : 'green'}
                     />
                 </div>
 
@@ -278,12 +294,13 @@ function ResourceCard({
     subtitle?: string;
     progress: number;
     icon: React.ComponentType<{ className?: string }>;
-    color: 'blue' | 'amber' | 'green';
+    color: 'blue' | 'amber' | 'green' | 'red';
 }) {
     const colorMap = {
         blue: '[&_[data-slot=progress-indicator]]:bg-blue-500 bg-blue-500/20',
         amber: '[&_[data-slot=progress-indicator]]:bg-amber-500 bg-amber-500/20',
         green: '[&_[data-slot=progress-indicator]]:bg-green-500 bg-green-500/20',
+        red: '[&_[data-slot=progress-indicator]]:bg-red-500 bg-red-500/20',
     };
 
     return (

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\ManageScheduler;
+use App\Actions\ManageWorker;
 use App\Http\Requests\StoreSiteRequest;
 use App\Models\Site;
 use Illuminate\Http\RedirectResponse;
@@ -44,5 +46,33 @@ class SiteController extends Controller
         $site->delete();
 
         return to_route('sites.index');
+    }
+
+    public function startWorker(Site $site, ManageWorker $manageWorker): RedirectResponse
+    {
+        $manageWorker->start($site);
+
+        return back()->with('flash', ['message' => 'Queue worker started.']);
+    }
+
+    public function stopWorker(Site $site, ManageWorker $manageWorker): RedirectResponse
+    {
+        $manageWorker->stop($site);
+
+        return back()->with('flash', ['message' => 'Queue worker stopped.']);
+    }
+
+    public function enableScheduler(Site $site, ManageScheduler $manageScheduler): RedirectResponse
+    {
+        $manageScheduler->enable($site);
+
+        return back()->with('flash', ['message' => 'Scheduler enabled.']);
+    }
+
+    public function disableScheduler(Site $site, ManageScheduler $manageScheduler): RedirectResponse
+    {
+        $manageScheduler->disable($site);
+
+        return back()->with('flash', ['message' => 'Scheduler disabled.']);
     }
 }

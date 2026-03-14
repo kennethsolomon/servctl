@@ -21,7 +21,21 @@ class Site extends Model
         'status',
         'repository',
         'branch',
+        'worker_enabled',
+        'worker_connection',
+        'worker_queue',
+        'worker_tries',
+        'scheduler_enabled',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'worker_enabled' => 'boolean',
+            'worker_tries' => 'integer',
+            'scheduler_enabled' => 'boolean',
+        ];
+    }
 
     public function server(): BelongsTo
     {

@@ -32,6 +32,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('sites/{site}/deployments/{deployment}', [DeployController::class, 'show'])->name('deployments.show');
     Route::post('sites/{site}/deployments/{deployment}/rollback', [DeployController::class, 'rollback'])->name('deployments.rollback');
 
+    Route::post('sites/{site}/worker/start', [SiteController::class, 'startWorker'])->name('sites.worker.start');
+    Route::post('sites/{site}/worker/stop', [SiteController::class, 'stopWorker'])->name('sites.worker.stop');
+    Route::post('sites/{site}/scheduler/enable', [SiteController::class, 'enableScheduler'])->name('sites.scheduler.enable');
+    Route::post('sites/{site}/scheduler/disable', [SiteController::class, 'disableScheduler'])->name('sites.scheduler.disable');
+
+    Route::get('servers/{server}/metrics', [ServerController::class, 'metrics'])->name('servers.metrics');
+
     Route::get('databases', [DatabaseController::class, 'index'])->name('databases.index');
     Route::get('databases/create', [DatabaseController::class, 'create'])->name('databases.create');
     Route::post('databases', [DatabaseController::class, 'store'])->name('databases.store');

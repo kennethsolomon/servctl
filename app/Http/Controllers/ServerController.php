@@ -38,8 +38,18 @@ class ServerController extends Controller
 
     public function show(Server $server): Response
     {
+        $latestMetric = $server->metrics()->latest('recorded_at')->first();
+
+        $serverData = $server->load(['sites', 'services', 'sshKey']);
+
+        if ($latestMetric) {
+            $serverData->cpu_usage = $latestMetric->cpu_percent;
+            $serverData->ram_usage = $latestMetric->ram_percent;
+            $serverData->disk_usage = $latestMetric->disk_percent;
+        }
+
         return Inertia::render('servers/show', [
-            'server' => $server->load(['sites', 'services', 'sshKey']),
+            'server' => $serverData,
         ]);
     }
 
@@ -55,6 +65,16 @@ class ServerController extends Controller
         BootstrapServer::dispatch($server);
 
         return back()->with('flash', ['message' => 'Server bootstrap has been queued.']);
+    }
+
+    public function metrics(Server $server): JsonResponse
+    {
+        $metrics = $server->metrics()
+            ->latest('recorded_at')
+            ->limit(60)
+            ->get();
+
+        return response()->json($metrics);
     }
 
     public function destroy(Server $server): RedirectResponse

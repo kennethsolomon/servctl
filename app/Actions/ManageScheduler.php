@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Actions;
+
+use App\Models\Site;
+use Illuminate\Support\Facades\Crypt;
+use phpseclib3\Crypt\PublicKeyLoader;
+use phpseclib3\Net\SSH2;
+
+class ManageScheduler
+{
+    public function enable(Site $site): void
+    {
+        $ssh = $this->connect($site);
+
+        if (! $ssh) {
+            return;
+        }
+
+        $domain = $site->domain;
+        $cronLine = "* * * * * cd /home/deploy/{$domain}/current && php artisan schedule:run >> /dev/null 2>&1";
+
+        $ssh->exec("(crontab -l 2>/dev/null | grep -v '{$domain}.*schedule:run'; echo '{$cronLine}') | crontab -");
+        $ssh->disconnect();
+
+        $site->update(['scheduler_enabled' => true]);
+    }
+
+    public function disable(Site $site): void
+    {
+        $ssh = $this->connect($site);
+
+        if (! $ssh) {
+            return;
+        }
+
+        $domain = $site->domain;
+
+        $ssh->exec("crontab -l 2>/dev/null | grep -v '{$domain}.*schedule:run' | crontab -");
+        $ssh->disconnect();
+
+        $site->update(['scheduler_enabled' => false]);
+    }
+
+    private function connect(Site $site): ?SSH2
+    {
+        $server = $site->server;
+        $sshKey = $server->sshKey;
+
+        if (! $sshKey) {
+            return null;
+        }
+
+        try {
+            $privateKey = PublicKeyLoader::load(
+                Crypt::decryptString($sshKey->private_key_encrypted)
+            );
+
+            $ssh = new SSH2($server->ip, $server->ssh_port);
+            $ssh->setTimeout(10);
+
+            if (! $ssh->login($server->ssh_user, $privateKey)) {
+                return null;
+            }
+
+            return $ssh;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+}

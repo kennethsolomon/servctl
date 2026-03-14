@@ -1,5 +1,5 @@
-import { Head, router } from '@inertiajs/react';
-import { Rocket, Trash2 } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Clock, Play, Rocket, Square, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,6 +38,11 @@ type Site = {
     web_root: string | null;
     repository: string | null;
     branch: string | null;
+    worker_enabled: boolean;
+    worker_connection: string;
+    worker_queue: string;
+    worker_tries: number;
+    scheduler_enabled: boolean;
     server: Server;
     deployments: Deployment[];
 };
@@ -76,6 +81,8 @@ function formatDate(dateString: string | null): string {
 }
 
 export default function SiteShow({ site }: { site: Site }) {
+    const { flash } = usePage<{ flash: { message: string | null } }>().props;
+
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
         { title: site.domain, href: `/sites/${site.id}` },
@@ -89,6 +96,22 @@ export default function SiteShow({ site }: { site: Site }) {
         if (confirm('Are you sure you want to delete this site? This action cannot be undone.')) {
             router.delete(`/sites/${site.id}`);
         }
+    }
+
+    function handleStartWorker() {
+        router.post(`/sites/${site.id}/worker/start`);
+    }
+
+    function handleStopWorker() {
+        router.post(`/sites/${site.id}/worker/stop`);
+    }
+
+    function handleEnableScheduler() {
+        router.post(`/sites/${site.id}/scheduler/enable`);
+    }
+
+    function handleDisableScheduler() {
+        router.post(`/sites/${site.id}/scheduler/disable`);
     }
 
     return (
@@ -112,6 +135,12 @@ export default function SiteShow({ site }: { site: Site }) {
                         </Button>
                     </div>
                 </div>
+
+                {flash?.message && (
+                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
+                        {flash.message}
+                    </div>
+                )}
 
                 <Card>
                     <CardHeader>
@@ -181,6 +210,71 @@ export default function SiteShow({ site }: { site: Site }) {
                                 ))}
                             </TableBody>
                         </Table>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">Workers & Schedulers</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <Play className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Queue Worker</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    Connection: {site.worker_connection} | Queue: {site.worker_queue} | Tries: {site.worker_tries}
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.worker_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+                                    {site.worker_enabled ? 'Running' : 'Stopped'}
+                                </span>
+                                {site.worker_enabled ? (
+                                    <Button variant="outline" size="sm" onClick={handleStopWorker}>
+                                        <Square className="mr-2 h-4 w-4" />
+                                        Stop
+                                    </Button>
+                                ) : (
+                                    <Button variant="outline" size="sm" onClick={handleStartWorker}>
+                                        <Play className="mr-2 h-4 w-4" />
+                                        Start
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="border-t border-border" />
+
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <Clock className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Task Scheduler</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    Runs artisan schedule:run every minute via cron
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.scheduler_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+                                    {site.scheduler_enabled ? 'Enabled' : 'Disabled'}
+                                </span>
+                                {site.scheduler_enabled ? (
+                                    <Button variant="outline" size="sm" onClick={handleDisableScheduler}>
+                                        <Square className="mr-2 h-4 w-4" />
+                                        Disable
+                                    </Button>
+                                ) : (
+                                    <Button variant="outline" size="sm" onClick={handleEnableScheduler}>
+                                        <Play className="mr-2 h-4 w-4" />
+                                        Enable
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
                     </CardContent>
                 </Card>
             </div>

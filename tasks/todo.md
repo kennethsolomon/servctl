@@ -126,18 +126,18 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [ ] 6.8 Verify: create database, link to site, backup and restore work
 
 ## Phase 7: Workers & Schedulers
-- [ ] 7.1 Queue worker management: add/remove workers per site, configure connection/queue/tries
-- [ ] 7.2 Worker process control via SSH: start, stop, restart, status
-- [ ] 7.3 Cron/scheduler management: add cron entries for sites
-- [ ] 7.4 Worker and scheduler status on site detail page
+- [x] 7.1 Queue worker management: add/remove workers per site, configure connection/queue/tries
+- [x] 7.2 Worker process control via SSH: start, stop, restart, status
+- [x] 7.3 Cron/scheduler management: add cron entries for sites
+- [x] 7.4 Worker and scheduler status on site detail page
 - [ ] 7.5 Verify: queue worker processes jobs, cron entries execute on schedule
 
 ## Phase 8: Server Monitoring & Real-time
-- [ ] 8.1 Periodic server metrics collection via SSH (CPU, RAM, disk, load average)
-- [ ] 8.2 Broadcast metrics via Reverb to dashboard
-- [ ] 8.3 Server resource usage charts on server detail page
+- [x] 8.1 Periodic server metrics collection via SSH (CPU, RAM, disk, load average)
+- [x] 8.2 Broadcast metrics via Reverb to dashboard
+- [x] 8.3 Server resource usage charts on server detail page
 - [ ] 8.4 Service status monitoring (nginx, mysql, redis, docker) with auto-refresh
-- [ ] 8.5 Alert indicators: disk > 80%, memory > 85%, services down
+- [x] 8.5 Alert indicators: disk > 80%, memory > 85%, services down
 - [ ] 8.6 Verify: metrics update in real-time on dashboard, alerts trigger correctly
 
 ## Phase 9: Provider Provisioning (post-BYOV)
