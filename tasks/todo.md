@@ -178,3 +178,168 @@ php artisan migrate:fresh --seed   # Schema valid, seeders run clean
 - **Provider API rate limits**: queue provider API calls, handle retries gracefully
 - **Multi-tenancy isolation**: Docker container resource limits must be enforced strictly
 - **Reverb scaling**: single Reverb instance is fine for v1 (20-50 apps), plan for horizontal scaling later
+
+---
+
+## Phase 10: Functional Email System (Postfix + Dovecot + OpenDKIM + rspamd)
+
+### Goal
+Make the Email page fully functional — creating a mail domain provisions a real mail server on the VPS (Postfix SMTP + Dovecot IMAP), mailboxes actually work, users can send/receive email from clients like Thunderbird/Apple Mail, spam filtering is available as an opt-in, and webmail (Roundcube) is available as an opt-in.
+
+### Three Modes
+Users choose their mail setup complexity at domain creation time:
+1. **None** — No mail services installed. The Email page is informational only (DNS records shown for reference). No server resources consumed. User can upgrade to Standard or Full later.
+2. **Standard** (default) — Postfix + Dovecot + OpenDKIM only. Lightweight (~50MB RAM). Full send/receive, IMAP client access (Apple Mail, Thunderbird, etc.). No spam filtering.
+3. **Full** (opt-in) — adds rspamd (~200MB extra RAM). Spam filtering on inbound mail. User can enable/disable at any time.
+
+Users can switch between modes at any time. Upgrading provisions services; downgrading stops/disables them (does not uninstall, so re-enabling is fast).
+
+Both Standard and Full modes support webmail (Roundcube) as a separate opt-in. None mode has no webmail option.
+
+### Constraints (from findings + security audit)
+- Follow existing Action + Job pattern (Action does SSH work, Job dispatches async)
+- Use `escapeshellarg()` on all user-supplied values in SSH commands (security audit CWE-78)
+- Virtual mailbox setup (not system users) — Dovecot manages storage under `/var/mail/vhosts/`
+- DKIM auto-generated, with manual override option
+- Mail runs on the same VPS the user registered (no dedicated mail node for v1)
+- All existing DB schema (mail_domains, mailboxes, mail_aliases) stays — add columns via new migrations only
+
+### Plan
+
+**Step 10.1: Schema updates**
+- [x] 10.1.1 New migration: add to `mail_domains`:
+  - `mail_mode` (string, default `'none'`) — `none`, `standard`, or `full` (backed enum)
+  - `dkim_private_key_encrypted` (text, nullable) — encrypted DKIM private key
+  - `mail_server_provisioned` (boolean, default false) — tracks if Postfix+Dovecot installed on this server
+  - `webmail_enabled` (boolean, default false) — Roundcube opt-in
+  - `spam_filtering_enabled` (boolean, default false) — rspamd opt-in
+  - `provisioning_log` (text, nullable) — log output for provisioning progress
+- [x] 10.1.1b Create `app/Enums/MailMode.php` — backed string enum: `None`, `Standard`, `Full`
+- [x] 10.1.2 Update MailDomain model: add new fields to fillable/casts, add `dkim_private_key_encrypted` to $hidden
+- [x] 10.1.3 Run `php artisan migrate` — verify clean
+
+**Step 10.2: DKIM key generation action**
+- [x] 10.2.1 Create `app/Actions/GenerateDkimKeyPair.php` — generates 2048-bit RSA key pair using phpseclib3, returns DTO with private key (encrypted) + public key (DNS TXT record value)
+- [x] 10.2.2 Wire into `storeDomain()` in MailController — auto-generate DKIM on domain creation, store private key encrypted + public key in `dkim_key`
+- [x] 10.2.3 Add "Regenerate DKIM" endpoint to allow manual override
+
+**Step 10.3: Mail server provisioning job (Standard mode — Postfix + Dovecot + OpenDKIM)**
+- [x] 10.3.1 Create `app/Actions/ProvisionMailServer.php` — idempotent SSH action that installs on the VPS:
+  - Postfix (SMTP, virtual mailbox config, SASL auth via Dovecot)
+  - Dovecot (IMAP, LMTP delivery, virtual users via passwd-file)
+  - OpenDKIM (signing daemon, milter integration with Postfix)
+  - Firewall: open ports 25, 587, 465, 993 via UFW
+  - **Does NOT install rspamd** — that's a separate opt-in step
+- [x] 10.3.2 Create `app/Jobs/ProvisionMailServerJob.php` — queued job dispatching the action
+- [x] 10.3.3 Wire: when a mail domain is created with mode `standard` or `full`, dispatch `ProvisionMailServerJob` (skip if mode is `none` or `mail_server_provisioned` already true on that server)
+- [x] 10.3.4 On success: set `mail_server_provisioned = true`, update domain status to `active`
+
+**Step 10.4: Virtual domain configuration action**
+- [x] 10.4.1 Create `app/Actions/ConfigureMailDomain.php` — SSH action that:
+  - Adds domain to Postfix `virtual_mailbox_domains`
+  - Creates `/var/mail/vhosts/{domain}/` directory
+  - Deploys DKIM signing key for this domain
+  - Reloads Postfix + OpenDKIM
+- [x] 10.4.2 Called after mail server is provisioned (chained from ProvisionMailServerJob)
+
+**Step 10.5: Mailbox provisioning action**
+- [x] 10.5.1 Create `app/Actions/ProvisionMailbox.php` — SSH action that:
+  - Adds entry to Dovecot virtual users passwd file (`/etc/dovecot/users`)
+  - Adds entry to Postfix virtual mailbox map
+  - Creates maildir at `/var/mail/vhosts/{domain}/{user}/`
+  - Sets quota via Dovecot quota plugin
+  - Runs `postmap` to rebuild hash maps
+- [x] 10.5.2 Wire into `storeMailbox()` — dispatch after DB save
+- [x] 10.5.3 Update mailbox status: `provisioning` → `active` on success, `failed` on error
+
+**Step 10.6: Mail alias provisioning action**
+- [x] 10.6.1 Create `app/Actions/ProvisionMailAlias.php` — SSH action that:
+  - Adds entry to Postfix `virtual_alias_maps`
+  - Runs `postmap` to rebuild
+- [x] 10.6.2 Wire into `storeAlias()` — dispatch after DB save
+
+**Step 10.7: Removal actions**
+- [x] 10.7.1 Create `app/Actions/RemoveMailbox.php` — removes user from Dovecot passwd + Postfix maps, optionally deletes maildir
+- [x] 10.7.2 Create `app/Actions/RemoveMailAlias.php` — removes entry from Postfix virtual alias map
+- [x] 10.7.3 Create `app/Actions/RemoveMailDomain.php` — removes domain from Postfix virtual domains, removes DKIM key, cleans up Dovecot config
+- [x] 10.7.4 Wire into existing `destroyMailbox()`, `destroyAlias()`, `destroyDomain()` in MailController
+
+**Step 10.8: TLS certificates for mail**
+- [x] 10.8.1 Create `app/Actions/RequestMailCertificate.php` — runs certbot for `mail.{domain}` using standalone or nginx plugin
+- [x] 10.8.2 Configure Postfix + Dovecot to use the Let's Encrypt cert
+- [x] 10.8.3 Wire: request cert after DNS is verified and domain is provisioned
+
+**Step 10.9: Spam filtering (rspamd) — opt-in**
+- [x] 10.9.1 Create `app/Actions/EnableSpamFiltering.php` — SSH action that:
+  - Installs rspamd (`apt-get install rspamd`)
+  - Configures rspamd as Postfix milter (adds `smtpd_milters` entry)
+  - Enables rspamd service
+  - Reloads Postfix
+- [x] 10.9.2 Create `app/Actions/DisableSpamFiltering.php` — SSH action that:
+  - Removes rspamd milter from Postfix config
+  - Stops and disables rspamd service
+  - Reloads Postfix
+  - (Does NOT uninstall — just disables, so re-enabling is fast)
+- [x] 10.9.3 Add controller endpoints: `POST /mail/domains/{mailDomain}/spam-filtering/toggle`
+- [x] 10.9.4 Wire: toggle `spam_filtering_enabled` on MailDomain
+
+**Step 10.10: Webmail (Roundcube) — opt-in**
+- [x] 10.10.1 Create `app/Actions/EnableWebmail.php` — SSH action that:
+  - Installs Roundcube (apt or from release tarball)
+  - Configures nginx vhost at `mail.{domain}` (or `webmail.{domain}`)
+  - Configures Roundcube to connect to local Dovecot IMAP + Postfix SMTP
+  - Requests SSL cert for webmail subdomain
+- [x] 10.10.2 Create `app/Actions/DisableWebmail.php` — removes nginx vhost + Roundcube config
+- [x] 10.10.3 Add controller endpoints: `POST /mail/domains/{mailDomain}/webmail/enable` and `DELETE .../webmail/disable`
+- [x] 10.10.4 Wire: toggle `webmail_enabled` on MailDomain
+
+**Step 10.11: UI updates**
+- [x] 10.11.1 Create domain page: add **Mail Mode** radio/select with 3 options:
+  - **None** — "No mail services. DNS records shown for reference only." (no RAM usage)
+  - **Standard** — "Send & receive email. Connect via Apple Mail, Thunderbird, etc." (~50MB RAM)
+  - **Full** — "Standard + spam filtering via rspamd." (~250MB RAM)
+  - Default selection: None
+- [x] 10.11.2 Show domain page: add provisioning status indicator (pending/provisioning/active/failed)
+- [x] 10.11.2b Show domain page: add "Mail Mode" card — shows current mode with option to switch. Upgrading triggers provisioning; downgrading disables services. Show warning when switching modes.
+- [x] 10.11.3 Show DKIM key in DNS config section (already partially done — ensure it shows after auto-generation)
+- [x] 10.11.4 Add A record for `mail.{domain}` to DNS instructions
+- [x] 10.11.5 Add "Client Connection Info" card: IMAP server (`mail.{domain}:993`), SMTP server (`mail.{domain}:587`), username (full email), encryption (STARTTLS/SSL)
+- [x] 10.11.6 Add "Spam Filtering" toggle card — shows status, enable/disable button, RAM usage note
+- [x] 10.11.7 Add "Webmail" toggle card — shows status, enable/disable button, link to `https://mail.{domain}` when enabled
+- [x] 10.11.8 Add "Regenerate DKIM" button with confirmation
+- [x] 10.11.9 Show mailbox status (provisioning/active/failed) with appropriate badge colors
+- [x] 10.11.10 Disable mailbox/alias creation until domain status is `active`
+
+**Step 10.12: Lint + Test + Security**
+- [x] 10.12.1 Run `/laravel-lint` — fix all issues
+- [x] 10.12.2 Write Pest tests: DKIM generation, mail domain provisioning (mock SSH), mailbox CRUD with provisioning, alias CRUD, spam filtering toggle, webmail toggle, DNS verification with DKIM
+- [x] 10.12.3 Run `/laravel-test` — all green (88 tests, 421 assertions)
+- [x] 10.12.4 Run `/security-check` on all changed files — 3 passes: 17 found → fixed, 9 found → fixed, 0 remaining
+
+### Verification Commands
+```bash
+/laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
+/laravel-test          # All tests green
+php artisan migrate    # New migration applies cleanly
+```
+
+### Acceptance Criteria
+- [ ] User can create a mail domain in **None** mode — no services provisioned, only DNS records shown
+- [ ] User can create a mail domain in **Standard** mode — Postfix + Dovecot + OpenDKIM provisioned
+- [ ] User can create a mail domain in **Full** mode — Standard + rspamd provisioned
+- [ ] User can switch between modes at any time (upgrade provisions, downgrade disables)
+- [ ] Adding a mail domain (Standard/Full) auto-generates DKIM keys and shows them in DNS config
+- [ ] Creating a mailbox provisions it on the server — user can connect via Apple Mail / Thunderbird
+- [ ] Creating an alias configures Postfix virtual forwarding
+- [ ] TLS certs are requested for mail.{domain} after DNS verification
+- [ ] Webmail (Roundcube) can be enabled per domain (Standard/Full only)
+- [ ] Deleting domain/mailbox/alias cleans up server-side configs
+- [ ] UI shows mail mode selector, provisioning status, connection info, and opt-in toggles
+- [ ] Mailbox/alias creation disabled when mode is None
+- [ ] All lint, test, and security checks pass
+
+### Risks / Unknowns
+- **Port 25 blocking**: Many VPS providers block outbound port 25 by default (anti-spam). Users may need to request unblock from their provider. We should detect this and show a warning.
+- **Reverse DNS (rDNS)**: For mail deliverability, the server IP needs rDNS set to `mail.{domain}`. This is provider-dependent and we can only instruct the user.
+- **IP reputation**: New IPs have no mail reputation — emails may land in spam initially. Consider adding a deliverability tips section.
+- **Certbot for mail subdomain**: Requires `mail.{domain}` DNS A record pointing to server. Added to DNS instructions in step 10.11.4.

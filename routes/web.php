@@ -119,14 +119,19 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     // ── Mail ────────────────────────────────────────────────────
     Route::get('mail', [MailController::class, 'index'])->name('mail.index');
     Route::get('mail/domains/create', [MailController::class, 'createDomain'])->name('mail.create-domain');
-    Route::post('mail/domains', [MailController::class, 'storeDomain'])->name('mail.store-domain');
+    Route::post('mail/domains', [MailController::class, 'storeDomain'])->name('mail.store-domain')->middleware('throttle:10,1');
     Route::get('mail/domains/{mailDomain}', [MailController::class, 'showDomain'])->name('mail.show-domain');
     Route::delete('mail/domains/{mailDomain}', [MailController::class, 'destroyDomain'])->name('mail.destroy-domain');
     Route::post('mail/domains/{mailDomain}/verify-dns', [MailController::class, 'verifyDns'])->name('mail.verify-dns');
-    Route::post('mail/domains/{mailDomain}/mailboxes', [MailController::class, 'storeMailbox'])->name('mail.store-mailbox');
+    Route::post('mail/domains/{mailDomain}/mailboxes', [MailController::class, 'storeMailbox'])->name('mail.store-mailbox')->middleware('throttle:10,1');
     Route::delete('mail/domains/{mailDomain}/mailboxes/{mailbox}', [MailController::class, 'destroyMailbox'])->name('mail.destroy-mailbox');
-    Route::post('mail/domains/{mailDomain}/aliases', [MailController::class, 'storeAlias'])->name('mail.store-alias');
+    Route::post('mail/domains/{mailDomain}/aliases', [MailController::class, 'storeAlias'])->name('mail.store-alias')->middleware('throttle:10,1');
     Route::delete('mail/domains/{mailDomain}/aliases/{mailAlias}', [MailController::class, 'destroyAlias'])->name('mail.destroy-alias');
+    Route::post('mail/domains/{mailDomain}/regenerate-dkim', [MailController::class, 'regenerateDkim'])->name('mail.regenerate-dkim')->middleware('throttle:5,1');
+    Route::put('mail/domains/{mailDomain}/mail-mode', [MailController::class, 'updateMailMode'])->name('mail.update-mail-mode')->middleware('throttle:5,1');
+    Route::post('mail/domains/{mailDomain}/spam-filtering/toggle', [MailController::class, 'toggleSpamFiltering'])->name('mail.toggle-spam-filtering')->middleware('throttle:5,1');
+    Route::post('mail/domains/{mailDomain}/webmail/enable', [MailController::class, 'enableWebmail'])->name('mail.enable-webmail')->middleware('throttle:5,1');
+    Route::delete('mail/domains/{mailDomain}/webmail/disable', [MailController::class, 'disableWebmail'])->name('mail.disable-webmail')->middleware('throttle:5,1');
 
     // ── Onboarding ──────────────────────────────────────────────
     Route::get('onboarding', [OnboardingController::class, 'index'])->name('onboarding');

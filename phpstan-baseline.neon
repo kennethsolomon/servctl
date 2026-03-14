@@ -19,6 +19,30 @@ parameters:
 			path: app/Actions/CheckServiceStatus.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/ConfigureMailDomain.php
+
+		-
+			message: '#^Parameter \#1 \$payload of static method Illuminate\\Support\\Facades\\Crypt\:\:decryptString\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ConfigureMailDomain.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\ConfigureMailDomain\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ConfigureMailDomain.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ConfigureMailDomain.php
+
+		-
 			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -67,10 +91,88 @@ parameters:
 			path: app/Actions/DetectProjectRuntime.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/DisableSpamFiltering.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\DisableSpamFiltering\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/DisableSpamFiltering.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/DisableSpamFiltering.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/DisableWebmail.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\DisableWebmail\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/DisableWebmail.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/DisableWebmail.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/EnableSpamFiltering.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\EnableSpamFiltering\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/EnableSpamFiltering.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/EnableSpamFiltering.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/EnableWebmail.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\EnableWebmail\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/EnableWebmail.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/EnableWebmail.php
+
+		-
 			message: '#^Method App\\Actions\\Fortify\\CreateNewUser\:\:emailRules\(\) should return array\<int, array\<mixed\>\|Illuminate\\Contracts\\Validation\\Rule\|string\> but returns array\<int, Illuminate\\Validation\\Rules\\Unique\|string\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Actions/Fortify/CreateNewUser.php
+
+		-
+			message: '#^Cannot call method toString\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Actions/GenerateDkimKeyPair.php
 
 		-
 			message: '#^Cannot call method toString\(\) on mixed\.$#'
@@ -157,6 +259,78 @@ parameters:
 			path: app/Actions/ManageWorker.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/ProvisionMailAlias.php
+
+		-
+			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ProvisionMailAlias.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ProvisionMailAlias.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/ProvisionMailServer.php
+
+		-
+			message: '#^Parameter \#1 \$haystack of function str_contains expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ProvisionMailServer.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ProvisionMailServer.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ProvisionMailServer.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/ProvisionMailbox.php
+
+		-
+			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ProvisionMailbox.php
+
+		-
+			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ProvisionMailbox.php
+
+		-
+			message: '#^Parameter \#1 \$password of function password_hash expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ProvisionMailbox.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ProvisionMailbox.php
+
+		-
 			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -191,6 +365,96 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Actions/ProvisionSite.php
+
+		-
+			message: '#^Cannot access property \$private_key_encrypted on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/RemoveMailAlias.php
+
+		-
+			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/RemoveMailAlias.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/RemoveMailAlias.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sshKey\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/RemoveMailDomain.php
+
+		-
+			message: '#^Cannot access property \$private_key_encrypted on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/RemoveMailDomain.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\RemoveMailDomain\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/RemoveMailDomain.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/RemoveMailDomain.php
+
+		-
+			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/RemoveMailbox.php
+
+		-
+			message: '#^Cannot access property \$private_key_encrypted on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/RemoveMailbox.php
+
+		-
+			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/RemoveMailbox.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/RemoveMailbox.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/RequestMailCertificate.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\RequestMailCertificate\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/RequestMailCertificate.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/RequestMailCertificate.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/RequestMailCertificate.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
@@ -403,6 +667,12 @@ parameters:
 			path: app/Http/Controllers/MailController.php
 
 		-
+			message: '#^Call to function abort_unless\(\) with arguments true, 403 and ''Mail services are…'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: app/Http/Controllers/MailController.php
+
+		-
 			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -417,6 +687,36 @@ parameters:
 		-
 			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/MailController.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/MailController.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: app/Http/Controllers/MailController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\MailMode\:\:None will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 5
+			path: app/Http/Controllers/MailController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between App\\Enums\\MailMode and string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/MailController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\MailMode\:\:None will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Http/Controllers/MailController.php
 
@@ -597,6 +897,18 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
 			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/ServerController.php
 
@@ -644,6 +956,12 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/ServerController.php
@@ -703,7 +1021,19 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$repository\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/SiteController.php
@@ -717,7 +1047,25 @@ parameters:
 		-
 			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
-			count: 2
+			count: 3
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
 			path: app/Http/Controllers/SiteController.php
 
 		-
@@ -747,6 +1095,18 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$site of method App\\Actions\\SetupDefaultEnvVars\:\:execute\(\) expects App\\Models\\Site, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Part \$basePath \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
 			count: 1
 			path: app/Http/Controllers/SiteController.php
 
@@ -915,7 +1275,7 @@ parameters:
 		-
 			message: '#^Cannot call method environmentVariables\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: method.nonObject
-			count: 1
+			count: 5
 			path: app/Jobs/DeploySite.php
 
 		-
@@ -926,6 +1286,12 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$arg of function escapeshellarg expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Parameter \#1 \$haystack of function str_contains expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Jobs/DeploySite.php
@@ -957,7 +1323,7 @@ parameters:
 		-
 			message: '#^Part \$basePath \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 5
+			count: 10
 			path: app/Jobs/DeploySite.php
 
 		-
@@ -1655,6 +2021,24 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: tests/Feature/ExampleTest.php
+
+		-
+			message: '#^Cannot access property \$dkim_key on App\\Models\\MailDomain\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Feature/MailTest.php
+
+		-
+			message: '#^Cannot access property \$dkim_private_key_encrypted on App\\Models\\MailDomain\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Feature/MailTest.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Feature/MailTest.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$fingerprint\.$#'

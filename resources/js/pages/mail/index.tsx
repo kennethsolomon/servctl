@@ -24,6 +24,7 @@ type MailDomain = {
     domain: string;
     status: string;
     dns_verified: boolean;
+    mail_mode: 'none' | 'standard' | 'full';
     mailboxes_count: number;
     server: Server | null;
 };
@@ -57,6 +58,7 @@ export default function MailIndex({ mailDomains }: { mailDomains: MailDomain[] }
                                 <TableRow>
                                     <TableHead>Domain</TableHead>
                                     <TableHead>Server</TableHead>
+                                    <TableHead>Mode</TableHead>
                                     <TableHead>Mailboxes</TableHead>
                                     <TableHead>DNS Status</TableHead>
                                     <TableHead>Status</TableHead>
@@ -65,7 +67,7 @@ export default function MailIndex({ mailDomains }: { mailDomains: MailDomain[] }
                             <TableBody>
                                 {mailDomains.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
                                             No mail domains yet. Add your first domain to get started.
                                         </TableCell>
                                     </TableRow>
@@ -79,6 +81,9 @@ export default function MailIndex({ mailDomains }: { mailDomains: MailDomain[] }
                                         <TableCell className="font-medium">{mailDomain.domain}</TableCell>
                                         <TableCell className="font-mono text-muted-foreground">
                                             {mailDomain.server?.name ?? '-'}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge variant="outline" className="capitalize">{mailDomain.mail_mode}</Badge>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">{mailDomain.mailboxes_count}</TableCell>
                                         <TableCell>

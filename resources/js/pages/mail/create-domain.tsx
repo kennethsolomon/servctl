@@ -26,10 +26,32 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Add Domain', href: '/mail/domains/create' },
 ];
 
+const mailModes = [
+    {
+        value: 'none',
+        label: 'None',
+        description: 'No mail services. DNS records shown for reference only.',
+        ram: '0 MB',
+    },
+    {
+        value: 'standard',
+        label: 'Standard',
+        description: 'Send & receive email. Connect via Apple Mail, Thunderbird, etc.',
+        ram: '~50 MB',
+    },
+    {
+        value: 'full',
+        label: 'Full',
+        description: 'Standard + spam filtering via rspamd.',
+        ram: '~250 MB',
+    },
+];
+
 export default function CreateMailDomain({ servers }: { servers: Server[] }) {
     const { data, setData, post, processing, errors } = useForm({
         domain: '',
         server_id: '',
+        mail_mode: 'none',
     });
 
     function submit(e: FormEvent) {
@@ -80,6 +102,39 @@ export default function CreateMailDomain({ servers }: { servers: Server[] }) {
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.server_id} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label>Mail Mode</Label>
+                                <div className="space-y-3">
+                                    {mailModes.map((mode) => (
+                                        <label
+                                            key={mode.value}
+                                            className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                                                data.mail_mode === mode.value
+                                                    ? 'border-blue-500/50 bg-blue-500/5'
+                                                    : 'border-border hover:bg-muted/50'
+                                            }`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="mail_mode"
+                                                value={mode.value}
+                                                checked={data.mail_mode === mode.value}
+                                                onChange={(e) => setData('mail_mode', e.target.value)}
+                                                className="mt-1"
+                                            />
+                                            <div className="flex-1">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-sm font-medium">{mode.label}</span>
+                                                    <span className="font-mono text-xs text-muted-foreground">{mode.ram} RAM</span>
+                                                </div>
+                                                <p className="mt-0.5 text-xs text-muted-foreground">{mode.description}</p>
+                                            </div>
+                                        </label>
+                                    ))}
+                                </div>
+                                <InputError message={errors.mail_mode} />
                             </div>
 
                             <div className="flex items-center gap-3 pt-2">

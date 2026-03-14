@@ -66,3 +66,51 @@ Single scrollable guide page at `/guide` with anchor-linked TOC on right, conten
 - "Guide" sidebar item with BookOpen icon
 - Each section: intro + numbered steps referencing UI locations
 - Uses existing Card/shadcn components, dark theme
+
+---
+
+## Functional Email System (2026-03-14)
+
+### Problem
+The Email page is UI-only. Creating mailboxes/aliases saves to the DB but doesn't provision anything on the actual VPS. Users need fully functional email hosting: send, receive, IMAP client access, spam filtering, and optional webmail.
+
+### Current State
+- **Working:** CRUD for domains/mailboxes/aliases (DB only), DNS verification, full React UI, authorization policies
+- **Missing:** All server-side provisioning — no Postfix, Dovecot, DKIM, spam filter, or SSH commands
+- **SSL:** Certbot installed during bootstrap, but mail-specific certs not yet requested
+- **Firewall:** Only ports 22, 80, 443 open — mail ports (25, 587, 993) blocked
+
+### Chosen Approach: Postfix + Dovecot + OpenDKIM + rspamd
+
+Industry-standard self-hosted mail stack (same as cPanel, Plesk, RunCloud).
+
+| Component | Role |
+|-----------|------|
+| **Postfix** | SMTP — sends and receives mail |
+| **Dovecot** | IMAP — mailbox access via clients (Thunderbird, Apple Mail, etc.) |
+| **OpenDKIM** | DKIM signing for outbound mail (auto-generated, manual override supported) |
+| **rspamd** | Spam filtering (modern, fast, low memory, has web UI) |
+| **Roundcube** | Webmail (optional, auto-provisioned per domain) |
+| **Let's Encrypt** | TLS certs for mail.{domain} (SMTP/IMAP encryption) |
+
+### Key Decisions
+- Mail runs on the same VPS the user registered (no dedicated mail server for v1)
+- DKIM keys auto-generated on domain creation, with option to manually override
+- Webmail (Roundcube) is opt-in per domain, automated installation
+- rspamd chosen over SpamAssassin (faster, lower memory, modern)
+- Firewall ports (25, 587, 465, 993) opened during mail provisioning
+- Virtual mailbox setup (not system users) — Dovecot manages mailbox storage
+
+### Implementation Pieces
+1. **`ProvisionMailDomain` job** — installs mail stack on VPS via SSH (idempotent), generates DKIM, configures virtual domains
+2. **`ProvisionMailbox` action** — creates virtual mailbox user on server via SSH
+3. **`ProvisionMailAlias` action** — updates Postfix virtual alias map via SSH
+4. **`RemoveMailbox` / `RemoveMailAlias` actions** — cleanup via SSH
+5. **`RemoveMailDomain` action** — removes domain config from Postfix/Dovecot
+6. **`EnableWebmail` job** — installs Roundcube on nginx (optional per-domain)
+7. **Firewall** — open mail ports during provisioning
+8. **TLS** — certbot for `mail.{domain}` subdomain
+9. **UI updates** — provisioning status indicators, DKIM key display, webmail toggle, IMAP/SMTP connection info for clients
+
+### Open Questions
+- None — approach approved

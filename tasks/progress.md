@@ -193,3 +193,43 @@
 **Tests:**
 - Updated all 24 affected tests to use project-scoped route names
 - All 84 tests pass, PHPStan L9 clean, Vite build succeeds
+
+## 2026-03-14 — Phase 10: Functional Email System
+
+### What was built
+Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd (opt-in).
+
+**Three mail modes:**
+- **None** (default) — No mail services, DNS records shown for reference only (0 RAM)
+- **Standard** — Postfix + Dovecot + OpenDKIM (~50MB RAM). Full send/receive, IMAP client access.
+- **Full** — Standard + rspamd spam filtering (~250MB RAM). User can toggle on/off.
+
+**Backend (16 new files):**
+- `app/Enums/MailMode.php` — backed string enum (none/standard/full)
+- `app/DTOs/DkimKeyPair.php` — readonly DTO for DKIM key pairs
+- `app/Actions/GenerateDkimKeyPair.php` — 2048-bit RSA via phpseclib3
+- `app/Actions/ProvisionMailServer.php` — idempotent SSH: installs Postfix, Dovecot, OpenDKIM, optionally rspamd, opens firewall ports
+- `app/Actions/ConfigureMailDomain.php` — adds domain to Postfix virtual domains, deploys DKIM key
+- `app/Actions/ProvisionMailbox.php` — creates virtual user in Dovecot + Postfix maps via SSH
+- `app/Actions/ProvisionMailAlias.php` — updates Postfix virtual alias maps
+- `app/Actions/RemoveMailbox.php` / `RemoveMailAlias.php` / `RemoveMailDomain.php` — cleanup via SSH
+- `app/Actions/RequestMailCertificate.php` — certbot for mail.{domain}, configures Postfix/Dovecot TLS
+- `app/Actions/EnableSpamFiltering.php` / `DisableSpamFiltering.php` — rspamd toggle
+- `app/Actions/EnableWebmail.php` / `DisableWebmail.php` — Roundcube toggle
+- `app/Jobs/ProvisionMailServerJob.php` — queued job orchestrating provisioning
+
+**Controller updates:**
+- `MailController` — added `mail_mode` validation, DKIM auto-generation, provisioning dispatch, mode switching, spam/webmail toggles
+- 5 new routes: regenerate-dkim, update-mail-mode, toggle-spam-filtering, enable/disable-webmail
+
+**Frontend updates:**
+- `create-domain.tsx` — 3-mode radio selector with RAM usage indicators
+- `show-domain.tsx` — complete redesign: status badges, Mail Mode card, DNS config (now includes A record), Client Connection Info card (IMAP/SMTP settings), Spam Filtering toggle card, Webmail toggle card, Regenerate DKIM button, mailbox status badges, disabled state when mode is None
+- `index.tsx` — added Mode column to domain list table
+
+**Schema:**
+- New migration adds `mail_mode`, `dkim_private_key_encrypted`, `mail_server_provisioned`, `webmail_enabled`, `spam_filtering_enabled`, `provisioning_log` to mail_domains
+
+**Tests:**
+- 10 mail tests (up from 5): none mode creation, standard mode creation (with DKIM verification), mailbox CRUD (with mocked provisioning), alias CRUD, none mode blocking, delete with cleanup, DKIM regeneration, mode switching
+- All 88 tests pass, PHPStan L9 clean (baseline updated), Vite build succeeds
