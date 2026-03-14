@@ -1,8 +1,8 @@
-# Security Audit — 2026-03-14 (Phase 11: Production Hardening)
+# Security Audit — 2026-03-15 (Phase 12: Fix Security Settings Navigation)
 
-**Scope:** Changed files — Phase 11 security fixes, error pages, loading states
+**Scope:** Changed files on branch `fix/security-settings-navigation`
 **Stack:** Laravel 12 / React TypeScript (Inertia)
-**Files audited:** 11 (2 PHP, 1 bootstrap config, 8 TSX)
+**Files audited:** 5 (1 PHP controller, 1 PHPStan baseline, 3 task files)
 
 ## Critical (must fix before deploy)
 
@@ -22,23 +22,28 @@ None.
 
 ## Passed Checks
 
-**Security Fixes Verified:**
-- `ServerController:57-58` — SSH public key now wrapped with `escapeshellarg()` before interpolation into shell command. CWE-78 resolved.
-- `DeploySite:353-365` — Supervisor config file paths and supervisorctl program names now wrapped with `escapeshellarg()`. Path traversal resolved.
+**Access Control (OWASP A01):**
+- `SecurityController` — `edit` route requires `auth` + `verified` middleware (`routes/settings.php:16`)
+- `update` route has `throttle:6,1` rate limiting (`routes/settings.php:22`)
+- Password update validates current password via `PasswordUpdateRequest` using `currentPasswordRules()` — prevents unauthorized password changes without knowing the existing password
 
-**Error Handling:**
-- `bootstrap/app.php:29-40` — Custom Inertia error pages for 403/404/500/503. Properly checks `!request()->expectsJson()` to avoid breaking API responses. Status code preserved in response.
-- `errors/error.tsx` — No dynamic HTML injection, uses React auto-escaping, generic user-friendly messages (no stack traces or internal details leaked).
+**Removal of `password.confirm` Middleware:**
+- The removed middleware was a UX gate, not a security boundary. The actual security is provided by:
+  1. `auth` + `verified` middleware on the route (must be logged in)
+  2. `current_password` validation on the update action (must know existing password)
+  3. 2FA setup modal has its own confirmation flow
+- No privilege escalation risk — viewing the security settings page reveals no sensitive data (no passwords, no keys)
 
-**React Components:**
-- `loading-button.tsx` — No security concerns. Properly extends ButtonProps, no XSS vectors.
-- All updated form pages use `loading={processing}` which is a boolean from Inertia's `useForm()` — no user-controlled data.
-- No `dangerouslySetInnerHTML` anywhere.
+**Data Protection (OWASP A02):**
+- Password hashing uses Laravel's `Hash` facade (bcrypt by default) — no change
+- No secrets exposed in the view (props: `canManageTwoFactor`, `twoFactorEnabled`, `requiresConfirmation`)
 
-**Production Readiness:**
-- Error pages show generic messages, no internal details
-- Loading states prevent double-submission of forms
-- All changes are additive (no regressions)
+**Input Validation (OWASP A03):**
+- Password update uses `PasswordUpdateRequest` with Fortify rules — no change
+
+**Test Coverage:**
+- Tests updated to match new behavior — old redirect assertion replaced with `assertOk()` + component assertion
+- Password validation tests still verify current password is required
 
 ## Summary
 
