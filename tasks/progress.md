@@ -54,3 +54,19 @@
 - Pest: 40 passed (146 assertions)
 - Vite build: success
 - **Phase 1 complete**
+
+### Steps 2.1-2.3 — Auth pages
+- Updated auth-simple-layout.tsx: servctl logo + branding, left-aligned, bold title
+- Updated login.tsx: "Welcome back", "or" divider, GitHub OAuth button, sign up link
+- Register/ForgotPassword/VerifyEmail inherit new layout automatically
+
+### Step 2.4 — Dashboard
+- Built dashboard.tsx matching mockup: header with title + "Add Server" button
+- 4 StatsCards: Servers (3), Sites (12), Deployments (47), Uptime (99.9%)
+- Two-column bottom: Servers panel (green dots, CPU/RAM with amber warning), Recent Deployments panel (success/failed dots, commit hashes in mono)
+- Currently uses static demo data (will wire to backend in Phase 3+)
+
+### Step 2.5 — Verification
+- Vite build: success
+- Pest: 40 passed (146 assertions)
+- **Phase 2 complete**

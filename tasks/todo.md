@@ -64,11 +64,11 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 1.8 Verify: `php artisan migrate:fresh` runs clean, `/laravel-lint` passes, `/laravel-test` passes
 
 ## Phase 2: Auth & Dashboard
-- [ ] 2.1 Build Login page matching mockup: centered card, logo, email/password inputs, "Forgot password?" link, blue "Sign In" button, "or" divider, "Continue with GitHub" outline button, sign up link
-- [ ] 2.2 Build Register page (same layout as login, additional name + confirm password fields)
-- [ ] 2.3 Build Forgot Password + Email Verification pages (reuse login card layout)
-- [ ] 2.4 Build Dashboard matching mockup: 4 stats cards (Servers/Sites/Deployments/Uptime), two-column bottom (Servers panel with green dots + CPU/RAM, Recent Deployments panel with status dots + commit hashes)
-- [ ] 2.5 Verify: user can register, login, see dashboard, logout
+- [x] 2.1 Build Login page matching mockup: centered card, logo, email/password inputs, "Forgot password?" link, blue "Sign In" button, "or" divider, "Continue with GitHub" outline button, sign up link
+- [x] 2.2 Build Register page (same layout as login, additional name + confirm password fields)
+- [x] 2.3 Build Forgot Password + Email Verification pages (reuse login card layout)
+- [x] 2.4 Build Dashboard matching mockup: 4 stats cards (Servers/Sites/Deployments/Uptime), two-column bottom (Servers panel with green dots + CPU/RAM, Recent Deployments panel with status dots + commit hashes)
+- [x] 2.5 Verify: user can register, login, see dashboard, logout
 
 ## Phase 3: Server Management (Bring Your Own VPS)
 - [ ] 3.1 Build "Add Server" page matching mockup: breadcrumb, card form with Server Name, IP Address, SSH Port + SSH User (side by side), Provider select, Cancel + "Add Server" buttons
