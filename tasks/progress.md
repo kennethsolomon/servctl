@@ -89,3 +89,25 @@
 - Added test-connection + bootstrap routes
 - Updated show.tsx: Test Connection/Bootstrap buttons for pending servers, copyable public key, flash messages
 - Server delete with confirmation already in show.tsx via router.delete
+
+### Phase 4 — Site management (pages + controller)
+- Created SiteController with index/create/store/show/destroy
+- Created StoreSiteRequest with validation
+- Built sites/index.tsx, sites/create.tsx, sites/show.tsx
+- 5 site routes registered
+
+### Phase 5 — Deployment pipeline
+- Created DeployController with deploy/show/rollback
+- Created DeploySite job: SSH clone, composer install, symlink current
+- Created RollbackDeployment job: re-symlink to specified release
+- Built deployments/show.tsx: terminal card with black bg, green $ commands
+- Updated sites/show.tsx: Deploy Now triggers POST, deployment rows clickable
+- 3 deployment routes registered
+
+### Phase 6 — Database management (pages + controller)
+- Created DatabaseController with index/create/store/destroy
+- Created StoreDatabaseRequest with regex validation for db names
+- Built databases/index.tsx, databases/create.tsx
+- 4 database routes registered
+
+**All builds pass, 40 tests green, all routes verified.**

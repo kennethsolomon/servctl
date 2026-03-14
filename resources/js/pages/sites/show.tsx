@@ -81,6 +81,10 @@ export default function SiteShow({ site }: { site: Site }) {
         { title: site.domain, href: `/sites/${site.id}` },
     ];
 
+    function handleDeploy() {
+        router.post(`/sites/${site.id}/deploy`);
+    }
+
     function handleDelete() {
         if (confirm('Are you sure you want to delete this site? This action cannot be undone.')) {
             router.delete(`/sites/${site.id}`);
@@ -98,7 +102,7 @@ export default function SiteShow({ site }: { site: Site }) {
                         <Badge variant="outline">{site.status}</Badge>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm">
+                        <Button variant="outline" size="sm" onClick={handleDeploy}>
                             <Rocket className="mr-2 h-4 w-4" />
                             Deploy Now
                         </Button>
@@ -148,7 +152,11 @@ export default function SiteShow({ site }: { site: Site }) {
                                     </TableRow>
                                 )}
                                 {site.deployments.map((deployment) => (
-                                    <TableRow key={deployment.id}>
+                                    <TableRow
+                                        key={deployment.id}
+                                        className="cursor-pointer"
+                                        onClick={() => router.visit(`/sites/${site.id}/deployments/${deployment.id}`)}
+                                    >
                                         <TableCell>
                                             <div className={`h-2 w-2 rounded-full ${statusColor[deployment.status] ?? 'bg-gray-500'}`} />
                                         </TableCell>

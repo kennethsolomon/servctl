@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Jobs\DeploySite;
+use App\Jobs\RollbackDeployment;
+use App\Models\Deployment;
+use App\Models\Site;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DeployController extends Controller
+{
+    public function deploy(Site $site): RedirectResponse
+    {
+        $deployment = $site->deployments()->create([
+            'branch' => $site->branch,
+            'status' => 'pending',
+        ]);
+
+        DeploySite::dispatch($deployment);
+
+        return to_route('deployments.show', [$site, $deployment]);
+    }
+
+    public function show(Site $site, Deployment $deployment): Response
+    {
+        return Inertia::render('deployments/show', [
+            'site' => $site->load('server'),
+            'deployment' => $deployment,
+        ]);
+    }
+
+    public function rollback(Site $site, Deployment $deployment): RedirectResponse
+    {
+        RollbackDeployment::dispatch($deployment);
+
+        return back()->with('flash', ['message' => 'Rollback has been queued.']);
+    }
+}

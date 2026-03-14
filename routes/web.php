@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DatabaseController;
+use App\Http\Controllers\DeployController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +27,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('sites', [SiteController::class, 'store'])->name('sites.store');
     Route::get('sites/{site}', [SiteController::class, 'show'])->name('sites.show');
     Route::delete('sites/{site}', [SiteController::class, 'destroy'])->name('sites.destroy');
+
+    Route::post('sites/{site}/deploy', [DeployController::class, 'deploy'])->name('sites.deploy');
+    Route::get('sites/{site}/deployments/{deployment}', [DeployController::class, 'show'])->name('deployments.show');
+    Route::post('sites/{site}/deployments/{deployment}/rollback', [DeployController::class, 'rollback'])->name('deployments.rollback');
+
+    Route::get('databases', [DatabaseController::class, 'index'])->name('databases.index');
+    Route::get('databases/create', [DatabaseController::class, 'create'])->name('databases.create');
+    Route::post('databases', [DatabaseController::class, 'store'])->name('databases.store');
+    Route::delete('databases/{database}', [DatabaseController::class, 'destroy'])->name('databases.destroy');
 });
 
 require __DIR__.'/settings.php';

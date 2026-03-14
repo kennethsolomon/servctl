@@ -86,39 +86,39 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [ ] 3.8 Verify: full add-server flow works against a test VPS, specs detected correctly
 
 ## Phase 4: Site Management
-- [ ] 4.1 "Create Site" flow — select server, enter domain, choose type (Laravel, Node, static), PHP version
+- [x] 4.1 "Create Site" flow — select server, enter domain, choose type (Laravel, Node, static), PHP version
 - [ ] 4.2 Site provisioning action via SSH:
   - Create directory structure
   - Generate nginx config (reverse proxy to Docker container or direct)
   - Set up SSL via Let's Encrypt (certbot)
   - Create `.env` file template
-- [ ] 4.3 Site detail page: domain, status, deployment info, environment variables editor
+- [x] 4.3 Site detail page: domain, status, deployment info, environment variables editor
 - [ ] 4.4 Environment variables management (create, update, delete, bulk edit)
 - [ ] 4.5 Domain management: add/remove domains, force HTTPS toggle, www redirect
 - [ ] 4.6 Site settings: PHP version change, web root, delete site
-- [ ] 4.7 Build Site List page matching mockup: table with Status dot, Domain, Server (mono), Type, Branch (mono), Last Deploy (red text for failed)
+- [x] 4.7 Build Site List page matching mockup: table with Status dot, Domain, Server (mono), Type, Branch (mono), Last Deploy (red text for failed)
 - [ ] 4.8 Verify: create a Laravel site, access it via domain, SSL works
 
 ## Phase 5: Deployment Pipeline
 - [ ] 5.1 Git repository connection: link GitHub repo (OAuth or deploy key), select branch
-- [ ] 5.2 Deploy action via SSH:
+- [x] 5.2 Deploy action via SSH:
   - Clone/pull repo into release directory
   - Run build commands (composer install, npm build, migrations)
   - Symlink current release
   - Restart services (php-fpm, queue workers)
   - Zero-downtime atomic deploys using release directories
-- [ ] 5.3 Build Deploy Log page matching mockup: breadcrumb (Sites > domain > Deploy #N), success/fail badge, info bar (Commit/Branch/Duration/Server in mono), black terminal card with green `$` commands + gray output, "Deploy complete." message
+- [x] 5.3 Build Deploy Log page matching mockup: breadcrumb (Sites > domain > Deploy #N), success/fail badge, info bar (Commit/Branch/Duration/Server in mono), black terminal card with green `$` commands + gray output, "Deploy complete." message
 - [ ] 5.4 Deploy log streaming via Reverb (real-time typewriter output in terminal card)
-- [ ] 5.5 Deploy history page: list past deployments, status, commit, duration
-- [ ] 5.6 Rollback action: revert to previous release symlink
+- [x] 5.5 Deploy history page: list past deployments, status, commit, duration
+- [x] 5.6 Rollback action: revert to previous release symlink
 - [ ] 5.7 Auto-deploy via GitHub webhook (push to branch triggers deploy)
 - [ ] 5.8 Deploy settings: deploy script editor, linked files/dirs, pre/post hooks
 - [ ] 5.9 Verify: push to GitHub triggers deploy, logs stream in real-time, rollback works
 
 ## Phase 6: Database Management
-- [ ] 6.1 "Create Database" flow — select server (data node), name, type (MySQL/PostgreSQL)
+- [x] 6.1 "Create Database" flow — select server (data node), name, type (MySQL/PostgreSQL)
 - [ ] 6.2 Create database + user via SSH commands
-- [ ] 6.3 Build Database List page matching mockup: table with Name (mono), Type, Server (mono), Size (mono), Linked Site (blue link), Backup action
+- [x] 6.3 Build Database List page matching mockup: table with Name (mono), Type, Server (mono), Size (mono), Linked Site (blue link), Backup action
 - [ ] 6.4 Database user management: create, reset password, delete
 - [ ] 6.5 Link database credentials to site environment variables automatically
 - [ ] 6.6 Backup action: dump database to file, store on server or object storage
