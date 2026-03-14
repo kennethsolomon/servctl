@@ -72,13 +72,19 @@ export default function ServerShow({ server }: { server: Server }) {
         setTestingConnection(true);
         setConnectionResult(null);
 
+        const csrfToken = document.cookie
+            .split('; ')
+            .find((row) => row.startsWith('XSRF-TOKEN='))
+            ?.split('=')[1];
+
         fetch(`/servers/${server.id}/test-connection`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+                'X-XSRF-TOKEN': csrfToken ? decodeURIComponent(csrfToken) : '',
                 'Accept': 'application/json',
             },
+            credentials: 'same-origin',
         })
             .then((res) => res.json())
             .then((data) => {
