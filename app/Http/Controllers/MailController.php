@@ -12,6 +12,7 @@ use App\Enums\MailMode;
 use App\Jobs\ProvisionMailAliasJob;
 use App\Jobs\ProvisionMailboxJob;
 use App\Jobs\ProvisionMailServerJob;
+use App\Jobs\RequestMailCertificateJob;
 use App\Jobs\ToggleSpamFilteringJob;
 use App\Jobs\ToggleWebmailJob;
 use App\Models\MailAlias;
@@ -151,8 +152,13 @@ final class MailController extends Controller
 
         $mailDomain->update(['dns_verified' => $allPassed]);
 
+        // Auto-request TLS cert when DNS passes and mail is provisioned
+        if ($allPassed && $mailDomain->mail_mode !== MailMode::None && $mailDomain->mail_server_provisioned) {
+            RequestMailCertificateJob::dispatch($mailDomain);
+        }
+
         $message = $allPassed
-            ? 'DNS verification passed. All records configured correctly.'
+            ? 'DNS verification passed. All records configured correctly. TLS certificate is being requested.'
             : 'DNS verification incomplete: '.implode(', ', $results);
 
         return back()->with('flash', ['message' => $message]);

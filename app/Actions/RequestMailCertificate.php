@@ -46,11 +46,13 @@ final class RequestMailCertificate
             $ssh->exec('postconf -e '.escapeshellarg("smtpd_tls_cert_file={$certPath}/fullchain.pem"));
             $ssh->exec('postconf -e '.escapeshellarg("smtpd_tls_key_file={$certPath}/privkey.pem"));
 
-            // Update Dovecot SSL config
-            $dovecotSsl = "ssl_cert = <{$certPath}/fullchain.pem\nssl_key = <{$certPath}/privkey.pem";
-            $ssh->exec('echo '.escapeshellarg($dovecotSsl).' | tee /etc/dovecot/conf.d/10-ssl-servctl.conf');
+            // Update Dovecot SSL config directly in dovecot.conf (conf.d files don't override main config)
+            $safeCertFile = escapeshellarg("<{$certPath}/fullchain.pem");
+            $safeKeyFile = escapeshellarg("<{$certPath}/privkey.pem");
+            $ssh->exec("sed -i 's|^ssl_cert = .*|ssl_cert = {$safeCertFile}|' /etc/dovecot/dovecot.conf 2>&1");
+            $ssh->exec("sed -i 's|^ssl_key = .*|ssl_key = {$safeKeyFile}|' /etc/dovecot/dovecot.conf 2>&1");
 
-            $ssh->exec('systemctl reload postfix dovecot 2>&1');
+            $ssh->exec('systemctl restart postfix dovecot 2>&1');
         } finally {
             $ssh->disconnect();
         }
