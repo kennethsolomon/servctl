@@ -1,6 +1,42 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/CheckServiceStatus.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/CheckServiceStatus.php
+
+		-
+			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/CreateDatabase.php
+
+		-
+			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/CreateDatabase.php
+
+		-
+			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/CreateDatabase.php
+
+		-
+			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/CreateDatabase.php
+
+		-
 			message: '#^Cannot call method toString\(\) on mixed\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -67,6 +103,36 @@ parameters:
 			path: app/Actions/ManageWorker.php
 
 		-
+			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ProvisionSite.php
+
+		-
+			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ProvisionSite.php
+
+		-
+			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ProvisionSite.php
+
+		-
+			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ProvisionSite.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ProvisionSite.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
 			identifier: property.notFound
 			count: 1
@@ -85,6 +151,120 @@ parameters:
 			path: app/Events/ServerMetricsUpdated.php
 
 		-
+			message: '#^Cannot call method activityLogs\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/ActivityController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$cpu\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ram\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$region\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:metrics\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Cannot call method sites\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$password_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
 			message: '#^Cannot call method databases\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -97,10 +277,64 @@ parameters:
 			path: app/Http/Controllers/DatabaseController.php
 
 		-
+			message: '#^Cannot call method sites\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Parameter \#1 \$backup of job class App\\Jobs\\BackupDatabase constructor expects App\\Models\\DatabaseBackup in App\\Jobs\\BackupDatabase\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Parameter \#1 \$database of job class App\\Jobs\\CreateDatabaseJob constructor expects App\\Models\\Database in App\\Jobs\\CreateDatabaseJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>username" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Cannot call method sites\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/DeployController.php
+
+		-
 			message: '#^Parameter \#1 \$deployment of job class App\\Jobs\\DeploySite constructor expects App\\Models\\Deployment in App\\Jobs\\DeploySite\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/DeployController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int, key\: string, value\: string\}, Closure\(App\\Models\\EnvironmentVariable\)\: array\{id\: int, key\: string, value\: string\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/EnvController.php
+
+		-
+			message: '#^Argument of an invalid type list\<array\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 2
+			path: app/Http/Controllers/MailController.php
+
+		-
+			message: '#^Cannot call method mailDomains\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/MailController.php
+
+		-
+			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/MailController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$api_key_encrypted\.$#'
@@ -241,10 +475,58 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
+			message: '#^Parameter \#1 \$site of job class App\\Jobs\\ProvisionSiteJob constructor expects App\\Models\\Site in App\\Jobs\\ProvisionSiteJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/SshKeyController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Parameter \#1 \$deployment of job class App\\Jobs\\DeploySite constructor expects App\\Models\\Deployment in App\\Jobs\\DeploySite\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/WebhookController.php
+
+		-
 			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
 			identifier: property.nonObject
 			count: 1
 			path: app/Http/Requests/Settings/ProfileUpdateRequest.php
+
+		-
+			message: '#^Cannot access property \$name on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/BackupDatabase.php
+
+		-
+			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/BackupDatabase.php
+
+		-
+			message: '#^Cannot access property \$type on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/BackupDatabase.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/BackupDatabase.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
@@ -283,6 +565,12 @@ parameters:
 			path: app/Jobs/CollectServerMetrics.php
 
 		-
+			message: '#^Cannot access property \$deploy_script on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Jobs/DeploySite.php
+
+		-
 			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -297,6 +585,12 @@ parameters:
 		-
 			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Parameter \#1 \$logLine of method App\\Jobs\\DeploySite\:\:broadcastLog\(\) expects string, bool\|string given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Jobs/DeploySite.php
 
@@ -451,6 +745,24 @@ parameters:
 			path: app/Jobs/ProvisionServer.php
 
 		-
+			message: '#^Cannot access property \$name on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RestoreDatabase.php
+
+		-
+			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RestoreDatabase.php
+
+		-
+			message: '#^Cannot access property \$type on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RestoreDatabase.php
+
+		-
 			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -487,6 +799,12 @@ parameters:
 			path: app/Models/Database.php
 
 		-
+			message: '#^Method App\\Models\\Database\:\:backups\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Database.php
+
+		-
 			message: '#^Method App\\Models\\Database\:\:databaseUsers\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -503,6 +821,12 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/Database.php
+
+		-
+			message: '#^Method App\\Models\\DatabaseBackup\:\:database\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/DatabaseBackup.php
 
 		-
 			message: '#^Class App\\Models\\DatabaseUser uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
@@ -529,6 +853,66 @@ parameters:
 			path: app/Models/Deployment.php
 
 		-
+			message: '#^Method App\\Models\\EnvironmentVariable\:\:site\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/EnvironmentVariable.php
+
+		-
+			message: '#^Class App\\Models\\MailAlias uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/MailAlias.php
+
+		-
+			message: '#^Method App\\Models\\MailAlias\:\:mailDomain\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/MailAlias.php
+
+		-
+			message: '#^Class App\\Models\\MailDomain uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/MailDomain.php
+
+		-
+			message: '#^Method App\\Models\\MailDomain\:\:mailAliases\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/MailDomain.php
+
+		-
+			message: '#^Method App\\Models\\MailDomain\:\:mailboxes\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/MailDomain.php
+
+		-
+			message: '#^Method App\\Models\\MailDomain\:\:server\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/MailDomain.php
+
+		-
+			message: '#^Method App\\Models\\MailDomain\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/MailDomain.php
+
+		-
+			message: '#^Class App\\Models\\Mailbox uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Mailbox.php
+
+		-
+			message: '#^Method App\\Models\\Mailbox\:\:mailDomain\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Mailbox.php
+
+		-
 			message: '#^Method App\\Models\\ProviderCredential\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -542,6 +926,12 @@ parameters:
 
 		-
 			message: '#^Method App\\Models\\Server\:\:databases\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Server.php
+
+		-
+			message: '#^Method App\\Models\\Server\:\:mailDomains\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/Server.php
@@ -625,6 +1015,18 @@ parameters:
 			path: app/Models/Site.php
 
 		-
+			message: '#^Method App\\Models\\Site\:\:domains\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Site.php
+
+		-
+			message: '#^Method App\\Models\\Site\:\:environmentVariables\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Site.php
+
+		-
 			message: '#^Method App\\Models\\Site\:\:server\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -637,6 +1039,12 @@ parameters:
 			path: app/Models/Site.php
 
 		-
+			message: '#^Method App\\Models\\SiteDomain\:\:site\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/SiteDomain.php
+
+		-
 			message: '#^Method App\\Models\\User\:\:activityLogs\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -644,6 +1052,12 @@ parameters:
 
 		-
 			message: '#^Method App\\Models\\User\:\:databases\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Method App\\Models\\User\:\:mailDomains\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/User.php
@@ -671,3 +1085,207 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Providers/FortifyServiceProvider.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\AuthenticationTest\:\:test_login_screen_can_be_rendered\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/AuthenticationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\AuthenticationTest\:\:test_users_are_rate_limited\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/AuthenticationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\AuthenticationTest\:\:test_users_can_authenticate_using_the_login_screen\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/AuthenticationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\AuthenticationTest\:\:test_users_can_logout\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/AuthenticationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\AuthenticationTest\:\:test_users_can_not_authenticate_with_invalid_password\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/AuthenticationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\AuthenticationTest\:\:test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/AuthenticationTest.php
+
+		-
+			message: '#^Cannot call method hasVerifiedEmail\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: tests/Feature/Auth/EmailVerificationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\EmailVerificationTest\:\:test_email_can_be_verified\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/EmailVerificationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\EmailVerificationTest\:\:test_email_is_not_verified_with_invalid_hash\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/EmailVerificationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\EmailVerificationTest\:\:test_email_verification_screen_can_be_rendered\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/EmailVerificationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\PasswordConfirmationTest\:\:test_confirm_password_screen_can_be_rendered\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/PasswordConfirmationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\PasswordConfirmationTest\:\:test_password_confirmation_requires_authentication\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/PasswordConfirmationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\PasswordResetTest\:\:test_password_can_be_reset_with_valid_token\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/PasswordResetTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\PasswordResetTest\:\:test_reset_password_link_can_be_requested\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/PasswordResetTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\PasswordResetTest\:\:test_reset_password_link_screen_can_be_rendered\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/PasswordResetTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\PasswordResetTest\:\:test_reset_password_screen_can_be_rendered\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/PasswordResetTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\RegistrationTest\:\:test_new_users_can_register\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/RegistrationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Auth\\RegistrationTest\:\:test_registration_screen_can_be_rendered\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Auth/RegistrationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\DashboardTest\:\:test_authenticated_users_can_visit_the_dashboard\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/DashboardTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\DashboardTest\:\:test_guests_are_redirected_to_the_login_page\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/DashboardTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\ExampleTest\:\:test_returns_a_successful_response\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/ExampleTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\ProfileUpdateTest\:\:test_correct_password_must_be_provided_to_delete_account\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/ProfileUpdateTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\ProfileUpdateTest\:\:test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/ProfileUpdateTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\ProfileUpdateTest\:\:test_profile_information_can_be_updated\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/ProfileUpdateTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\ProfileUpdateTest\:\:test_profile_page_is_displayed\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/ProfileUpdateTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\ProfileUpdateTest\:\:test_user_can_delete_their_account\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/ProfileUpdateTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_correct_password_must_be_provided_to_update_password\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/SecurityTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_password_can_be_updated\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/SecurityTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_does_not_require_password_confirmation_when_disabled\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/SecurityTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_is_displayed\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/SecurityTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_renders_without_two_factor_when_feature_is_disabled\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/SecurityTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_requires_password_confirmation_when_enabled\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/Settings/SecurityTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 1
+			path: tests/Unit/ExampleTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\ExampleTest\:\:test_that_true_is_true\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Unit/ExampleTest.php
