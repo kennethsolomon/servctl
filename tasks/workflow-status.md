@@ -12,9 +12,9 @@
 | 8 | Implement | done | Steps 14.1–14.7 all complete. 15 models, 17 custom actions, 55+ frontend configs |
 | 9 | Commit (/smart-commit) | done | 87dd575 — 31 files, +999/-39 |
 | 10 | Lint (/laravel-lint) | done | Clean on attempt 2: fixed 12 PHPStan + 2 Rector issues |
-| 11 | Commit (/smart-commit) | >> next << | |
-| 12 | Test (/laravel-test) | | |
-| 13 | Commit (/smart-commit) | | |
+| 11 | Commit (/smart-commit) | done | 8f72022 — lint fixes |
+| 12 | Test (/laravel-test) | done | 107 tests, 568 assertions. New code 100% covered. |
+| 13 | Commit (/smart-commit) | >> next << | |
 | 14 | Debug (/debug) | | |
 | 15 | Security (/security-check) | | |
 | 16 | Commit (/smart-commit) | | |
