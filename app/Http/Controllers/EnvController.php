@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\EnvironmentVariable;
+use App\Models\Site;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class EnvController extends Controller
+{
+    public function index(Site $site): Response
+    {
+        $envVars = $site->environmentVariables->map(fn (EnvironmentVariable $var) => [
+            'id' => $var->id,
+            'key' => $var->key,
+            'value' => Crypt::decryptString($var->value_encrypted),
+        ]);
+
+        return Inertia::render('sites/env', [
+            'site' => $site,
+            'envVars' => $envVars,
+        ]);
+    }
+
+    public function store(Request $request, Site $site): RedirectResponse
+    {
+        $validated = $request->validate([
+            'key' => ['required', 'string', 'max:255'],
+            'value' => ['required', 'string'],
+        ]);
+
+        $site->environmentVariables()->create([
+            'key' => $validated['key'],
+            'value_encrypted' => Crypt::encryptString($validated['value']),
+        ]);
+
+        return back()->with('flash', ['message' => 'Environment variable added.']);
+    }
+
+    public function update(Request $request, Site $site, EnvironmentVariable $environmentVariable): RedirectResponse
+    {
+        $validated = $request->validate([
+            'value' => ['required', 'string'],
+        ]);
+
+        $environmentVariable->update([
+            'value_encrypted' => Crypt::encryptString($validated['value']),
+        ]);
+
+        return back()->with('flash', ['message' => 'Environment variable updated.']);
+    }
+
+    public function destroy(Site $site, EnvironmentVariable $environmentVariable): RedirectResponse
+    {
+        $environmentVariable->delete();
+
+        return back()->with('flash', ['message' => 'Environment variable deleted.']);
+    }
+}

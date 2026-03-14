@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Mailbox extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'mail_domain_id',
+        'email',
+        'password_encrypted',
+        'quota_mb',
+        'status',
+    ];
+
+    protected $hidden = [
+        'password_encrypted',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'quota_mb' => 'integer',
+        ];
+    }
+
+    public function mailDomain(): BelongsTo
+    {
+        return $this->belongsTo(MailDomain::class);
+    }
+}

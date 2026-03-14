@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Clock, Play, Rocket, Square, Trash2 } from 'lucide-react';
+import { Clock, KeyRound, Play, Rocket, Settings, Square, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -114,6 +114,10 @@ export default function SiteShow({ site }: { site: Site }) {
         router.post(`/sites/${site.id}/scheduler/disable`);
     }
 
+    function handleProvision() {
+        router.post(`/sites/${site.id}/provision`);
+    }
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={site.domain} />
@@ -125,6 +129,16 @@ export default function SiteShow({ site }: { site: Site }) {
                         <Badge variant="outline">{site.status}</Badge>
                     </div>
                     <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={() => router.visit(`/sites/${site.id}/env`)}>
+                            <KeyRound className="mr-2 h-4 w-4" />
+                            Environment
+                        </Button>
+                        {site.status === 'pending' && (
+                            <Button variant="outline" size="sm" onClick={handleProvision}>
+                                <Settings className="mr-2 h-4 w-4" />
+                                Provision
+                            </Button>
+                        )}
                         <Button variant="outline" size="sm" onClick={handleDeploy}>
                             <Rocket className="mr-2 h-4 w-4" />
                             Deploy Now

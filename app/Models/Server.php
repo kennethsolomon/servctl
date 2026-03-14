@@ -67,4 +67,9 @@ class Server extends Model
     {
         return $this->hasMany(ServerMetric::class);
     }
+
+    public function mailDomains(): HasMany
+    {
+        return $this->hasMany(MailDomain::class);
+    }
 }

@@ -42,35 +42,53 @@ function StatsCard({ title, value, subtitle, subtitleColor = 'text-muted-foregro
 }
 
 type ServerRow = {
+    id: number;
     name: string;
-    specs: string;
-    cpu: number;
-    ram: number;
-    status: 'online' | 'offline';
+    ip: string;
+    status: string;
+    region: string | null;
+    cpu: number | null;
+    ram: number | null;
+    cpu_usage: number | null;
+    ram_usage: number | null;
 };
 
-type DeployRow = {
-    domain: string;
-    branch: string;
-    commit: string;
-    time: string;
-    status: 'success' | 'failed';
+type DeploymentRow = {
+    id: number;
+    commit_hash: string | null;
+    branch: string | null;
+    status: string;
+    deployed_at: string | null;
+    created_at: string;
+    site: {
+        id: number;
+        domain: string;
+    };
 };
 
-const servers: ServerRow[] = [
-    { name: 'sg-app-01', specs: '4 vCPU · 8 GB · Singapore', cpu: 62, ram: 48, status: 'online' },
-    { name: 'sg-data-01', specs: '8 vCPU · 32 GB · Singapore', cpu: 31, ram: 71, status: 'online' },
-    { name: 'sg-ctrl-01', specs: '4 vCPU · 8 GB · Singapore', cpu: 15, ram: 34, status: 'online' },
-];
+type DashboardProps = {
+    serverCount: number;
+    siteCount: number;
+    deploymentCount: number;
+    uptime: number | null;
+    recentServers: ServerRow[];
+    recentDeployments: DeploymentRow[];
+};
 
-const deploys: DeployRow[] = [
-    { domain: 'api.acme.co', branch: 'main', commit: 'a3f29c1', time: '2m ago', status: 'success' },
-    { domain: 'shop.zeta.io', branch: 'prod', commit: '8bc41d0', time: '18m ago', status: 'success' },
-    { domain: 'dash.beta.co', branch: 'main', commit: 'f1c88a2', time: '1h ago', status: 'failed' },
-    { domain: 'app.servctl.com', branch: 'main', commit: '2de91b3', time: '3h ago', status: 'success' },
-];
+function timeAgo(dateString: string): string {
+    const now = new Date();
+    const date = new Date(dateString);
+    const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    if (seconds < 60) return `${seconds}s ago`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+}
 
-export default function Dashboard() {
+export default function Dashboard({ serverCount, siteCount, deploymentCount, uptime, recentServers, recentDeployments }: DashboardProps) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
@@ -89,10 +107,32 @@ export default function Dashboard() {
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    <StatsCard title="Total Servers" value="3" subtitle="All healthy" subtitleColor="text-green-500" icon={Server} />
-                    <StatsCard title="Active Sites" value="12" subtitle="11 live · 1 staging" icon={Globe} />
-                    <StatsCard title="Deployments" value="47" subtitle="+8 today" icon={Rocket} />
-                    <StatsCard title="Uptime" value="99.9%" subtitle="Last 30 days" subtitleColor="text-green-500" icon={ShieldCheck} />
+                    <StatsCard
+                        title="Total Servers"
+                        value={String(serverCount)}
+                        subtitle={serverCount === 0 ? 'No servers yet' : `${serverCount} server${serverCount !== 1 ? 's' : ''}`}
+                        subtitleColor={serverCount > 0 ? 'text-green-500' : 'text-muted-foreground'}
+                        icon={Server}
+                    />
+                    <StatsCard
+                        title="Active Sites"
+                        value={String(siteCount)}
+                        subtitle={siteCount === 0 ? 'No sites yet' : `${siteCount} site${siteCount !== 1 ? 's' : ''}`}
+                        icon={Globe}
+                    />
+                    <StatsCard
+                        title="Deployments"
+                        value={String(deploymentCount)}
+                        subtitle={deploymentCount === 0 ? 'No deployments yet' : `${deploymentCount} total`}
+                        icon={Rocket}
+                    />
+                    <StatsCard
+                        title="Uptime"
+                        value={uptime != null ? `${uptime}%` : '-'}
+                        subtitle={uptime != null ? 'Based on server status' : 'No data'}
+                        subtitleColor={uptime != null && uptime >= 99 ? 'text-green-500' : 'text-muted-foreground'}
+                        icon={ShieldCheck}
+                    />
                 </div>
 
                 <div className="grid flex-1 gap-4 lg:grid-cols-2">
@@ -102,25 +142,36 @@ export default function Dashboard() {
                             <Link href="/servers" className="text-sm font-medium text-primary">View all</Link>
                         </CardHeader>
                         <CardContent className="flex-1 p-0">
-                            {servers.map((server) => (
-                                <div key={server.name} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
-                                    <div className={`h-2 w-2 rounded-full ${server.status === 'online' ? 'bg-green-500' : 'bg-red-500'}`} />
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium font-mono">{server.name}</p>
-                                        <p className="text-xs text-muted-foreground">{server.specs}</p>
-                                    </div>
-                                    <div className="flex gap-4 text-right">
-                                        <div>
-                                            <p className="text-sm font-medium font-mono">{server.cpu}%</p>
-                                            <p className="text-[11px] text-muted-foreground">CPU</p>
-                                        </div>
-                                        <div>
-                                            <p className={`text-sm font-medium font-mono ${server.ram > 70 ? 'text-amber-500' : ''}`}>{server.ram}%</p>
-                                            <p className="text-[11px] text-muted-foreground">RAM</p>
-                                        </div>
-                                    </div>
+                            {recentServers.length === 0 ? (
+                                <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+                                    No servers yet. Add your first server to get started.
                                 </div>
-                            ))}
+                            ) : (
+                                recentServers.map((server) => (
+                                    <div key={server.id} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
+                                        <div className={`h-2 w-2 rounded-full ${server.status === 'online' ? 'bg-green-500' : 'bg-red-500'}`} />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium font-mono">{server.name}</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {server.cpu && server.ram ? `${server.cpu} vCPU · ${server.ram} GB` : server.ip}
+                                                {server.region ? ` · ${server.region}` : ''}
+                                            </p>
+                                        </div>
+                                        <div className="flex gap-4 text-right">
+                                            <div>
+                                                <p className="text-sm font-medium font-mono">{server.cpu_usage != null ? `${server.cpu_usage}%` : '-'}</p>
+                                                <p className="text-[11px] text-muted-foreground">CPU</p>
+                                            </div>
+                                            <div>
+                                                <p className={`text-sm font-medium font-mono ${(server.ram_usage ?? 0) > 70 ? 'text-amber-500' : ''}`}>
+                                                    {server.ram_usage != null ? `${server.ram_usage}%` : '-'}
+                                                </p>
+                                                <p className="text-[11px] text-muted-foreground">RAM</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </CardContent>
                     </Card>
 
@@ -130,16 +181,26 @@ export default function Dashboard() {
                             <Link href="/deployments" className="text-sm font-medium text-primary">View all</Link>
                         </CardHeader>
                         <CardContent className="flex-1 p-0">
-                            {deploys.map((deploy) => (
-                                <div key={`${deploy.domain}-${deploy.commit}`} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
-                                    <div className={`h-2 w-2 rounded-full ${deploy.status === 'success' ? 'bg-green-500' : 'bg-red-500'}`} />
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium">{deploy.domain}</p>
-                                        <p className="text-xs text-muted-foreground font-mono">{deploy.branch} · {deploy.commit}</p>
-                                    </div>
-                                    <span className="text-xs text-muted-foreground">{deploy.time}</span>
+                            {recentDeployments.length === 0 ? (
+                                <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+                                    No deployments yet.
                                 </div>
-                            ))}
+                            ) : (
+                                recentDeployments.map((deploy) => (
+                                    <div key={deploy.id} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
+                                        <div className={`h-2 w-2 rounded-full ${deploy.status === 'success' ? 'bg-green-500' : deploy.status === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}`} />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium">{deploy.site.domain}</p>
+                                            <p className="text-xs text-muted-foreground font-mono">
+                                                {deploy.branch ?? '-'} · {deploy.commit_hash ? deploy.commit_hash.substring(0, 7) : '-'}
+                                            </p>
+                                        </div>
+                                        <span className="text-xs text-muted-foreground">
+                                            {timeAgo(deploy.deployed_at ?? deploy.created_at)}
+                                        </span>
+                                    </div>
+                                ))
+                            )}
                         </CardContent>
                     </Card>
                 </div>

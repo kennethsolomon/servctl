@@ -7,11 +7,24 @@ use App\Jobs\RollbackDeployment;
 use App\Models\Deployment;
 use App\Models\Site;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DeployController extends Controller
 {
+    public function index(Request $request): Response
+    {
+        $deployments = Deployment::whereIn('site_id', $request->user()->sites()->select('id'))
+            ->with('site')
+            ->latest()
+            ->get();
+
+        return Inertia::render('deployments/index', [
+            'deployments' => $deployments,
+        ]);
+    }
+
     public function deploy(Site $site): RedirectResponse
     {
         $deployment = $site->deployments()->create([

@@ -51,4 +51,9 @@ class Site extends Model
     {
         return $this->hasMany(Deployment::class);
     }
+
+    public function environmentVariables(): HasMany
+    {
+        return $this->hasMany(EnvironmentVariable::class);
+    }
 }

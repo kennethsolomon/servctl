@@ -111,11 +111,9 @@ export default function CreateServer() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="digitalocean">DigitalOcean</SelectItem>
-                                        <SelectItem value="aws">AWS</SelectItem>
-                                        <SelectItem value="linode">Linode</SelectItem>
                                         <SelectItem value="vultr">Vultr</SelectItem>
                                         <SelectItem value="hetzner">Hetzner</SelectItem>
-                                        <SelectItem value="custom">Custom</SelectItem>
+                                        <SelectItem value="custom">Custom / Other</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.provider} />

@@ -5,6 +5,7 @@ import {
     Globe,
     KeyRound,
     LayoutDashboard,
+    Mail,
     Rocket,
     Server,
     Settings,
@@ -56,6 +57,11 @@ const platformNavItems: NavItem[] = [
         title: 'Activity',
         href: '/activity',
         icon: Activity,
+    },
+    {
+        title: 'Email',
+        href: '/mail',
+        icon: Mail,
     },
 ];
 

@@ -60,4 +60,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(ProviderCredential::class);
     }
+
+    public function mailDomains(): HasMany
+    {
+        return $this->hasMany(MailDomain::class);
+    }
 }
