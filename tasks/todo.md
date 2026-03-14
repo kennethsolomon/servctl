@@ -141,13 +141,13 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [ ] 8.6 Verify: metrics update in real-time on dashboard, alerts trigger correctly
 
 ## Phase 9: Provider Provisioning (post-BYOV)
-- [ ] 9.1 Provider credentials management: store API keys for DO, Vultr, Hetzner (encrypted)
-- [ ] 9.2 "Create Server" flow — select provider, region, plan, server role
-- [ ] 9.3 DigitalOcean integration: create droplet, wait for ready, bootstrap
-- [ ] 9.4 Vultr integration: create instance, wait for ready, bootstrap
-- [ ] 9.5 Hetzner integration: create server, wait for ready, bootstrap
-- [ ] 9.6 Provider server list: show provider-managed servers with provider metadata
-- [ ] 9.7 Delete/destroy provider server action (with strong confirmation)
+- [x] 9.1 Provider credentials management: store API keys for DO, Vultr, Hetzner (encrypted)
+- [x] 9.2 "Create Server" flow — select provider, region, plan, server role
+- [x] 9.3 DigitalOcean integration: create droplet, wait for ready, bootstrap
+- [x] 9.4 Vultr integration: create instance, wait for ready, bootstrap
+- [x] 9.5 Hetzner integration: create server, wait for ready, bootstrap
+- [x] 9.6 Provider server list: show provider-managed servers with provider metadata
+- [x] 9.7 Delete/destroy provider server action (with strong confirmation)
 - [ ] 9.8 Verify: provision a server on each provider, auto-bootstrap completes
 
 ---

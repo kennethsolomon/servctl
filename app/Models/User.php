@@ -55,4 +55,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(ActivityLog::class);
     }
+
+    public function providerCredentials(): HasMany
+    {
+        return $this->hasMany(ProviderCredential::class);
+    }
 }

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DatabaseController;
 use App\Http\Controllers\DeployController;
+use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('databases/create', [DatabaseController::class, 'create'])->name('databases.create');
     Route::post('databases', [DatabaseController::class, 'store'])->name('databases.store');
     Route::delete('databases/{database}', [DatabaseController::class, 'destroy'])->name('databases.destroy');
+
+    Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
+    Route::post('providers', [ProviderController::class, 'store'])->name('providers.store');
+    Route::delete('providers/{providerCredential}', [ProviderController::class, 'destroy'])->name('providers.destroy');
+    Route::post('providers/create-server', [ProviderController::class, 'createServer'])->name('providers.create-server');
 });
 
 require __DIR__.'/settings.php';

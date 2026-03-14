@@ -111,3 +111,27 @@
 - 4 database routes registered
 
 **All builds pass, 40 tests green, all routes verified.**
+
+### Phase 7 — Workers & Schedulers
+- ManageWorker action: start/stop/restart/status via SSH
+- ManageScheduler action: enable/disable cron entries
+- Worker config migration added to sites table
+- Site detail: Workers & Schedulers card with toggle controls
+
+### Phase 8 — Server Monitoring
+- ServerMetric model + migration
+- CollectServerMetrics job via SSH
+- ServerMetricsUpdated broadcast event
+- metrics:collect command scheduled every minute
+- Server detail: alert indicators for CPU >80%, RAM >85%, Disk >80%
+- API endpoint for metrics history
+
+### Phase 9 — Provider Provisioning
+- ProviderCredential model + migration (encrypted API keys)
+- ProviderController: index, store, destroy, createServer
+- ProvisionServer job: DO/Vultr/Hetzner API integration via Http facade
+- Polls until server ready, then dispatches BootstrapServer
+- Provider page: credentials list, add form, create server form
+- 4 routes registered
+
+**All 9 phases implemented. All builds pass, 40 tests green.**
