@@ -27,6 +27,8 @@ type Server = {
 type Site = {
     id: number;
     domain: string;
+    url: string;
+    ssl_status: string;
     type: string;
     status: string;
     branch: string | null;
@@ -101,7 +103,7 @@ export default function SitesIndex({ sites }: { sites: Site[] }) {
                                             <TableCell>
                                                 <div className={`h-2 w-2 rounded-full ${site.status === 'active' ? 'bg-green-500' : 'bg-red-500'}`} />
                                             </TableCell>
-                                            <TableCell className="font-medium">{site.domain}</TableCell>
+                                            <TableCell className="font-medium">{site.url}</TableCell>
                                             <TableCell className="font-mono text-muted-foreground">{site.server.name}</TableCell>
                                             <TableCell className="text-muted-foreground">{site.type}</TableCell>
                                             <TableCell className="font-mono text-muted-foreground">{site.branch ?? '-'}</TableCell>

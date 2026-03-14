@@ -83,15 +83,49 @@ final class DeploySite implements ShouldQueue
             $safeReleaseDir = escapeshellarg($releaseDir);
             $safeSharedDir = escapeshellarg($sharedDir);
 
+            $type = $site->type;
+
             if ($site->deploy_script) {
                 $commands = array_filter(array_map(trim(...), explode("\n", (string) $site->deploy_script)));
             } else {
-                $commands = [
-                    "mkdir -p {$safeReleaseDir}",
-                    "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
-                    "cd {$safeReleaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
-                    "cd {$safeReleaseDir} && cp .env.example .env 2>/dev/null || true",
-                ];
+                $commands = match ($type) {
+                    'laravel', 'laravel-echo' => [
+                        "mkdir -p {$safeReleaseDir}",
+                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                        "cd {$safeReleaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
+                        "cd {$safeReleaseDir} && npm ci --production 2>&1 || true",
+                        "cd {$safeReleaseDir} && npm run build 2>&1 || true",
+                        "cd {$safeReleaseDir} && cp .env.example .env 2>/dev/null || true",
+                    ],
+                    'nextjs' => [
+                        "mkdir -p {$safeReleaseDir}",
+                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                        "cd {$safeReleaseDir} && npm ci 2>&1",
+                        "cd {$safeReleaseDir} && npm run build 2>&1",
+                    ],
+                    'nuxtjs' => [
+                        "mkdir -p {$safeReleaseDir}",
+                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                        "cd {$safeReleaseDir} && npm ci 2>&1",
+                        "cd {$safeReleaseDir} && npm run build 2>&1",
+                    ],
+                    'nodejs' => [
+                        "mkdir -p {$safeReleaseDir}",
+                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                        "cd {$safeReleaseDir} && npm ci 2>&1",
+                        "cd {$safeReleaseDir} && npm run build 2>&1 || true",
+                    ],
+                    'static' => [
+                        "mkdir -p {$safeReleaseDir}",
+                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                        "cd {$safeReleaseDir} && npm ci 2>&1 || true",
+                        "cd {$safeReleaseDir} && npm run build 2>&1 || true",
+                    ],
+                    default => [
+                        "mkdir -p {$safeReleaseDir}",
+                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                    ],
+                };
             }
 
             $linkedDirs = $site->linked_dirs ?? [];
@@ -161,15 +195,33 @@ final class DeploySite implements ShouldQueue
                 }
             }
 
-            // Post-deploy Laravel commands
+            // Post-deploy commands vary by site type
             $safeCurrentDir = escapeshellarg("{$basePath}/{$domain}/current");
-            $postDeployCommands = [
-                "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
-                "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
-                "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
-                "cd {$safeCurrentDir} && php artisan config:cache 2>&1 || true",
-                "cd {$safeCurrentDir} && php artisan route:cache 2>&1 || true",
-            ];
+            $postDeployCommands = match ($type) {
+                'laravel', 'laravel-echo' => [
+                    "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
+                    "cd {$safeCurrentDir} && php artisan config:cache 2>&1 || true",
+                    "cd {$safeCurrentDir} && php artisan route:cache 2>&1 || true",
+                ],
+                'nextjs' => [
+                    "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
+                    "cd {$safeCurrentDir} && pm2 start npm --name {$safeDomain} -- start 2>&1",
+                    "pm2 save 2>&1 || true",
+                ],
+                'nuxtjs' => [
+                    "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
+                    "cd {$safeCurrentDir} && pm2 start node --name {$safeDomain} -- .output/server/index.mjs 2>&1",
+                    "pm2 save 2>&1 || true",
+                ],
+                'nodejs' => [
+                    "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
+                    "cd {$safeCurrentDir} && pm2 start npm --name {$safeDomain} -- start 2>&1",
+                    "pm2 save 2>&1 || true",
+                ],
+                default => [],
+            };
 
             foreach ($postDeployCommands as $command) {
                 $logLine = "$ {$command}";

@@ -11,6 +11,8 @@ use App\Http\Requests\StoreSiteRequest;
 use App\Rules\ValidDomain;
 use App\Jobs\DeploySite;
 use App\Jobs\ProvisionSiteJob;
+use App\Jobs\RequestSslCertificate;
+use App\Models\Server;
 use App\Models\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +37,14 @@ final class SiteController extends Controller
 
     public function store(StoreSiteRequest $request): RedirectResponse
     {
-        $site = $request->user()->sites()->create($request->validated());
+        $validated = $request->validated();
+
+        if (empty($validated['domain'])) {
+            $server = Server::findOrFail($validated['server_id']);
+            $validated['domain'] = $server->ip;
+        }
+
+        $site = $request->user()->sites()->create($validated);
 
         (new SetupDefaultEnvVars)->execute($site);
 
@@ -111,6 +120,57 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => 'Scheduler disabled.']);
     }
 
+    public function checkDns(Site $site): RedirectResponse
+    {
+        $this->authorize('update', $site);
+
+        if (! $site->hasCustomDomain()) {
+            $site->update(['dns_verified' => true]);
+
+            return back()->with('flash', ['message' => 'IP-based site — DNS verification not required.']);
+        }
+
+        $records = dns_get_record($site->domain, DNS_A);
+        $serverIp = $site->server->ip;
+        $verified = false;
+
+        if ($records) {
+            foreach ($records as $record) {
+                if (isset($record['ip']) && $record['ip'] === $serverIp) {
+                    $verified = true;
+                    break;
+                }
+            }
+        }
+
+        $site->update(['dns_verified' => $verified]);
+
+        if ($verified) {
+            return back()->with('flash', ['message' => 'DNS verified. Your domain points to the correct server.']);
+        }
+
+        return back()->with('flash', ['message' => "DNS not yet configured. Point your domain's A record to {$serverIp}."]);
+    }
+
+    public function requestSsl(Site $site): RedirectResponse
+    {
+        $this->authorize('update', $site);
+
+        if (! $site->dns_verified) {
+            return back()->with('flash', ['message' => 'DNS must be verified before requesting SSL.']);
+        }
+
+        if (! $site->hasCustomDomain()) {
+            return back()->with('flash', ['message' => 'SSL is not available for IP-based sites.']);
+        }
+
+        $site->update(['ssl_status' => 'pending']);
+
+        RequestSslCertificate::dispatch($site);
+
+        return back()->with('flash', ['message' => 'SSL certificate request started.']);
+    }
+
     public function provision(Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
@@ -134,12 +194,22 @@ final class SiteController extends Controller
         $this->authorize('update', $site);
 
         $validated = $request->validate([
-            'domain' => ['required', 'string', 'max:255', new ValidDomain],
-            'type' => ['required', 'string', 'in:laravel,nodejs,static'],
+            'domain' => ['nullable', 'string', 'max:255', new ValidDomain],
+            'type' => ['required', 'string', 'in:laravel,laravel-echo,nextjs,nuxtjs,nodejs,static'],
             'php_version' => ['nullable', 'string', 'max:10'],
             'web_root' => ['nullable', 'string', 'max:255'],
             'branch' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (empty($validated['domain'])) {
+            $validated['domain'] = $site->server->ip;
+        }
+
+        // Reset DNS/SSL state if domain changed
+        if ($validated['domain'] !== $site->domain) {
+            $validated['dns_verified'] = false;
+            $validated['ssl_status'] = 'none';
+        }
 
         $site->update($validated);
 

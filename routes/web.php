@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\DatabaseController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DeploySettingsController;
@@ -56,6 +57,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::delete('sites/{site}/env/{environmentVariable}', [EnvController::class, 'destroy'])->name('sites.env.destroy');
 
     Route::post('sites/{site}/provision', [SiteController::class, 'provision'])->name('sites.provision');
+    Route::post('sites/{site}/check-dns', [SiteController::class, 'checkDns'])->name('sites.check-dns');
+    Route::post('sites/{site}/request-ssl', [SiteController::class, 'requestSsl'])->name('sites.request-ssl');
 
     Route::get('sites/{site}/settings', [SiteController::class, 'settings'])->name('sites.settings');
     Route::put('sites/{site}/settings', [SiteController::class, 'updateSettings'])->name('sites.settings.update');
@@ -106,6 +109,11 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('sites/{site}/deploy-settings', [DeploySettingsController::class, 'show'])->name('sites.deploy-settings');
     Route::put('sites/{site}/deploy-settings', [DeploySettingsController::class, 'update'])->name('sites.deploy-settings.update');
     Route::post('sites/{site}/deploy-settings/regenerate-secret', [DeploySettingsController::class, 'regenerateWebhookSecret'])->name('sites.deploy-settings.regenerate-secret');
+
+    Route::get('onboarding', [OnboardingController::class, 'index'])->name('onboarding');
+    Route::post('onboarding/server', [OnboardingController::class, 'storeServer'])->name('onboarding.server');
+    Route::post('onboarding/site', [OnboardingController::class, 'storeSite'])->name('onboarding.site');
+    Route::post('onboarding/complete', [OnboardingController::class, 'complete'])->name('onboarding.complete');
 });
 
 Route::post('api/webhooks/github/{site}', [WebhookController::class, 'github'])

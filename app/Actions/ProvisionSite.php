@@ -57,7 +57,11 @@ final class ProvisionSite
             }
 
             $ssh->exec('sudo systemctl reload nginx');
-            $ssh->exec("sudo certbot --nginx -d {$safeDomain} --non-interactive --agree-tos --email admin@{$safeDomain} 2>&1");
+
+            // Skip certbot for IP-based sites; for domain-based sites, wait for DNS verification + explicit SSL request
+            if (! $site->hasCustomDomain()) {
+                $site->update(['dns_verified' => true]);
+            }
 
             $ssh->disconnect();
 
@@ -70,21 +74,23 @@ final class ProvisionSite
     private function generateNginxConfig(Site $site): string
     {
         $domain = $site->domain;
+        $serverName = $site->hasCustomDomain() ? $domain : $domain;
 
         return match ($site->type) {
-            'laravel' => $this->laravelConfig($domain, $site->php_version ?? '8.4'),
-            'nodejs' => $this->nodejsConfig($domain),
-            'static' => $this->staticConfig($domain),
-            default => $this->laravelConfig($domain, '8.4'),
+            'laravel' => $this->laravelConfig($serverName, $domain, $site->php_version ?? '8.4'),
+            'laravel-echo' => $this->laravelEchoConfig($serverName, $domain, $site->php_version ?? '8.4'),
+            'nextjs', 'nuxtjs', 'nodejs' => $this->reverseProxyConfig($serverName),
+            'static' => $this->staticConfig($serverName, $domain),
+            default => $this->laravelConfig($serverName, $domain, '8.4'),
         };
     }
 
-    private function laravelConfig(string $domain, string $phpVersion): string
+    private function laravelConfig(string $serverName, string $domain, string $phpVersion): string
     {
         return <<<NGINX
 server {
     listen 80;
-    server_name {$domain};
+    server_name {$serverName};
     root /home/deploy/{$domain}/current/public;
 
     add_header X-Frame-Options "SAMEORIGIN";
@@ -115,15 +121,59 @@ server {
 NGINX;
     }
 
-    private function nodejsConfig(string $domain): string
+    private function laravelEchoConfig(string $serverName, string $domain, string $phpVersion): string
     {
         return <<<NGINX
 server {
     listen 80;
-    server_name {$domain};
+    server_name {$serverName};
+    root /home/deploy/{$domain}/current/public;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    index index.php;
+    charset utf-8;
 
     location / {
-        proxy_pass http://localhost:3000;
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+
+    location /app {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host \$host;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php{$phpVersion}-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+NGINX;
+    }
+
+    private function reverseProxyConfig(string $serverName): string
+    {
+        return <<<NGINX
+server {
+    listen 80;
+    server_name {$serverName};
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -137,19 +187,19 @@ server {
 NGINX;
     }
 
-    private function staticConfig(string $domain): string
+    private function staticConfig(string $serverName, string $domain): string
     {
         return <<<NGINX
 server {
     listen 80;
-    server_name {$domain};
-    root /home/deploy/{$domain}/current/public;
+    server_name {$serverName};
+    root /home/deploy/{$domain}/current;
 
-    index index.html index.htm;
+    index index.html;
     charset utf-8;
 
     location / {
-        try_files \$uri \$uri/ =404;
+        try_files \$uri \$uri/ /index.html;
     }
 
     location ~ /\.(?!well-known).* {

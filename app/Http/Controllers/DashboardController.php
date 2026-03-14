@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Deployment;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class DashboardController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
 
         $serverCount = $user->servers()->count();
+
+        if ($serverCount === 0) {
+            return to_route('onboarding');
+        }
         $siteCount = $user->sites()->count();
         $deploymentCount = Deployment::whereIn('site_id', $user->sites()->select('id'))->count();
 

@@ -75,14 +75,15 @@ export default function CreateSite({ servers }: { servers: Server[] }) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="domain">Domain</Label>
+                                <Label htmlFor="domain" className="font-normal text-muted-foreground">Domain (optional)</Label>
                                 <Input
                                     id="domain"
                                     value={data.domain}
                                     onChange={(e) => setData('domain', e.target.value)}
-                                    placeholder="example.com"
-                                    required
+                                    placeholder="mysite.com"
+                                    className="border-border/60"
                                 />
+                                <p className="text-xs text-muted-foreground">Leave blank to access your site via the server's IP address. You can add a domain later.</p>
                                 <InputError message={errors.domain} />
                             </div>
 
@@ -94,14 +95,17 @@ export default function CreateSite({ servers }: { servers: Server[] }) {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="laravel">Laravel</SelectItem>
+                                        <SelectItem value="laravel-echo">Laravel + Echo/Reverb</SelectItem>
+                                        <SelectItem value="nextjs">Next.js</SelectItem>
+                                        <SelectItem value="nuxtjs">Nuxt.js</SelectItem>
                                         <SelectItem value="nodejs">Node.js</SelectItem>
-                                        <SelectItem value="static">Static</SelectItem>
+                                        <SelectItem value="static">Static Site</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.type} />
                             </div>
 
-                            {data.type === 'laravel' && (
+                            {(data.type === 'laravel' || data.type === 'laravel-echo') && (
                                 <div className="grid gap-2">
                                     <Label htmlFor="php_version">PHP Version</Label>
                                     <Input

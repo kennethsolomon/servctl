@@ -25,10 +25,20 @@ final class DashboardTest extends TestCase
     public function test_authenticated_users_can_visit_the_dashboard()
     {
         $user = User::factory()->create();
+        Server::factory()->create(['user_id' => $user->id]);
         $this->actingAs($user);
 
         $response = $this->get(route('dashboard'));
         $response->assertOk();
+    }
+
+    public function test_new_users_are_redirected_to_onboarding()
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $response = $this->get(route('dashboard'));
+        $response->assertRedirect('/onboarding');
     }
 
     public function test_it_shows_correct_server_site_deployment_counts(): void

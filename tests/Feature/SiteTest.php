@@ -86,19 +86,25 @@ final class SiteTest extends TestCase
         $response->assertRedirect();
     }
 
-    public function test_it_validates_site_creation_domain_required(): void
+    public function test_it_creates_site_with_server_ip_when_domain_omitted(): void
     {
         Queue::fake();
 
         $user = User::factory()->create();
-        $server = Server::factory()->create(['user_id' => $user->id]);
+        $server = Server::factory()->create(['user_id' => $user->id, 'ip' => '192.168.1.100']);
 
         $response = $this->actingAs($user)->post(route('sites.store'), [
             'server_id' => $server->id,
             'type' => 'laravel',
         ]);
 
-        $response->assertSessionHasErrors('domain');
+        $response->assertRedirect();
+
+        $this->assertDatabaseHas('sites', [
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'domain' => '192.168.1.100',
+        ]);
     }
 
     public function test_it_validates_site_creation_server_id_must_exist(): void

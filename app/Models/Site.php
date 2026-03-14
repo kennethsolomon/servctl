@@ -21,6 +21,8 @@ final class Site extends Model
         'php_version',
         'web_root',
         'status',
+        'dns_verified',
+        'ssl_status',
         'repository',
         'branch',
         'webhook_secret',
@@ -38,15 +40,37 @@ final class Site extends Model
         'webhook_secret',
     ];
 
+    protected $appends = ['url'];
+
     protected function casts(): array
     {
         return [
+            'dns_verified' => 'boolean',
             'worker_enabled' => 'boolean',
             'worker_tries' => 'integer',
             'scheduler_enabled' => 'boolean',
             'linked_dirs' => 'array',
             'linked_files' => 'array',
         ];
+    }
+
+    public function getUrlAttribute(): string
+    {
+        if ($this->ssl_status === 'active' && $this->hasCustomDomain()) {
+            return "https://{$this->domain}";
+        }
+
+        if ($this->hasCustomDomain()) {
+            return "http://{$this->domain}";
+        }
+
+        // IP-based site: domain field holds the IP itself
+        return "http://{$this->domain}";
+    }
+
+    public function hasCustomDomain(): bool
+    {
+        return ! empty($this->domain) && ! filter_var($this->domain, FILTER_VALIDATE_IP);
     }
 
     public function server(): BelongsTo

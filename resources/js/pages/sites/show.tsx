@@ -1,5 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { CheckCircle2, Circle, Clock, GitBranch, KeyRound, Play, Rocket, Settings, Square, Trash2, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, Clock, GitBranch, Globe, KeyRound, Lock, Play, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
@@ -36,8 +36,11 @@ type Server = {
 type Site = {
     id: number;
     domain: string;
+    url: string;
     type: string;
     status: string;
+    dns_verified: boolean;
+    ssl_status: string;
     php_version: string | null;
     web_root: string | null;
     repository: string | null;
@@ -50,6 +53,10 @@ type Site = {
     server: Server;
     deployments: Deployment[];
 };
+
+function isIpAddress(value: string): boolean {
+    return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value);
+}
 
 const statusColor: Record<string, string> = {
     active: 'bg-green-500',
@@ -92,9 +99,11 @@ export default function SiteShow({ site }: { site: Site }) {
         branch: site.branch ?? 'main',
     });
 
+    const siteLabel = hasCustomDomain ? site.domain : `${site.server.ip} (IP)`;
+
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
-        { title: site.domain, href: `/sites/${site.id}` },
+        { title: siteLabel, href: `/sites/${site.id}` },
     ];
 
     function handleDeploy() {
@@ -132,13 +141,23 @@ export default function SiteShow({ site }: { site: Site }) {
         router.post(`/sites/${site.id}/provision`);
     }
 
+    function handleCheckDns() {
+        router.post(`/sites/${site.id}/check-dns`);
+    }
+
+    function handleRequestSsl() {
+        router.post(`/sites/${site.id}/request-ssl`);
+    }
+
+    const hasCustomDomain = site.domain && !isIpAddress(site.domain);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={site.domain} />
+            <Head title={siteLabel} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold tracking-tight">{site.domain}</h1>
+                        <h1 className="text-2xl font-bold tracking-tight">{siteLabel}</h1>
                         <div className={`h-2.5 w-2.5 rounded-full ${statusColor[site.status] ?? 'bg-gray-500'}`} />
                         <Badge variant="outline">{site.status}</Badge>
                     </div>
@@ -180,6 +199,94 @@ export default function SiteShow({ site }: { site: Site }) {
                         {flash.message}
                     </div>
                 )}
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">
+                            <div className="flex items-center gap-2">
+                                <Globe className="h-4 w-4" />
+                                Domain & SSL
+                            </div>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        {!hasCustomDomain && (
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-2 text-sm">
+                                    <Globe className="h-4 w-4 text-blue-500" />
+                                    <span>Your site is accessible at <a href={site.url} target="_blank" rel="noopener noreferrer" className="font-mono text-blue-600 hover:underline dark:text-blue-400">{site.url}</a></span>
+                                </div>
+                                <p className="text-xs text-muted-foreground pl-6">
+                                    To use a custom domain, go to <a href={`/sites/${site.id}/settings`} className="text-blue-600 hover:underline dark:text-blue-400">Settings</a> and add one.
+                                </p>
+                            </div>
+                        )}
+
+                        {hasCustomDomain && !site.dns_verified && (
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2 text-sm">
+                                    <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                                    <span className="font-medium">DNS not configured</span>
+                                </div>
+                                <p className="text-sm text-muted-foreground pl-6">
+                                    Point your domain's A record to <span className="font-mono">{site.server.ip}</span>:
+                                </p>
+                                <div className="ml-6 rounded-md border bg-muted/50 p-3">
+                                    <div className="grid grid-cols-4 gap-2 text-xs font-medium text-muted-foreground">
+                                        <span>Type</span>
+                                        <span>Name</span>
+                                        <span>Value</span>
+                                        <span>TTL</span>
+                                    </div>
+                                    <div className="grid grid-cols-4 gap-2 text-sm font-mono mt-1">
+                                        <span>A</span>
+                                        <span>@</span>
+                                        <span>{site.server.ip}</span>
+                                        <span>300</span>
+                                    </div>
+                                </div>
+                                <div className="pl-6">
+                                    <Button variant="outline" size="sm" onClick={handleCheckDns}>
+                                        <ShieldCheck className="mr-2 h-4 w-4" />
+                                        Check DNS
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+
+                        {hasCustomDomain && site.dns_verified && site.ssl_status !== 'active' && (
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2 text-sm">
+                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                    <span className="font-medium">DNS verified</span>
+                                </div>
+                                {site.ssl_status === 'pending' && (
+                                    <p className="text-sm text-muted-foreground pl-6">SSL certificate is being provisioned...</p>
+                                )}
+                                {site.ssl_status === 'failed' && (
+                                    <p className="text-sm text-red-500 pl-6">SSL certificate request failed. You can try again.</p>
+                                )}
+                                {(site.ssl_status === 'none' || site.ssl_status === 'failed') && (
+                                    <div className="pl-6">
+                                        <Button variant="outline" size="sm" onClick={handleRequestSsl}>
+                                            <Lock className="mr-2 h-4 w-4" />
+                                            Enable SSL
+                                        </Button>
+                                        <p className="text-xs text-muted-foreground mt-1">Automatically configure HTTPS via Let's Encrypt</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {hasCustomDomain && site.ssl_status === 'active' && (
+                            <div className="flex items-center gap-2 text-sm">
+                                <Lock className="h-4 w-4 text-green-500" />
+                                <a href={site.url} target="_blank" rel="noopener noreferrer" className="font-mono text-green-600 hover:underline dark:text-green-400">{site.url}</a>
+                                <span className="text-muted-foreground">-- SSL active</span>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
 
                 {site.deployments.length === 0 && (
                     <Card className="border-blue-500/30 bg-blue-500/5">
@@ -231,6 +338,7 @@ export default function SiteShow({ site }: { site: Site }) {
                         <CardTitle className="text-base font-semibold">Site Info</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
+                        <InfoRow label="URL" value={site.url} mono />
                         <InfoRow label="Server" value={site.server.name} mono />
                         <InfoRow label="Type" value={site.type} />
                         <InfoRow label="PHP Version" value={site.php_version ?? '-'} />
