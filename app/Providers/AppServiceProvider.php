@@ -9,11 +9,13 @@ use App\Models\MailDomain;
 use App\Models\ProviderCredential;
 use App\Models\Server;
 use App\Models\Site;
+use App\Models\SourceProvider;
 use App\Policies\DatabasePolicy;
 use App\Policies\MailDomainPolicy;
 use App\Policies\ProviderCredentialPolicy;
 use App\Policies\ServerPolicy;
 use App\Policies\SitePolicy;
+use App\Policies\SourceProviderPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
@@ -44,6 +46,7 @@ final class AppServiceProvider extends ServiceProvider
         Gate::policy(Database::class, DatabasePolicy::class);
         Gate::policy(MailDomain::class, MailDomainPolicy::class);
         Gate::policy(ProviderCredential::class, ProviderCredentialPolicy::class);
+        Gate::policy(SourceProvider::class, SourceProviderPolicy::class);
     }
 
     /**

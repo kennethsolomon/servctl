@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Project;
 use App\Models\Site;
 use App\Models\SiteDomain;
 use App\Rules\ValidDomain;
@@ -14,17 +15,18 @@ use Inertia\Response;
 
 final class DomainController extends Controller
 {
-    public function index(Site $site): Response
+    public function index(Project $project, Site $site): Response
     {
         $this->authorize('update', $site);
 
-        return Inertia::render('sites/domains', [
+        return Inertia::render('projects/sites/domains', [
+            'project' => $project,
             'site' => $site,
             'domains' => $site->domains()->latest()->get(),
         ]);
     }
 
-    public function store(Request $request, Site $site): RedirectResponse
+    public function store(Request $request, Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -37,7 +39,7 @@ final class DomainController extends Controller
         return back()->with('flash', ['message' => 'Domain added.']);
     }
 
-    public function update(Request $request, Site $site, SiteDomain $siteDomain): RedirectResponse
+    public function update(Request $request, Project $project, Site $site, SiteDomain $siteDomain): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -58,7 +60,7 @@ final class DomainController extends Controller
         return back()->with('flash', ['message' => 'Domain updated.']);
     }
 
-    public function destroy(Site $site, SiteDomain $siteDomain): RedirectResponse
+    public function destroy(Project $project, Site $site, SiteDomain $siteDomain): RedirectResponse
     {
         $this->authorize('update', $site);
 

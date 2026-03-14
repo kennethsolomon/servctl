@@ -16,6 +16,7 @@ final class Site extends Model
     protected $fillable = [
         'server_id',
         'user_id',
+        'project_id',
         'domain',
         'type',
         'php_version',
@@ -81,6 +82,12 @@ final class Site extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     public function deployments(): HasMany

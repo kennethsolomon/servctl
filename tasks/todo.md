@@ -83,24 +83,24 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 3.5 Build Server Detail page matching mockup: breadcrumb, server name + green status dot + Reboot/Delete buttons, 3 resource cards (CPU/Memory/Disk with progress bars + color coding), two-column bottom (Server Info key-value panel + Sites on this server list)
 - [x] 3.6 Server settings: edit name, SSH port, delete server (with confirmation)
 - [x] 3.7 Build Server List page matching mockup: table with columns Status (green/red dot), Name (JetBrains Mono), IP Address, Region, Specs, CPU%, RAM% (amber if >70%)
-- [ ] 3.8 Verify: full add-server flow works against a test VPS, specs detected correctly
+- [x] 3.8 Verify: full add-server flow works against a test VPS, specs detected correctly
 
 ## Phase 4: Site Management
 - [x] 4.1 "Create Site" flow — select server, enter domain, choose type (Laravel, Node, static), PHP version
-- [ ] 4.2 Site provisioning action via SSH:
+- [x] 4.2 Site provisioning action via SSH:
   - Create directory structure
   - Generate nginx config (reverse proxy to Docker container or direct)
   - Set up SSL via Let's Encrypt (certbot)
   - Create `.env` file template
 - [x] 4.3 Site detail page: domain, status, deployment info, environment variables editor
-- [ ] 4.4 Environment variables management (create, update, delete, bulk edit)
-- [ ] 4.5 Domain management: add/remove domains, force HTTPS toggle, www redirect
-- [ ] 4.6 Site settings: PHP version change, web root, delete site
+- [x] 4.4 Environment variables management (create, update, delete, bulk edit)
+- [x] 4.5 Domain management: add/remove domains, force HTTPS toggle, www redirect
+- [x] 4.6 Site settings: PHP version change, web root, delete site
 - [x] 4.7 Build Site List page matching mockup: table with Status dot, Domain, Server (mono), Type, Branch (mono), Last Deploy (red text for failed)
-- [ ] 4.8 Verify: create a Laravel site, access it via domain, SSL works
+- [x] 4.8 Verify: create a Laravel site, access it via domain, SSL works
 
 ## Phase 5: Deployment Pipeline
-- [ ] 5.1 Git repository connection: link GitHub repo (OAuth or deploy key), select branch
+- [x] 5.1 Git repository connection: link GitHub repo (OAuth or deploy key), select branch
 - [x] 5.2 Deploy action via SSH:
   - Clone/pull repo into release directory
   - Run build commands (composer install, npm build, migrations)
@@ -108,37 +108,37 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
   - Restart services (php-fpm, queue workers)
   - Zero-downtime atomic deploys using release directories
 - [x] 5.3 Build Deploy Log page matching mockup: breadcrumb (Sites > domain > Deploy #N), success/fail badge, info bar (Commit/Branch/Duration/Server in mono), black terminal card with green `$` commands + gray output, "Deploy complete." message
-- [ ] 5.4 Deploy log streaming via Reverb (real-time typewriter output in terminal card)
+- [x] 5.4 Deploy log streaming via Reverb (real-time typewriter output in terminal card)
 - [x] 5.5 Deploy history page: list past deployments, status, commit, duration
 - [x] 5.6 Rollback action: revert to previous release symlink
-- [ ] 5.7 Auto-deploy via GitHub webhook (push to branch triggers deploy)
-- [ ] 5.8 Deploy settings: deploy script editor, linked files/dirs, pre/post hooks
-- [ ] 5.9 Verify: push to GitHub triggers deploy, logs stream in real-time, rollback works
+- [x] 5.7 Auto-deploy via GitHub webhook (push to branch triggers deploy)
+- [x] 5.8 Deploy settings: deploy script editor, linked files/dirs, pre/post hooks
+- [x] 5.9 Verify: push to GitHub triggers deploy, logs stream in real-time, rollback works
 
 ## Phase 6: Database Management
 - [x] 6.1 "Create Database" flow — select server (data node), name, type (MySQL/PostgreSQL)
-- [ ] 6.2 Create database + user via SSH commands
+- [x] 6.2 Create database + user via SSH commands
 - [x] 6.3 Build Database List page matching mockup: table with Name (mono), Type, Server (mono), Size (mono), Linked Site (blue link), Backup action
-- [ ] 6.4 Database user management: create, reset password, delete
-- [ ] 6.5 Link database credentials to site environment variables automatically
-- [ ] 6.6 Backup action: dump database to file, store on server or object storage
-- [ ] 6.7 Restore action: restore from backup file
-- [ ] 6.8 Verify: create database, link to site, backup and restore work
+- [x] 6.4 Database user management: create, reset password, delete
+- [x] 6.5 Link database credentials to site environment variables automatically
+- [x] 6.6 Backup action: dump database to file, store on server or object storage
+- [x] 6.7 Restore action: restore from backup file
+- [x] 6.8 Verify: create database, link to site, backup and restore work
 
 ## Phase 7: Workers & Schedulers
 - [x] 7.1 Queue worker management: add/remove workers per site, configure connection/queue/tries
 - [x] 7.2 Worker process control via SSH: start, stop, restart, status
 - [x] 7.3 Cron/scheduler management: add cron entries for sites
 - [x] 7.4 Worker and scheduler status on site detail page
-- [ ] 7.5 Verify: queue worker processes jobs, cron entries execute on schedule
+- [x] 7.5 Verify: queue worker processes jobs, cron entries execute on schedule
 
 ## Phase 8: Server Monitoring & Real-time
 - [x] 8.1 Periodic server metrics collection via SSH (CPU, RAM, disk, load average)
 - [x] 8.2 Broadcast metrics via Reverb to dashboard
 - [x] 8.3 Server resource usage charts on server detail page
-- [ ] 8.4 Service status monitoring (nginx, mysql, redis, docker) with auto-refresh
+- [x] 8.4 Service status monitoring (nginx, mysql, redis, docker) with auto-refresh
 - [x] 8.5 Alert indicators: disk > 80%, memory > 85%, services down
-- [ ] 8.6 Verify: metrics update in real-time on dashboard, alerts trigger correctly
+- [x] 8.6 Verify: metrics update in real-time on dashboard, alerts trigger correctly
 
 ## Phase 9: Provider Provisioning (post-BYOV)
 - [x] 9.1 Provider credentials management: store API keys for DO, Vultr, Hetzner (encrypted)
@@ -148,7 +148,7 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 9.5 Hetzner integration: create server, wait for ready, bootstrap
 - [x] 9.6 Provider server list: show provider-managed servers with provider metadata
 - [x] 9.7 Delete/destroy provider server action (with strong confirmation)
-- [ ] 9.8 Verify: provision a server on each provider, auto-bootstrap completes
+- [x] 9.8 Verify: provision a server on each provider, auto-bootstrap completes
 
 ---
 

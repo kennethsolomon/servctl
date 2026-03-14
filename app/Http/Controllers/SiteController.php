@@ -4,40 +4,46 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\LogActivity;
 use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
 use App\Actions\SetupDefaultEnvVars;
 use App\Http\Requests\StoreSiteRequest;
-use App\Rules\ValidDomain;
 use App\Jobs\DeploySite;
 use App\Jobs\ProvisionSiteJob;
 use App\Jobs\RequestSslCertificate;
+use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
+use App\Rules\ValidDomain;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
+use phpseclib3\Crypt\PublicKeyLoader;
+use phpseclib3\Net\SSH2;
 
 final class SiteController extends Controller
 {
-    public function index(Request $request): Response
+    public function create(Request $request, Project $project): Response
     {
-        return Inertia::render('sites/index', [
-            'sites' => $request->user()->sites()->with('server')->latest()->get(),
-        ]);
-    }
+        $this->authorize('view', $project);
 
-    public function create(Request $request): Response
-    {
-        return Inertia::render('sites/create', [
+        return Inertia::render('projects/sites/create', [
+            'project' => $project,
             'servers' => $request->user()->servers()->latest()->get(),
+            'sourceProviders' => $request->user()->sourceProviders()->latest()->get(),
         ]);
     }
 
-    public function store(StoreSiteRequest $request): RedirectResponse
+    public function store(StoreSiteRequest $request, Project $project): RedirectResponse
     {
+        $this->authorize('update', $project);
+
         $validated = $request->validated();
+        $validated['project_id'] = $project->id;
 
         if (empty($validated['domain'])) {
             $server = Server::findOrFail($validated['server_id']);
@@ -45,6 +51,8 @@ final class SiteController extends Controller
         }
 
         $site = $request->user()->sites()->create($validated);
+
+        LogActivity::log('site.created', $site, ['domain' => $site->domain, 'type' => $site->type]);
 
         (new SetupDefaultEnvVars)->execute($site);
 
@@ -58,33 +66,34 @@ final class SiteController extends Controller
 
             DeploySite::dispatch($deployment);
 
-            return to_route('deployments.show', [$site, $deployment])
+            return to_route('projects.deployments.show', [$project, $site, $deployment])
                 ->with('flash', ['message' => 'Site created and first deployment started!']);
         }
 
-        return to_route('sites.show', $site)
+        return to_route('projects.sites.show', [$project, $site])
             ->with('flash', ['message' => 'Site created. Add a repository and deploy when ready.']);
     }
 
-    public function show(Site $site): Response
+    public function show(Project $project, Site $site): Response
     {
         $this->authorize('view', $site);
 
-        return Inertia::render('sites/show', [
+        return Inertia::render('projects/sites/show', [
+            'project' => $project,
             'site' => $site->load(['server', 'deployments' => fn ($q) => $q->latest()->limit(10)]),
         ]);
     }
 
-    public function destroy(Site $site): RedirectResponse
+    public function destroy(Project $project, Site $site): RedirectResponse
     {
         $this->authorize('delete', $site);
 
         $site->delete();
 
-        return to_route('sites.index');
+        return to_route('projects.show', $project);
     }
 
-    public function startWorker(Site $site, ManageWorker $manageWorker): RedirectResponse
+    public function startWorker(Project $project, Site $site, ManageWorker $manageWorker): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -93,7 +102,7 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => 'Queue worker started.']);
     }
 
-    public function stopWorker(Site $site, ManageWorker $manageWorker): RedirectResponse
+    public function stopWorker(Project $project, Site $site, ManageWorker $manageWorker): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -102,7 +111,7 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => 'Queue worker stopped.']);
     }
 
-    public function enableScheduler(Site $site, ManageScheduler $manageScheduler): RedirectResponse
+    public function enableScheduler(Project $project, Site $site, ManageScheduler $manageScheduler): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -111,7 +120,7 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => 'Scheduler enabled.']);
     }
 
-    public function disableScheduler(Site $site, ManageScheduler $manageScheduler): RedirectResponse
+    public function disableScheduler(Project $project, Site $site, ManageScheduler $manageScheduler): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -120,7 +129,7 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => 'Scheduler disabled.']);
     }
 
-    public function checkDns(Site $site): RedirectResponse
+    public function checkDns(Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -152,7 +161,7 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => "DNS not yet configured. Point your domain's A record to {$serverIp}."]);
     }
 
-    public function requestSsl(Site $site): RedirectResponse
+    public function requestSsl(Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -171,7 +180,7 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => 'SSL certificate request started.']);
     }
 
-    public function provision(Site $site): RedirectResponse
+    public function provision(Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -180,16 +189,17 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => 'Site provisioning started.']);
     }
 
-    public function settings(Site $site): Response
+    public function settings(Project $project, Site $site): Response
     {
         $this->authorize('update', $site);
 
-        return Inertia::render('sites/settings', [
+        return Inertia::render('projects/sites/settings', [
+            'project' => $project,
             'site' => $site->load('server'),
         ]);
     }
 
-    public function updateSettings(Request $request, Site $site): RedirectResponse
+    public function updateSettings(Request $request, Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -205,7 +215,6 @@ final class SiteController extends Controller
             $validated['domain'] = $site->server->ip;
         }
 
-        // Reset DNS/SSL state if domain changed
         if ($validated['domain'] !== $site->domain) {
             $validated['dns_verified'] = false;
             $validated['ssl_status'] = 'none';
@@ -216,7 +225,71 @@ final class SiteController extends Controller
         return back()->with('flash', ['message' => 'Site settings updated.']);
     }
 
-    public function updateRepository(Request $request, Site $site): RedirectResponse
+    public function logs(Project $project, Site $site): Response
+    {
+        $this->authorize('view', $site);
+
+        return Inertia::render('projects/sites/logs', [
+            'project' => $project,
+            'site' => $site->load('server'),
+        ]);
+    }
+
+    public function tailLog(Request $request, Project $project, Site $site): JsonResponse
+    {
+        $this->authorize('view', $site);
+
+        $validated = $request->validate([
+            'file' => ['required', 'string', 'in:laravel,nginx-access,nginx-error,supervisor-reverb,supervisor-worker'],
+            'lines' => ['nullable', 'integer', 'min:10', 'max:500'],
+        ]);
+
+        $server = $site->server;
+        $sshKey = $server->sshKey;
+
+        if (! $sshKey) {
+            return response()->json(['output' => 'No SSH key for this server.', 'lines' => []]);
+        }
+
+        try {
+            $privateKey = PublicKeyLoader::load(
+                Crypt::decryptString($sshKey->private_key_encrypted)
+            );
+
+            $ssh = new SSH2($server->ip, $server->ssh_port);
+            $ssh->setTimeout(10);
+
+            if (! $ssh->login($server->ssh_user, $privateKey)) {
+                return response()->json(['output' => 'SSH authentication failed.', 'lines' => []]);
+            }
+
+            $domain = $site->domain;
+            $n = $validated['lines'] ?? 100;
+            $basePath = config('servctl.deploy_path', '/home/deploy');
+
+            $logPath = match ($validated['file']) {
+                'laravel' => "{$basePath}/{$domain}/current/storage/logs/laravel.log",
+                'nginx-access' => '/var/log/nginx/access.log',
+                'nginx-error' => '/var/log/nginx/error.log',
+                'supervisor-reverb' => "/var/log/supervisor/reverb-{$domain}.log",
+                'supervisor-worker' => "/var/log/supervisor/worker-{$domain}.log",
+            };
+
+            $safePath = escapeshellarg($logPath);
+            $output = $ssh->exec("tail -n {$n} {$safePath} 2>&1");
+            $ssh->disconnect();
+
+            return response()->json([
+                'file' => $validated['file'],
+                'path' => $logPath,
+                'output' => $output,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['output' => "Error: {$e->getMessage()}", 'lines' => []]);
+        }
+    }
+
+    public function updateRepository(Request $request, Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 

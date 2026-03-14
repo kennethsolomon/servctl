@@ -25,6 +25,7 @@ final class StoreServerRequest extends FormRequest
             'ssh_port' => ['required', 'integer', 'min:1', 'max:65535'],
             'ssh_user' => ['required', 'string', 'max:255'],
             'provider' => ['nullable', 'string', 'max:255'],
+            'root_password' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

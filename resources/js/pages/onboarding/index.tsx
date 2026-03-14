@@ -277,9 +277,13 @@ export default function OnboardingIndex() {
                     </div>
                     <span className="font-mono text-xl font-semibold">servctl</span>
                 </Link>
-                <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <button
+                    type="button"
+                    onClick={() => router.post('/onboarding/skip')}
+                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
                     Skip
-                </Link>
+                </button>
             </header>
 
             {/* Content */}

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
-use Throwable;
 use App\Models\Site;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class ProvisionSite
 {
@@ -40,11 +40,14 @@ final class ProvisionSite
             $domain = $site->domain;
             $safeDomain = escapeshellarg($domain);
 
-            $ssh->exec("mkdir -p /home/deploy/{$safeDomain}/{current,releases,shared}");
+            $ssh->exec("mkdir -p /home/deploy/{$safeDomain}/{releases,shared}");
             $ssh->exec("mkdir -p /home/deploy/{$safeDomain}/shared/{storage,bootstrap/cache}");
+            $ssh->exec("mkdir -p /home/deploy/{$safeDomain}/current/public");
+            $ssh->exec("chown -R www-data:www-data /home/deploy/{$safeDomain}");
+            $ssh->exec('chmod 755 /home/deploy');
 
             $nginxConfig = $this->generateNginxConfig($site);
-            $ssh->exec("echo " . escapeshellarg($nginxConfig) . " | sudo tee /etc/nginx/sites-available/{$safeDomain}");
+            $ssh->exec('echo '.escapeshellarg($nginxConfig)." | sudo tee /etc/nginx/sites-available/{$safeDomain}");
 
             $ssh->exec("sudo ln -sf /etc/nginx/sites-available/{$safeDomain} /etc/nginx/sites-enabled/");
 

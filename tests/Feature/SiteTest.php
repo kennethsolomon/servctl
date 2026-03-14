@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Deployment;
+use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\User;
@@ -17,33 +17,15 @@ final class SiteTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_can_list_sites_for_authenticated_user(): void
-    {
-        $user = User::factory()->create();
-        $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
-
-        // Another user's site
-        Site::factory()->create();
-
-        $response = $this->actingAs($user)->get(route('sites.index'));
-
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->component('sites/index')
-            ->has('sites', 1)
-            ->where('sites.0.id', $site->id)
-        );
-    }
-
     public function test_it_can_create_a_site_with_valid_data(): void
     {
         Queue::fake();
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('sites.store'), [
+        $response = $this->actingAs($user)->post(route('projects.sites.store', $project), [
             'server_id' => $server->id,
             'domain' => 'example.com',
             'type' => 'laravel',
@@ -54,6 +36,7 @@ final class SiteTest extends TestCase
         $this->assertDatabaseHas('sites', [
             'user_id' => $user->id,
             'server_id' => $server->id,
+            'project_id' => $project->id,
             'domain' => 'example.com',
             'type' => 'laravel',
         ]);
@@ -65,8 +48,9 @@ final class SiteTest extends TestCase
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('sites.store'), [
+        $response = $this->actingAs($user)->post(route('projects.sites.store', $project), [
             'server_id' => $server->id,
             'domain' => 'deploy-test.com',
             'type' => 'laravel',
@@ -92,8 +76,9 @@ final class SiteTest extends TestCase
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id, 'ip' => '192.168.1.100']);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('sites.store'), [
+        $response = $this->actingAs($user)->post(route('projects.sites.store', $project), [
             'server_id' => $server->id,
             'type' => 'laravel',
         ]);
@@ -112,8 +97,9 @@ final class SiteTest extends TestCase
         Queue::fake();
 
         $user = User::factory()->create();
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('sites.store'), [
+        $response = $this->actingAs($user)->post(route('projects.sites.store', $project), [
             'server_id' => 99999,
             'domain' => 'example.com',
             'type' => 'laravel',
@@ -128,8 +114,9 @@ final class SiteTest extends TestCase
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('sites.store'), [
+        $response = $this->actingAs($user)->post(route('projects.sites.store', $project), [
             'server_id' => $server->id,
             'domain' => 'example.com',
             'type' => 'invalid-type',
@@ -142,13 +129,14 @@ final class SiteTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
-        $response = $this->actingAs($user)->get(route('sites.show', $site));
+        $response = $this->actingAs($user)->get(route('projects.sites.show', [$project, $site]));
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
-            ->component('sites/show')
+            ->component('projects/sites/show')
             ->has('site')
             ->where('site.id', $site->id)
         );
@@ -158,11 +146,12 @@ final class SiteTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
-        $response = $this->actingAs($user)->delete(route('sites.destroy', $site));
+        $response = $this->actingAs($user)->delete(route('projects.sites.destroy', [$project, $site]));
 
-        $response->assertRedirect(route('sites.index'));
+        $response->assertRedirect(route('projects.show', $project));
         $this->assertDatabaseMissing('sites', ['id' => $site->id]);
     }
 
@@ -172,8 +161,9 @@ final class SiteTest extends TestCase
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $this->actingAs($user)->post(route('sites.store'), [
+        $this->actingAs($user)->post(route('projects.sites.store', $project), [
             'server_id' => $server->id,
             'domain' => 'env-test.com',
             'type' => 'laravel',

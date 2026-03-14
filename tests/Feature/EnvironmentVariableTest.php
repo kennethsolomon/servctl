@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\EnvironmentVariable;
+use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\User;
@@ -21,18 +21,19 @@ final class EnvironmentVariableTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $site->environmentVariables()->create([
             'key' => 'APP_ENV',
             'value_encrypted' => Crypt::encryptString('production'),
         ]);
 
-        $response = $this->actingAs($user)->get(route('sites.env.index', $site));
+        $response = $this->actingAs($user)->get(route('projects.sites.env.index', [$project, $site]));
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
-            ->component('sites/env')
+            ->component('projects/sites/env')
             ->has('envVars', 1)
             ->where('envVars.0.key', 'APP_ENV')
             ->where('envVars.0.value', 'production')
@@ -43,9 +44,10 @@ final class EnvironmentVariableTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
-        $response = $this->actingAs($user)->post(route('sites.env.store', $site), [
+        $response = $this->actingAs($user)->post(route('projects.sites.env.store', [$project, $site]), [
             'key' => 'DB_PASSWORD',
             'value' => 'secret123',
         ]);
@@ -61,14 +63,15 @@ final class EnvironmentVariableTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $envVar = $site->environmentVariables()->create([
             'key' => 'APP_DEBUG',
             'value_encrypted' => Crypt::encryptString('true'),
         ]);
 
-        $response = $this->actingAs($user)->put(route('sites.env.update', [$site, $envVar]), [
+        $response = $this->actingAs($user)->put(route('projects.sites.env.update', [$project, $site, $envVar]), [
             'value' => 'false',
         ]);
 
@@ -82,14 +85,15 @@ final class EnvironmentVariableTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $envVar = $site->environmentVariables()->create([
             'key' => 'OLD_VAR',
             'value_encrypted' => Crypt::encryptString('old_value'),
         ]);
 
-        $response = $this->actingAs($user)->delete(route('sites.env.destroy', [$site, $envVar]));
+        $response = $this->actingAs($user)->delete(route('projects.sites.env.destroy', [$project, $site, $envVar]));
 
         $response->assertRedirect();
         $this->assertDatabaseMissing('environment_variables', ['id' => $envVar->id]);
@@ -99,11 +103,12 @@ final class EnvironmentVariableTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $content = "APP_NAME=MyApp\nAPP_ENV=production\n# This is a comment\nDB_HOST=localhost";
 
-        $response = $this->actingAs($user)->post(route('sites.env.bulk', $site), [
+        $response = $this->actingAs($user)->post(route('projects.sites.env.bulk', [$project, $site]), [
             'content' => $content,
         ]);
 

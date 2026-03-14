@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\EnvironmentVariable;
+use App\Models\Project;
 use App\Models\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Inertia\Response;
 
 final class EnvController extends Controller
 {
-    public function index(Site $site): Response
+    public function index(Project $project, Site $site): Response
     {
         $this->authorize('update', $site);
 
@@ -24,13 +25,14 @@ final class EnvController extends Controller
             'value' => Crypt::decryptString($var->value_encrypted),
         ]);
 
-        return Inertia::render('sites/env', [
+        return Inertia::render('projects/sites/env', [
+            'project' => $project,
             'site' => $site,
             'envVars' => $envVars,
         ]);
     }
 
-    public function store(Request $request, Site $site): RedirectResponse
+    public function store(Request $request, Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -47,7 +49,7 @@ final class EnvController extends Controller
         return back()->with('flash', ['message' => 'Environment variable added.']);
     }
 
-    public function update(Request $request, Site $site, EnvironmentVariable $environmentVariable): RedirectResponse
+    public function update(Request $request, Project $project, Site $site, EnvironmentVariable $environmentVariable): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -64,7 +66,7 @@ final class EnvController extends Controller
         return back()->with('flash', ['message' => 'Environment variable updated.']);
     }
 
-    public function destroy(Site $site, EnvironmentVariable $environmentVariable): RedirectResponse
+    public function destroy(Project $project, Site $site, EnvironmentVariable $environmentVariable): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -75,7 +77,7 @@ final class EnvController extends Controller
         return back()->with('flash', ['message' => 'Environment variable deleted.']);
     }
 
-    public function bulkStore(Request $request, Site $site): RedirectResponse
+    public function bulkStore(Request $request, Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 

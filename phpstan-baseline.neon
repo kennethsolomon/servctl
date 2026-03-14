@@ -49,6 +49,24 @@ parameters:
 			path: app/Actions/CreateDatabase.php
 
 		-
+			message: '#^Cannot access offset ''node'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Actions/DetectProjectRuntime.php
+
+		-
+			message: '#^Cannot access offset ''php'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Actions/DetectProjectRuntime.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 4
+			path: app/Actions/DetectProjectRuntime.php
+
+		-
 			message: '#^Method App\\Actions\\Fortify\\CreateNewUser\:\:emailRules\(\) should return array\<int, array\<mixed\>\|Illuminate\\Contracts\\Validation\\Rule\|string\> but returns array\<int, Illuminate\\Validation\\Rules\\Unique\|string\>\.$#'
 			identifier: return.type
 			count: 1
@@ -65,6 +83,12 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Actions/GenerateSshKeyPair.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Actions/InstallRuntime.php
 
 		-
 			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
@@ -247,6 +271,12 @@ parameters:
 			path: app/Http/Controllers/DashboardController.php
 
 		-
+			message: '#^Cannot call method projects\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/DashboardController.php
+
+		-
 			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -309,7 +339,7 @@ parameters:
 		-
 			message: '#^Cannot call method databases\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: app/Http/Controllers/DatabaseController.php
 
 		-
@@ -373,6 +403,12 @@ parameters:
 			path: app/Http/Controllers/MailController.php
 
 		-
+			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/MailController.php
+
+		-
 			message: '#^Cannot call method mailDomains\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -383,6 +419,108 @@ parameters:
 			identifier: method.nonObject
 			count: 1
 			path: app/Http/Controllers/MailController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$repository\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ssh_port\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ssh_user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:deployments\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Cannot call method load\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Cannot call method sites\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Parameter \#1 \$server of job class App\\Jobs\\BootstrapServer constructor expects App\\Models\\Server in App\\Jobs\\BootstrapServer\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\GenerateSshKeyPair\:\:handle\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\TestServerConnection\:\:handle\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Parameter \#1 \$site of method App\\Actions\\SetupDefaultEnvVars\:\:execute\(\) expects App\\Models\\Site, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/OnboardingController.php
+
+		-
+			message: '#^Cannot call method projects\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/ProjectController.php
+
+		-
+			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/ProjectController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$api_key_encrypted\.$#'
@@ -399,13 +537,13 @@ parameters:
 		-
 			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
 			identifier: property.nonObject
-			count: 1
+			count: 2
 			path: app/Http/Controllers/ProviderController.php
 
 		-
 			message: '#^Cannot call method providerCredentials\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 3
 			path: app/Http/Controllers/ProviderController.php
 
 		-
@@ -415,7 +553,7 @@ parameters:
 			path: app/Http/Controllers/ProviderController.php
 
 		-
-			message: '#^Parameter \#2 \$credential of job class App\\Jobs\\ProvisionServer constructor expects App\\Models\\ProviderCredential in App\\Jobs\\ProvisionServer\:\:dispatch\(\), App\\Models\\ProviderCredential\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\ProviderCredential\> given\.$#'
+			message: '#^Parameter \#2 \$credential of job class App\\Jobs\\ProvisionServer constructor expects App\\Models\\ProviderCredential in App\\Jobs\\ProvisionServer\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\|Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/ProviderController.php
@@ -451,7 +589,31 @@ parameters:
 			path: app/Http/Controllers/ServerController.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ram_percent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ssh_port\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ssh_user\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/ServerController.php
@@ -463,7 +625,25 @@ parameters:
 			path: app/Http/Controllers/ServerController.php
 
 		-
+			message: '#^Parameter \#1 \$server of job class App\\Jobs\\BootstrapServer constructor expects App\\Models\\Server in App\\Jobs\\BootstrapServer\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
 			message: '#^Parameter \#1 \$server of method App\\Actions\\GenerateSshKeyPair\:\:handle\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\TestServerConnection\:\:handle\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/ServerController.php
@@ -517,6 +697,12 @@ parameters:
 			path: app/Http/Controllers/Settings/SecurityController.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\Server\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Server\>\:\:\$ip\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$repository\.$#'
 			identifier: property.notFound
 			count: 1
@@ -529,6 +715,12 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
+			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Http/Controllers/SiteController.php
+
+		-
 			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -537,7 +729,13 @@ parameters:
 		-
 			message: '#^Cannot call method sites\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Cannot call method sourceProviders\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
 			path: app/Http/Controllers/SiteController.php
 
 		-
@@ -583,6 +781,18 @@ parameters:
 			path: app/Http/Requests/Settings/ProfileUpdateRequest.php
 
 		-
+			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Requests/StoreDatabaseRequest.php
+
+		-
+			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Requests/StoreSiteRequest.php
+
+		-
 			message: '#^Cannot access property \$name on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -597,6 +807,12 @@ parameters:
 		-
 			message: '#^Cannot access property \$type on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/BackupDatabase.php
+
+		-
+			message: '#^Parameter \#1 \$arg of function escapeshellarg expects string, string\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Jobs/BackupDatabase.php
 
@@ -627,7 +843,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 4
 			path: app/Jobs/BootstrapServer.php
 
 		-
@@ -673,6 +889,12 @@ parameters:
 			path: app/Jobs/DeploySite.php
 
 		-
+			message: '#^Cannot access property \$php_version on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
 			message: '#^Cannot access property \$repository on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -685,15 +907,45 @@ parameters:
 			path: app/Jobs/DeploySite.php
 
 		-
+			message: '#^Cannot access property \$type on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
 			message: '#^Cannot call method environmentVariables\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: app/Jobs/DeploySite.php
 
 		-
+			message: '#^Cannot call method update\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Parameter \#1 \$arg of function escapeshellarg expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
 			message: '#^Parameter \#1 \$logLine of method App\\Jobs\\DeploySite\:\:broadcastLog\(\) expects string, bool\|string given\.$#'
 			identifier: argument.type
-			count: 3
+			count: 4
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Parameter \#1 \$site of method App\\Actions\\ProvisionSite\:\:execute\(\) expects App\\Models\\Site, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
 			path: app/Jobs/DeploySite.php
 
 		-
@@ -705,7 +957,7 @@ parameters:
 		-
 			message: '#^Part \$basePath \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 9
+			count: 5
 			path: app/Jobs/DeploySite.php
 
 		-
@@ -859,6 +1111,42 @@ parameters:
 			path: app/Jobs/ProvisionServer.php
 
 		-
+			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RequestSslCertificate.php
+
+		-
+			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RequestSslCertificate.php
+
+		-
+			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RequestSslCertificate.php
+
+		-
+			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RequestSslCertificate.php
+
+		-
+			message: '#^Parameter \#1 \$haystack of function str_contains expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Jobs/RequestSslCertificate.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/RequestSslCertificate.php
+
+		-
 			message: '#^Cannot access property \$name on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -874,6 +1162,12 @@ parameters:
 			message: '#^Cannot access property \$type on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
+			path: app/Jobs/RestoreDatabase.php
+
+		-
+			message: '#^Parameter \#1 \$arg of function escapeshellarg expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 2
 			path: app/Jobs/RestoreDatabase.php
 
 		-
@@ -1333,10 +1627,46 @@ parameters:
 			path: tests/Feature/DashboardTest.php
 
 		-
+			message: '#^Method Tests\\Feature\\DashboardTest\:\:test_new_users_are_redirected_to_onboarding\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: tests/Feature/DashboardTest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: tests/Feature/EnvironmentVariableTest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$value_encrypted\.$#'
+			identifier: property.notFound
+			count: 2
+			path: tests/Feature/EnvironmentVariableTest.php
+
+		-
+			message: '#^Cannot access property \$value_encrypted on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Feature/EnvironmentVariableTest.php
+
+		-
 			message: '#^Method Tests\\Feature\\ExampleTest\:\:test_returns_a_successful_response\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: tests/Feature/ExampleTest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$fingerprint\.$#'
+			identifier: property.notFound
+			count: 1
+			path: tests/Feature/ServerTest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$public_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: tests/Feature/ServerTest.php
 
 		-
 			message: '#^Method Tests\\Feature\\Settings\\ProfileUpdateTest\:\:test_correct_password_must_be_provided_to_delete_account\(\) has no return type specified\.$#'

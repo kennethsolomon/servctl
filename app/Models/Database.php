@@ -18,6 +18,7 @@ final class Database extends Model
     protected $fillable = [
         'server_id',
         'user_id',
+        'project_id',
         'name',
         'type',
         'status',
@@ -31,6 +32,12 @@ final class Database extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     public function databaseUsers(): HasMany

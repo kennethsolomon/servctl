@@ -1,0 +1,427 @@
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { AlertTriangle, CheckCircle2, Circle, Clock, GitBranch, Globe, Lock, Play, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
+import type { FormEvent } from 'react';
+import InputError from '@/components/input-error';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import type { BreadcrumbItem } from '@/types';
+
+type Deployment = {
+    id: number;
+    commit_hash: string | null;
+    branch: string | null;
+    status: string;
+    duration: number | null;
+    deployed_at: string | null;
+};
+
+type Server = {
+    id: number;
+    name: string;
+    ip: string;
+};
+
+type Site = {
+    id: number;
+    domain: string;
+    url: string;
+    type: string;
+    status: string;
+    dns_verified: boolean;
+    ssl_status: string;
+    php_version: string | null;
+    web_root: string | null;
+    repository: string | null;
+    branch: string | null;
+    worker_enabled: boolean;
+    worker_connection: string;
+    worker_queue: string;
+    worker_tries: number;
+    scheduler_enabled: boolean;
+    server: Server;
+    deployments: Deployment[];
+};
+
+type Project = {
+    id: number;
+    name: string;
+};
+
+function isIpAddress(value: string): boolean {
+    return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value);
+}
+
+const statusColor: Record<string, string> = {
+    active: 'bg-green-500',
+    online: 'bg-green-500',
+    pending: 'bg-yellow-500',
+    failed: 'bg-red-500',
+};
+
+const statusBadgeVariant: Record<string, string> = {
+    success: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
+    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+    pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+    running: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+};
+
+function formatDuration(seconds: number | null): string {
+    if (seconds == null) return '-';
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(seconds / 60);
+    const remaining = seconds % 60;
+    return `${minutes}m ${remaining}s`;
+}
+
+function formatDate(dateString: string | null): string {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+export default function SiteShow({ project, site }: { project: Project; site: Site }) {
+    const { flash } = usePage<{ flash: { message: string | null } }>().props;
+    const p = `/projects/${project.id}/sites/${site.id}`;
+
+    const repoForm = useForm({
+        repository: site.repository ?? '',
+        branch: site.branch ?? 'main',
+    });
+
+    const hasCustomDomain = site.domain && !isIpAddress(site.domain);
+    const siteLabel = hasCustomDomain ? site.domain : `${site.server.ip} (IP)`;
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Projects', href: '/projects' },
+        { title: project.name, href: `/projects/${project.id}` },
+        { title: siteLabel, href: p },
+    ];
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={siteLabel} />
+            <div className="flex h-full flex-1 flex-col gap-6 p-6">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-2xl font-bold tracking-tight">{siteLabel}</h1>
+                        <div className={`h-2.5 w-2.5 rounded-full ${statusColor[site.status] ?? 'bg-gray-500'}`} />
+                        <Badge variant="outline">{site.status}</Badge>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span className="text-foreground font-medium">Overview</span>
+                            <span>|</span>
+                            <a href={`${p}/logs`} className="hover:text-foreground">Logs</a>
+                            <span>|</span>
+                            <a href={`${p}/domains`} className="hover:text-foreground">Domains</a>
+                            <span>|</span>
+                            <a href={`${p}/env`} className="hover:text-foreground">Environment</a>
+                            <span>|</span>
+                            <a href={`${p}/settings`} className="hover:text-foreground">Settings</a>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={() => router.visit(`${p}/deploy-settings`)}>
+                                <Wrench className="mr-2 h-4 w-4" />
+                                Deploy Settings
+                            </Button>
+                            {site.status === 'pending' && (
+                                <Button variant="outline" size="sm" onClick={() => router.post(`${p}/provision`)}>
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    Provision
+                                </Button>
+                            )}
+                            <Button variant="outline" size="sm" onClick={() => router.post(`${p}/deploy`)}>
+                                <Rocket className="mr-2 h-4 w-4" />
+                                Deploy Now
+                            </Button>
+                            <Button variant="destructive" size="sm" onClick={() => {
+                                if (confirm('Are you sure you want to delete this site?')) router.delete(p);
+                            }}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+
+                {flash?.message && (
+                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
+                        {flash.message}
+                    </div>
+                )}
+
+                {/* Domain & SSL */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">
+                            <div className="flex items-center gap-2">
+                                <Globe className="h-4 w-4" />
+                                Domain & SSL
+                            </div>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        {!hasCustomDomain && (
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-2 text-sm">
+                                    <Globe className="h-4 w-4 text-blue-500" />
+                                    <span>Your site is accessible at <a href={site.url} target="_blank" rel="noopener noreferrer" className="font-mono text-blue-600 hover:underline dark:text-blue-400">{site.url}</a></span>
+                                </div>
+                                <p className="text-xs text-muted-foreground pl-6">
+                                    To use a custom domain, go to <a href={`${p}/settings`} className="text-blue-600 hover:underline dark:text-blue-400">Settings</a>.
+                                </p>
+                            </div>
+                        )}
+                        {hasCustomDomain && !site.dns_verified && (
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2 text-sm">
+                                    <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                                    <span className="font-medium">DNS not configured</span>
+                                </div>
+                                <p className="text-sm text-muted-foreground pl-6">Point your domain's A record to <span className="font-mono">{site.server.ip}</span>:</p>
+                                <div className="ml-6 rounded-md border bg-muted/50 p-3">
+                                    <div className="grid grid-cols-4 gap-2 text-xs font-medium text-muted-foreground">
+                                        <span>Type</span><span>Name</span><span>Value</span><span>TTL</span>
+                                    </div>
+                                    <div className="grid grid-cols-4 gap-2 text-sm font-mono mt-1">
+                                        <span>A</span><span>@</span><span>{site.server.ip}</span><span>300</span>
+                                    </div>
+                                </div>
+                                <div className="pl-6">
+                                    <Button variant="outline" size="sm" onClick={() => router.post(`${p}/check-dns`)}>
+                                        <ShieldCheck className="mr-2 h-4 w-4" />
+                                        Check DNS
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+                        {hasCustomDomain && site.dns_verified && site.ssl_status !== 'active' && (
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2 text-sm">
+                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                    <span className="font-medium">DNS verified</span>
+                                </div>
+                                {site.ssl_status === 'pending' && (
+                                    <p className="text-sm text-muted-foreground pl-6">SSL certificate is being provisioned...</p>
+                                )}
+                                {(site.ssl_status === 'none' || site.ssl_status === 'failed') && (
+                                    <div className="pl-6">
+                                        <Button variant="outline" size="sm" onClick={() => router.post(`${p}/request-ssl`)}>
+                                            <Lock className="mr-2 h-4 w-4" />
+                                            Enable SSL
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {hasCustomDomain && site.ssl_status === 'active' && (
+                            <div className="flex items-center gap-2 text-sm">
+                                <Lock className="h-4 w-4 text-green-500" />
+                                <a href={site.url} target="_blank" rel="noopener noreferrer" className="font-mono text-green-600 hover:underline dark:text-green-400">{site.url}</a>
+                                <span className="text-muted-foreground">-- SSL active</span>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Getting Started (no deployments) */}
+                {site.deployments.length === 0 && (
+                    <Card className="border-blue-500/30 bg-blue-500/5">
+                        <CardHeader>
+                            <CardTitle className="text-base font-semibold">Getting Started</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            <div className="flex items-center gap-3 text-sm">
+                                <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
+                                <span>Site created</span>
+                            </div>
+                            <div className="flex items-center gap-3 text-sm">
+                                {site.repository ? (
+                                    <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
+                                ) : (
+                                    <Circle className="h-5 w-5 text-yellow-500 shrink-0" />
+                                )}
+                                <span>{site.repository ? 'Repository connected' : 'Connect a repository below'}</span>
+                            </div>
+                            <div className="flex items-center gap-3 text-sm">
+                                <Circle className="h-5 w-5 text-muted-foreground shrink-0" />
+                                <span>Configure environment variables <a href={`${p}/env`} className="ml-1 text-blue-600 hover:underline dark:text-blue-400">Edit</a></span>
+                            </div>
+                            <div className="flex items-center gap-3 text-sm">
+                                <Circle className="h-5 w-5 text-muted-foreground shrink-0" />
+                                <span>Deploy your code</span>
+                            </div>
+                            {site.repository && (
+                                <div className="pt-2">
+                                    <Button size="sm" onClick={() => router.post(`${p}/deploy`)}>
+                                        <Rocket className="mr-2 h-4 w-4" />
+                                        Deploy Now
+                                    </Button>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Site Info */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">Site Info</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <InfoRow label="URL" value={site.url} mono />
+                        <InfoRow label="Server" value={site.server.name} mono />
+                        <InfoRow label="Type" value={site.type} />
+                        <InfoRow label="PHP Version" value={site.php_version ?? '-'} />
+                        <InfoRow label="Branch" value={site.branch ?? '-'} mono />
+                        <InfoRow label="Repository" value={site.repository ?? '-'} />
+                        <InfoRow label="Web Root" value={site.web_root ?? '-'} />
+                    </CardContent>
+                </Card>
+
+                {/* Repository */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">
+                            <div className="flex items-center gap-2">
+                                <GitBranch className="h-4 w-4" />
+                                Repository
+                            </div>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <form onSubmit={(e: FormEvent) => { e.preventDefault(); repoForm.put(`${p}/repository`); }} className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="repository">Repository URL</Label>
+                                    <Input id="repository" value={repoForm.data.repository} onChange={(e) => repoForm.setData('repository', e.target.value)} placeholder="https://github.com/user/repo" className="font-mono text-sm" />
+                                    <InputError message={repoForm.errors.repository} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="branch">Branch</Label>
+                                    <Input id="branch" value={repoForm.data.branch} onChange={(e) => repoForm.setData('branch', e.target.value)} placeholder="main" className="font-mono text-sm" />
+                                    <InputError message={repoForm.errors.branch} />
+                                </div>
+                            </div>
+                            <Button type="submit" size="sm" disabled={repoForm.processing}>Save</Button>
+                        </form>
+                    </CardContent>
+                </Card>
+
+                {/* Deployments */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">Deployments</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-10">Status</TableHead>
+                                    <TableHead>Commit</TableHead>
+                                    <TableHead>Branch</TableHead>
+                                    <TableHead>Duration</TableHead>
+                                    <TableHead>Deployed</TableHead>
+                                    <TableHead className="text-right">Result</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {site.deployments.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No deployments yet.</TableCell>
+                                    </TableRow>
+                                )}
+                                {site.deployments.map((deployment) => (
+                                    <TableRow key={deployment.id} className="cursor-pointer" onClick={() => router.visit(`${p}/deployments/${deployment.id}`)}>
+                                        <TableCell>
+                                            <div className={`h-2 w-2 rounded-full ${statusColor[deployment.status] ?? 'bg-gray-500'}`} />
+                                        </TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">{deployment.commit_hash ? deployment.commit_hash.substring(0, 7) : '-'}</TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">{deployment.branch ?? '-'}</TableCell>
+                                        <TableCell className="text-muted-foreground">{formatDuration(deployment.duration)}</TableCell>
+                                        <TableCell className="text-muted-foreground">{formatDate(deployment.deployed_at)}</TableCell>
+                                        <TableCell className="text-right">
+                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusBadgeVariant[deployment.status] ?? ''}`}>{deployment.status}</span>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+
+                {/* Workers & Schedulers */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">Workers & Schedulers</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <Play className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Queue Worker</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground">Connection: {site.worker_connection} | Queue: {site.worker_queue} | Tries: {site.worker_tries}</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.worker_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+                                    {site.worker_enabled ? 'Running' : 'Stopped'}
+                                </span>
+                                <Button variant="outline" size="sm" onClick={() => router.post(`${p}/worker/${site.worker_enabled ? 'stop' : 'start'}`)}>
+                                    {site.worker_enabled ? <Square className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
+                                    {site.worker_enabled ? 'Stop' : 'Start'}
+                                </Button>
+                            </div>
+                        </div>
+                        <div className="border-t border-border" />
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <Clock className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Task Scheduler</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground">Runs artisan schedule:run every minute via cron</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.scheduler_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+                                    {site.scheduler_enabled ? 'Enabled' : 'Disabled'}
+                                </span>
+                                <Button variant="outline" size="sm" onClick={() => router.post(`${p}/scheduler/${site.scheduler_enabled ? 'disable' : 'enable'}`)}>
+                                    {site.scheduler_enabled ? <Square className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
+                                    {site.scheduler_enabled ? 'Disable' : 'Enable'}
+                                </Button>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+        </AppLayout>
+    );
+}
+
+function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+    return (
+        <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{label}</span>
+            <span className={mono ? 'font-mono' : ''}>{value}</span>
+        </div>
+    );
+}

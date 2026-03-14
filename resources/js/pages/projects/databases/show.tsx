@@ -1,0 +1,431 @@
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Download, KeyRound, Link2, RotateCcw, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import type { BreadcrumbItem } from '@/types';
+
+type Project = {
+    id: number;
+    name: string;
+};
+
+type Server = {
+    id: number;
+    name: string;
+    ip: string;
+};
+
+type DbUser = {
+    id: number;
+    username: string;
+};
+
+type Backup = {
+    id: number;
+    filename: string | null;
+    size_bytes: number | null;
+    status: string;
+    created_at: string;
+};
+
+type Database = {
+    id: number;
+    name: string;
+    type: string;
+    status: string;
+    server: Server;
+    database_users: DbUser[];
+    backups: Backup[];
+};
+
+type Site = {
+    id: number;
+    domain: string;
+};
+
+function formatBytes(bytes: number | null): string {
+    if (bytes == null) return '-';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDate(dateString: string | null): string {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+const statusColor: Record<string, string> = {
+    active: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
+    pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+    completed: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
+};
+
+export default function DatabaseShow({ project, database, sites }: { project: Project; database: Database; sites: Site[] }) {
+    const { flash } = usePage<{ flash: { message: string | null } }>().props;
+    const [resetUserId, setResetUserId] = useState<number | null>(null);
+    const [linkSiteOpen, setLinkSiteOpen] = useState(false);
+
+    const p = `/projects/${project.id}/databases/${database.id}`;
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Projects', href: '/projects' },
+        { title: project.name, href: `/projects/${project.id}` },
+        { title: database.name, href: p },
+    ];
+
+    const userForm = useForm({
+        username: '',
+        password: '',
+    });
+
+    const resetForm = useForm({
+        password: '',
+    });
+
+    const linkForm = useForm({
+        site_id: '',
+    });
+
+    function handleDelete() {
+        if (confirm('Are you sure you want to delete this database? This action cannot be undone.')) {
+            router.delete(p);
+        }
+    }
+
+    function handleAddUser(e: FormEvent) {
+        e.preventDefault();
+        userForm.post(`${p}/users`, {
+            onSuccess: () => userForm.reset(),
+        });
+    }
+
+    function handleDeleteUser(userId: number) {
+        if (confirm('Are you sure you want to delete this user?')) {
+            router.delete(`${p}/users/${userId}`);
+        }
+    }
+
+    function handleResetPassword(e: FormEvent) {
+        e.preventDefault();
+        if (resetUserId == null) return;
+        resetForm.post(`${p}/users/${resetUserId}/reset-password`, {
+            onSuccess: () => {
+                resetForm.reset();
+                setResetUserId(null);
+            },
+        });
+    }
+
+    function handleBackup() {
+        router.post(`${p}/backup`);
+    }
+
+    function handleRestore(backupId: number) {
+        if (confirm('Are you sure you want to restore this backup? This will overwrite the current database.')) {
+            router.post(`${p}/backups/${backupId}/restore`);
+        }
+    }
+
+    function handleLinkSite(e: FormEvent) {
+        e.preventDefault();
+        linkForm.post(`${p}/link-site`, {
+            onSuccess: () => {
+                linkForm.reset();
+                setLinkSiteOpen(false);
+            },
+        });
+    }
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={database.name} />
+            <div className="flex h-full flex-1 flex-col gap-6 p-6">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-2xl font-bold tracking-tight font-mono">{database.name}</h1>
+                        <Badge variant="outline">{database.type}</Badge>
+                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusColor[database.status] ?? ''}`}>
+                            {database.status}
+                        </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={() => setLinkSiteOpen(true)}>
+                            <Link2 className="mr-2 h-4 w-4" />
+                            Link to Site
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={handleBackup}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Backup
+                        </Button>
+                        <Button variant="destructive" size="sm" onClick={handleDelete}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                        </Button>
+                    </div>
+                </div>
+
+                {flash?.message && (
+                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
+                        {flash.message}
+                    </div>
+                )}
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">Database Info</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <InfoRow label="Name" value={database.name} mono />
+                        <InfoRow label="Server" value={database.server.name} mono />
+                        <InfoRow label="Type" value={database.type} />
+                        <InfoRow label="Status" value={database.status} />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">Users</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Username</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {database.database_users.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={2} className="text-center text-muted-foreground py-8">
+                                            No users yet.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                                {database.database_users.map((user) => (
+                                    <TableRow key={user.id}>
+                                        <TableCell className="font-mono font-medium">{user.username}</TableCell>
+                                        <TableCell className="text-right">
+                                            <div className="flex items-center justify-end gap-1">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setResetUserId(user.id)}
+                                                >
+                                                    <KeyRound className="mr-1 h-4 w-4" />
+                                                    Reset Password
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => handleDeleteUser(user.id)}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+
+                        <div className="border-t border-border pt-6">
+                            <h3 className="text-sm font-medium mb-4">Add User</h3>
+                            <form onSubmit={handleAddUser} className="flex items-end gap-3">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="db-username">Username</Label>
+                                    <Input
+                                        id="db-username"
+                                        value={userForm.data.username}
+                                        onChange={(e) => userForm.setData('username', e.target.value)}
+                                        placeholder="db_user"
+                                        className="w-48"
+                                        required
+                                    />
+                                    <InputError message={userForm.errors.username} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="db-password">Password</Label>
+                                    <Input
+                                        id="db-password"
+                                        type="password"
+                                        value={userForm.data.password}
+                                        onChange={(e) => userForm.setData('password', e.target.value)}
+                                        placeholder="Min 8 characters"
+                                        className="w-48"
+                                        required
+                                    />
+                                    <InputError message={userForm.errors.password} />
+                                </div>
+                                <Button type="submit" disabled={userForm.processing}>
+                                    Create User
+                                </Button>
+                            </form>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle className="text-base font-semibold">Backups</CardTitle>
+                        <Button variant="outline" size="sm" onClick={handleBackup}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Backup Now
+                        </Button>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Filename</TableHead>
+                                    <TableHead>Size</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Created</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {database.backups.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                                            No backups yet.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                                {database.backups.map((backup) => (
+                                    <TableRow key={backup.id}>
+                                        <TableCell className="font-mono text-sm">{backup.filename ?? '-'}</TableCell>
+                                        <TableCell className="text-muted-foreground">{formatBytes(backup.size_bytes)}</TableCell>
+                                        <TableCell>
+                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusColor[backup.status] ?? ''}`}>
+                                                {backup.status}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">{formatDate(backup.created_at)}</TableCell>
+                                        <TableCell className="text-right">
+                                            {backup.status === 'completed' && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => handleRestore(backup.id)}
+                                                >
+                                                    <RotateCcw className="mr-1 h-4 w-4" />
+                                                    Restore
+                                                </Button>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <Dialog open={resetUserId !== null} onOpenChange={() => setResetUserId(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Reset Password</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleResetPassword}>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid gap-2">
+                                <Label htmlFor="reset-password">New Password</Label>
+                                <Input
+                                    id="reset-password"
+                                    type="password"
+                                    value={resetForm.data.password}
+                                    onChange={(e) => resetForm.setData('password', e.target.value)}
+                                    placeholder="Min 8 characters"
+                                    required
+                                />
+                                <InputError message={resetForm.errors.password} />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setResetUserId(null)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={resetForm.processing}>
+                                Update Password
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={linkSiteOpen} onOpenChange={setLinkSiteOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Link Database to Site</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleLinkSite}>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid gap-2">
+                                <Label htmlFor="link-site">Select Site</Label>
+                                <Select
+                                    value={linkForm.data.site_id}
+                                    onValueChange={(value) => linkForm.setData('site_id', value)}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Choose a site" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {sites.map((site) => (
+                                            <SelectItem key={site.id} value={String(site.id)}>
+                                                {site.domain}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={linkForm.errors.site_id} />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setLinkSiteOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={linkForm.processing}>
+                                Link
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </AppLayout>
+    );
+}
+
+function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+    return (
+        <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{label}</span>
+            <span className={mono ? 'font-mono' : ''}>{value}</span>
+        </div>
+    );
+}

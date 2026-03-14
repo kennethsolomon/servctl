@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Throwable;
+use App\Actions\DetectProjectRuntime;
+use App\Actions\InstallRuntime;
+use App\Actions\ProvisionSite;
 use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use Carbon\Carbon;
@@ -17,6 +19,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class DeploySite implements ShouldQueue
 {
@@ -85,46 +88,99 @@ final class DeploySite implements ShouldQueue
 
             $type = $site->type;
 
+            // Phase 1: Clone the repository
+            $cloneCommands = [
+                "mkdir -p {$safeReleaseDir}",
+                "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+            ];
+
+            foreach ($cloneCommands as $command) {
+                $logLine = "$ {$command}";
+                $log .= $logLine."\n";
+                $this->broadcastLog($logLine, 'running');
+                $this->deployment->update(['log' => $log]);
+
+                $output = $ssh->exec($command);
+                $log .= $output."\n";
+
+                if ($output !== '') {
+                    $this->broadcastLog($output, 'running');
+                    $this->deployment->update(['log' => $log]);
+                }
+            }
+
+            // Capture commit hash
+            $commitHash = trim($ssh->exec("cd {$safeReleaseDir} && git rev-parse HEAD 2>/dev/null"));
+            if ($commitHash !== '') {
+                $this->deployment->update(['commit_hash' => $commitHash]);
+            }
+
+            // Phase 2: Detect and install required runtimes
+            $detector = new DetectProjectRuntime;
+            $detected = $detector->detect($ssh, $releaseDir);
+
+            $detectedPhp = $detected['php_version'];
+            $detectedNode = $detected['node_version'];
+
+            if ($detectedPhp !== null || $detectedNode !== null) {
+                $runtimeMsg = '$ [detecting runtimes: '
+                    .($detectedPhp !== null ? "PHP {$detectedPhp}" : '')
+                    .($detectedPhp !== null && $detectedNode !== null ? ', ' : '')
+                    .($detectedNode !== null ? "Node {$detectedNode}" : '')
+                    .']';
+                $log .= $runtimeMsg."\n";
+                $this->broadcastLog($runtimeMsg, 'running');
+                $this->deployment->update(['log' => $log]);
+
+                $installer = new InstallRuntime;
+                $installResult = $installer->install($ssh, $detectedPhp, $detectedNode);
+
+                if ($installResult['php_changed'] && $detectedPhp !== null) {
+                    $installMsg = "Installed PHP {$detectedPhp}-fpm";
+                    $log .= $installMsg."\n";
+                    $this->broadcastLog($installMsg, 'running');
+
+                    // Update site record and regenerate nginx config
+                    $site->update(['php_version' => $detectedPhp]);
+                    (new ProvisionSite)->execute($site);
+
+                    $nginxMsg = "Nginx config updated for PHP {$detectedPhp}";
+                    $log .= $nginxMsg."\n";
+                    $this->broadcastLog($nginxMsg, 'running');
+                } elseif ($detectedPhp !== null && $site->php_version !== $detectedPhp) {
+                    $site->update(['php_version' => $detectedPhp]);
+                    (new ProvisionSite)->execute($site);
+                }
+
+                if ($installResult['node_changed'] && $detectedNode !== null) {
+                    $installMsg = "Switched to Node {$detectedNode}";
+                    $log .= $installMsg."\n";
+                    $this->broadcastLog($installMsg, 'running');
+                }
+
+                $this->deployment->update(['log' => $log]);
+            }
+
+            // Phase 3: Build commands
             if ($site->deploy_script) {
                 $commands = array_filter(array_map(trim(...), explode("\n", (string) $site->deploy_script)));
             } else {
                 $commands = match ($type) {
                     'laravel', 'laravel-echo' => [
-                        "mkdir -p {$safeReleaseDir}",
-                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
                         "cd {$safeReleaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
-                        "cd {$safeReleaseDir} && npm ci --production 2>&1 || true",
+                        "cd {$safeReleaseDir} && npm ci 2>&1 || true",
                         "cd {$safeReleaseDir} && npm run build 2>&1 || true",
                         "cd {$safeReleaseDir} && cp .env.example .env 2>/dev/null || true",
                     ],
-                    'nextjs' => [
-                        "mkdir -p {$safeReleaseDir}",
-                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                    'nextjs', 'nuxtjs', 'nodejs' => [
                         "cd {$safeReleaseDir} && npm ci 2>&1",
                         "cd {$safeReleaseDir} && npm run build 2>&1",
-                    ],
-                    'nuxtjs' => [
-                        "mkdir -p {$safeReleaseDir}",
-                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
-                        "cd {$safeReleaseDir} && npm ci 2>&1",
-                        "cd {$safeReleaseDir} && npm run build 2>&1",
-                    ],
-                    'nodejs' => [
-                        "mkdir -p {$safeReleaseDir}",
-                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
-                        "cd {$safeReleaseDir} && npm ci 2>&1",
-                        "cd {$safeReleaseDir} && npm run build 2>&1 || true",
                     ],
                     'static' => [
-                        "mkdir -p {$safeReleaseDir}",
-                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
                         "cd {$safeReleaseDir} && npm ci 2>&1 || true",
                         "cd {$safeReleaseDir} && npm run build 2>&1 || true",
                     ],
-                    default => [
-                        "mkdir -p {$safeReleaseDir}",
-                        "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
-                    ],
+                    default => [],
                 };
             }
 
@@ -154,7 +210,12 @@ final class DeploySite implements ShouldQueue
             }
 
             // Symlink current release
-            $commands[] = "ln -sfn {$safeReleaseDir} " . escapeshellarg("{$basePath}/{$domain}/current");
+            $commands[] = 'rm -rf '.escapeshellarg("{$basePath}/{$domain}/current");
+            $commands[] = "ln -sfn {$safeReleaseDir} ".escapeshellarg("{$basePath}/{$domain}/current");
+
+            // Fix permissions so nginx (www-data) can serve the site
+            $commands[] = 'chown -R www-data:www-data '.escapeshellarg("{$basePath}/{$domain}");
+            $commands[] = 'chmod -R 755 '.escapeshellarg("{$basePath}/{$domain}");
 
             foreach ($commands as $command) {
                 $logLine = "$ {$command}";
@@ -180,7 +241,7 @@ final class DeploySite implements ShouldQueue
                     $value = Crypt::decryptString($var->value_encrypted);
                     $envContent .= "{$var->key}={$value}\n";
                 }
-                $envCommand = "echo " . escapeshellarg($envContent) . " > " . escapeshellarg("{$basePath}/{$domain}/current/.env");
+                $envCommand = 'echo '.escapeshellarg($envContent).' > '.escapeshellarg("{$basePath}/{$domain}/current/.env");
 
                 $logLine = '$ [writing .env from servctl environment variables]';
                 $log .= $logLine."\n";
@@ -198,7 +259,14 @@ final class DeploySite implements ShouldQueue
             // Post-deploy commands vary by site type
             $safeCurrentDir = escapeshellarg("{$basePath}/{$domain}/current");
             $postDeployCommands = match ($type) {
-                'laravel', 'laravel-echo' => [
+                'laravel' => [
+                    "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
+                    "cd {$safeCurrentDir} && php artisan config:cache 2>&1 || true",
+                    "cd {$safeCurrentDir} && php artisan route:cache 2>&1 || true",
+                ],
+                'laravel-echo' => [
                     "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
                     "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
                     "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
@@ -208,17 +276,17 @@ final class DeploySite implements ShouldQueue
                 'nextjs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
                     "cd {$safeCurrentDir} && pm2 start npm --name {$safeDomain} -- start 2>&1",
-                    "pm2 save 2>&1 || true",
+                    'pm2 save 2>&1 || true',
                 ],
                 'nuxtjs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
                     "cd {$safeCurrentDir} && pm2 start node --name {$safeDomain} -- .output/server/index.mjs 2>&1",
-                    "pm2 save 2>&1 || true",
+                    'pm2 save 2>&1 || true',
                 ],
                 'nodejs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
                     "cd {$safeCurrentDir} && pm2 start npm --name {$safeDomain} -- start 2>&1",
-                    "pm2 save 2>&1 || true",
+                    'pm2 save 2>&1 || true',
                 ],
                 default => [],
             };
@@ -237,6 +305,66 @@ final class DeploySite implements ShouldQueue
                     $this->broadcastLog($output, 'running');
                     $this->deployment->update(['log' => $log]);
                 }
+            }
+
+            // Auto-detect Reverb: check if laravel/reverb is in composer.json
+            $hasReverb = str_contains(
+                $ssh->exec("cat {$safeReleaseDir}/composer.json 2>/dev/null"),
+                'laravel/reverb'
+            );
+
+            if ($hasReverb) {
+                $this->logDeploy($log, '$ [detected laravel/reverb — setting up WebSocket server]', 'running');
+
+                // Set Reverb env vars if not already configured
+                $existingKeys = $site->environmentVariables()->pluck('key')->toArray();
+                $reverbVars = [
+                    'BROADCAST_CONNECTION' => 'reverb',
+                    'REVERB_APP_ID' => (string) random_int(100000, 999999),
+                    'REVERB_APP_KEY' => bin2hex(random_bytes(16)),
+                    'REVERB_APP_SECRET' => bin2hex(random_bytes(16)),
+                    'REVERB_HOST' => $domain,
+                    'REVERB_PORT' => '8080',
+                    'REVERB_SCHEME' => 'https',
+                    'VITE_REVERB_APP_KEY' => 'placeholder',
+                    'VITE_REVERB_HOST' => $domain,
+                    'VITE_REVERB_PORT' => '443',
+                    'VITE_REVERB_SCHEME' => 'https',
+                ];
+
+                foreach ($reverbVars as $key => $value) {
+                    if (! in_array($key, $existingKeys, true)) {
+                        $site->environmentVariables()->create([
+                            'key' => $key,
+                            'value_encrypted' => Crypt::encryptString($value),
+                        ]);
+                    }
+                }
+
+                // Set VITE_REVERB_APP_KEY to match REVERB_APP_KEY
+                $appKeyVar = $site->environmentVariables()->where('key', 'REVERB_APP_KEY')->first();
+                if ($appKeyVar) {
+                    $site->environmentVariables()->updateOrCreate(
+                        ['key' => 'VITE_REVERB_APP_KEY'],
+                        ['value_encrypted' => $appKeyVar->value_encrypted]
+                    );
+                }
+
+                $supervisorCommands = [
+                    'DEBIAN_FRONTEND=noninteractive apt-get install -y supervisor 2>&1 || true',
+                    'echo '.escapeshellarg("[program:reverb-{$domain}]\ncommand=php {$basePath}/{$domain}/current/artisan reverb:start --host=0.0.0.0 --port=8080\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/reverb-{$domain}.log\nstopwaitsecs=3600")." | tee /etc/supervisor/conf.d/reverb-{$domain}.conf 2>&1",
+                    'echo '.escapeshellarg("[program:worker-{$domain}]\ncommand=php {$basePath}/{$domain}/current/artisan queue:work --sleep=3 --tries=3 --max-time=3600\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/worker-{$domain}.log\nstopwaitsecs=3600")." | tee /etc/supervisor/conf.d/worker-{$domain}.conf 2>&1",
+                    'supervisorctl reread 2>&1 || true',
+                    'supervisorctl update 2>&1 || true',
+                    "supervisorctl restart reverb-{$domain} 2>&1 || true",
+                    "supervisorctl restart worker-{$domain} 2>&1 || true",
+                ];
+
+                foreach ($supervisorCommands as $command) {
+                    $ssh->exec($command);
+                }
+
+                $this->logDeploy($log, 'Reverb WebSocket server and queue worker started via supervisor.', 'running');
             }
 
             $ssh->disconnect();
@@ -259,6 +387,13 @@ final class DeploySite implements ShouldQueue
             ]);
             $this->broadcastLog('Deployment failed. Check server connectivity and configuration.', 'failed');
         }
+    }
+
+    private function logDeploy(string &$log, string $message, string $status): void
+    {
+        $log .= $message."\n";
+        $this->broadcastLog($message, $status);
+        $this->deployment->update(['log' => $log]);
     }
 
     private function broadcastLog(string $logLine, string $status): void

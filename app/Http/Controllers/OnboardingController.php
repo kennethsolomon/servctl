@@ -122,6 +122,13 @@ final class OnboardingController extends Controller
         ]);
     }
 
+    public function skip(Request $request): RedirectResponse
+    {
+        $request->session()->put('onboarding_completed', true);
+
+        return to_route('dashboard');
+    }
+
     public function complete(Request $request): RedirectResponse
     {
         $request->session()->put('onboarding_completed', true);

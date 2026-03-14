@@ -38,6 +38,12 @@ final class User extends Authenticatable
         ];
     }
 
+    /** @return HasMany<Project, $this> */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
     public function servers(): HasMany
     {
         return $this->hasMany(Server::class);
@@ -66,5 +72,11 @@ final class User extends Authenticatable
     public function mailDomains(): HasMany
     {
         return $this->hasMany(MailDomain::class);
+    }
+
+    /** @return HasMany<SourceProvider, $this> */
+    public function sourceProviders(): HasMany
+    {
+        return $this->hasMany(SourceProvider::class);
     }
 }

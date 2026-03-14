@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\DatabaseController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DeploySettingsController;
 use App\Http\Controllers\DomainController;
 use App\Http\Controllers\EnvController;
 use App\Http\Controllers\MailController;
+use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\SourceProviderController;
 use App\Http\Controllers\SshKeyController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -26,7 +28,71 @@ Route::inertia('/', 'welcome', [
 
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::inertia('guide', 'guide')->name('guide');
 
+    // ── Projects ────────────────────────────────────────────────
+    Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+    Route::get('projects/create', [ProjectController::class, 'create'])->name('projects.create');
+    Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::get('projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
+    Route::put('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+    Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    // ── Project > Sites ─────────────────────────────────────────
+    Route::get('projects/{project}/sites/create', [SiteController::class, 'create'])->name('projects.sites.create');
+    Route::post('projects/{project}/sites', [SiteController::class, 'store'])->name('projects.sites.store');
+    Route::get('projects/{project}/sites/{site}', [SiteController::class, 'show'])->name('projects.sites.show');
+    Route::delete('projects/{project}/sites/{site}', [SiteController::class, 'destroy'])->name('projects.sites.destroy');
+
+    Route::post('projects/{project}/sites/{site}/deploy', [DeployController::class, 'deploy'])->middleware('throttle:30,1')->name('projects.sites.deploy');
+    Route::get('projects/{project}/sites/{site}/deployments/{deployment}', [DeployController::class, 'show'])->name('projects.deployments.show');
+    Route::post('projects/{project}/sites/{site}/deployments/{deployment}/rollback', [DeployController::class, 'rollback'])->name('projects.deployments.rollback');
+
+    Route::post('projects/{project}/sites/{site}/worker/start', [SiteController::class, 'startWorker'])->name('projects.sites.worker.start');
+    Route::post('projects/{project}/sites/{site}/worker/stop', [SiteController::class, 'stopWorker'])->name('projects.sites.worker.stop');
+    Route::post('projects/{project}/sites/{site}/scheduler/enable', [SiteController::class, 'enableScheduler'])->name('projects.sites.scheduler.enable');
+    Route::post('projects/{project}/sites/{site}/scheduler/disable', [SiteController::class, 'disableScheduler'])->name('projects.sites.scheduler.disable');
+
+    Route::get('projects/{project}/sites/{site}/env', [EnvController::class, 'index'])->name('projects.sites.env.index');
+    Route::post('projects/{project}/sites/{site}/env', [EnvController::class, 'store'])->name('projects.sites.env.store');
+    Route::put('projects/{project}/sites/{site}/env/{environmentVariable}', [EnvController::class, 'update'])->name('projects.sites.env.update');
+    Route::delete('projects/{project}/sites/{site}/env/{environmentVariable}', [EnvController::class, 'destroy'])->name('projects.sites.env.destroy');
+    Route::post('projects/{project}/sites/{site}/env/bulk', [EnvController::class, 'bulkStore'])->name('projects.sites.env.bulk');
+
+    Route::post('projects/{project}/sites/{site}/provision', [SiteController::class, 'provision'])->name('projects.sites.provision');
+    Route::post('projects/{project}/sites/{site}/check-dns', [SiteController::class, 'checkDns'])->name('projects.sites.check-dns');
+    Route::post('projects/{project}/sites/{site}/request-ssl', [SiteController::class, 'requestSsl'])->name('projects.sites.request-ssl');
+
+    Route::get('projects/{project}/sites/{site}/settings', [SiteController::class, 'settings'])->name('projects.sites.settings');
+    Route::put('projects/{project}/sites/{site}/settings', [SiteController::class, 'updateSettings'])->name('projects.sites.settings.update');
+
+    Route::get('projects/{project}/sites/{site}/domains', [DomainController::class, 'index'])->name('projects.sites.domains.index');
+    Route::post('projects/{project}/sites/{site}/domains', [DomainController::class, 'store'])->name('projects.sites.domains.store');
+    Route::put('projects/{project}/sites/{site}/domains/{siteDomain}', [DomainController::class, 'update'])->name('projects.sites.domains.update');
+    Route::delete('projects/{project}/sites/{site}/domains/{siteDomain}', [DomainController::class, 'destroy'])->name('projects.sites.domains.destroy');
+
+    Route::get('projects/{project}/sites/{site}/logs', [SiteController::class, 'logs'])->name('projects.sites.logs');
+    Route::get('projects/{project}/sites/{site}/logs/tail', [SiteController::class, 'tailLog'])->name('projects.sites.logs.tail');
+    Route::put('projects/{project}/sites/{site}/repository', [SiteController::class, 'updateRepository'])->name('projects.sites.repository.update');
+
+    Route::get('projects/{project}/sites/{site}/deploy-settings', [DeploySettingsController::class, 'show'])->name('projects.sites.deploy-settings');
+    Route::put('projects/{project}/sites/{site}/deploy-settings', [DeploySettingsController::class, 'update'])->name('projects.sites.deploy-settings.update');
+    Route::post('projects/{project}/sites/{site}/deploy-settings/regenerate-secret', [DeploySettingsController::class, 'regenerateWebhookSecret'])->name('projects.sites.deploy-settings.regenerate-secret');
+
+    // ── Project > Databases ─────────────────────────────────────
+    Route::get('projects/{project}/databases/create', [DatabaseController::class, 'create'])->name('projects.databases.create');
+    Route::post('projects/{project}/databases', [DatabaseController::class, 'store'])->name('projects.databases.store');
+    Route::get('projects/{project}/databases/{database}', [DatabaseController::class, 'show'])->name('projects.databases.show');
+    Route::delete('projects/{project}/databases/{database}', [DatabaseController::class, 'destroy'])->name('projects.databases.destroy');
+    Route::post('projects/{project}/databases/{database}/users', [DatabaseController::class, 'storeUser'])->name('projects.databases.users.store');
+    Route::delete('projects/{project}/databases/{database}/users/{databaseUser}', [DatabaseController::class, 'destroyUser'])->name('projects.databases.users.destroy');
+    Route::post('projects/{project}/databases/{database}/users/{databaseUser}/reset-password', [DatabaseController::class, 'resetPassword'])->name('projects.databases.users.reset-password');
+    Route::post('projects/{project}/databases/{database}/link-site', [DatabaseController::class, 'linkSite'])->name('projects.databases.link-site');
+    Route::post('projects/{project}/databases/{database}/backup', [DatabaseController::class, 'backup'])->name('projects.databases.backup');
+    Route::post('projects/{project}/databases/{database}/backups/{databaseBackup}/restore', [DatabaseController::class, 'restore'])->name('projects.databases.backups.restore');
+
+    // ── Infrastructure (Servers) ────────────────────────────────
     Route::get('servers', [ServerController::class, 'index'])->name('servers.index');
     Route::get('servers/create', [ServerController::class, 'create'])->name('servers.create');
     Route::post('servers', [ServerController::class, 'store'])->name('servers.store');
@@ -34,65 +100,23 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('servers/{server}/test-connection', [ServerController::class, 'testConnection'])->middleware('throttle:10,1')->name('servers.test-connection');
     Route::post('servers/{server}/bootstrap', [ServerController::class, 'bootstrap'])->middleware('throttle:5,1')->name('servers.bootstrap');
     Route::post('servers/{server}/refresh-services', [ServerController::class, 'refreshServices'])->name('servers.refresh-services');
+    Route::get('servers/{server}/terminal', [ServerController::class, 'terminal'])->name('servers.terminal');
+    Route::post('servers/{server}/terminal', [ServerController::class, 'executeCommand'])->middleware('throttle:60,1')->name('servers.execute-command');
     Route::delete('servers/{server}', [ServerController::class, 'destroy'])->name('servers.destroy');
-
-    Route::get('sites', [SiteController::class, 'index'])->name('sites.index');
-    Route::get('sites/create', [SiteController::class, 'create'])->name('sites.create');
-    Route::post('sites', [SiteController::class, 'store'])->name('sites.store');
-    Route::get('sites/{site}', [SiteController::class, 'show'])->name('sites.show');
-    Route::delete('sites/{site}', [SiteController::class, 'destroy'])->name('sites.destroy');
-
-    Route::post('sites/{site}/deploy', [DeployController::class, 'deploy'])->middleware('throttle:30,1')->name('sites.deploy');
-    Route::get('sites/{site}/deployments/{deployment}', [DeployController::class, 'show'])->name('deployments.show');
-    Route::post('sites/{site}/deployments/{deployment}/rollback', [DeployController::class, 'rollback'])->name('deployments.rollback');
-
-    Route::post('sites/{site}/worker/start', [SiteController::class, 'startWorker'])->name('sites.worker.start');
-    Route::post('sites/{site}/worker/stop', [SiteController::class, 'stopWorker'])->name('sites.worker.stop');
-    Route::post('sites/{site}/scheduler/enable', [SiteController::class, 'enableScheduler'])->name('sites.scheduler.enable');
-    Route::post('sites/{site}/scheduler/disable', [SiteController::class, 'disableScheduler'])->name('sites.scheduler.disable');
-
-    Route::get('sites/{site}/env', [EnvController::class, 'index'])->name('sites.env.index');
-    Route::post('sites/{site}/env', [EnvController::class, 'store'])->name('sites.env.store');
-    Route::put('sites/{site}/env/{environmentVariable}', [EnvController::class, 'update'])->name('sites.env.update');
-    Route::delete('sites/{site}/env/{environmentVariable}', [EnvController::class, 'destroy'])->name('sites.env.destroy');
-
-    Route::post('sites/{site}/provision', [SiteController::class, 'provision'])->name('sites.provision');
-    Route::post('sites/{site}/check-dns', [SiteController::class, 'checkDns'])->name('sites.check-dns');
-    Route::post('sites/{site}/request-ssl', [SiteController::class, 'requestSsl'])->name('sites.request-ssl');
-
-    Route::get('sites/{site}/settings', [SiteController::class, 'settings'])->name('sites.settings');
-    Route::put('sites/{site}/settings', [SiteController::class, 'updateSettings'])->name('sites.settings.update');
-
-    Route::get('sites/{site}/domains', [DomainController::class, 'index'])->name('sites.domains.index');
-    Route::post('sites/{site}/domains', [DomainController::class, 'store'])->name('sites.domains.store');
-    Route::put('sites/{site}/domains/{siteDomain}', [DomainController::class, 'update'])->name('sites.domains.update');
-    Route::delete('sites/{site}/domains/{siteDomain}', [DomainController::class, 'destroy'])->name('sites.domains.destroy');
-
-    Route::post('sites/{site}/env/bulk', [EnvController::class, 'bulkStore'])->name('sites.env.bulk');
-
     Route::get('servers/{server}/metrics', [ServerController::class, 'metrics'])->name('servers.metrics');
 
-    Route::get('databases', [DatabaseController::class, 'index'])->name('databases.index');
-    Route::get('databases/create', [DatabaseController::class, 'create'])->name('databases.create');
-    Route::post('databases', [DatabaseController::class, 'store'])->name('databases.store');
-    Route::get('databases/{database}', [DatabaseController::class, 'show'])->name('databases.show');
-    Route::delete('databases/{database}', [DatabaseController::class, 'destroy'])->name('databases.destroy');
-    Route::post('databases/{database}/users', [DatabaseController::class, 'storeUser'])->name('databases.users.store');
-    Route::delete('databases/{database}/users/{databaseUser}', [DatabaseController::class, 'destroyUser'])->name('databases.users.destroy');
-    Route::post('databases/{database}/users/{databaseUser}/reset-password', [DatabaseController::class, 'resetPassword'])->name('databases.users.reset-password');
-    Route::post('databases/{database}/link-site', [DatabaseController::class, 'linkSite'])->name('databases.link-site');
-    Route::post('databases/{database}/backup', [DatabaseController::class, 'backup'])->name('databases.backup');
-    Route::post('databases/{database}/backups/{databaseBackup}/restore', [DatabaseController::class, 'restore'])->name('databases.backups.restore');
-
+    // ── Infrastructure (Providers) ──────────────────────────────
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
     Route::post('providers', [ProviderController::class, 'store'])->name('providers.store');
     Route::delete('providers/{providerCredential}', [ProviderController::class, 'destroy'])->name('providers.destroy');
     Route::post('providers/create-server', [ProviderController::class, 'createServer'])->middleware('throttle:5,1')->name('providers.create-server');
 
+    // ── Global views ────────────────────────────────────────────
     Route::get('activity', [ActivityController::class, 'index'])->name('activity.index');
     Route::get('ssh-keys', [SshKeyController::class, 'index'])->name('ssh-keys.index');
     Route::get('deployments', [DeployController::class, 'index'])->name('deployments.index');
 
+    // ── Mail ────────────────────────────────────────────────────
     Route::get('mail', [MailController::class, 'index'])->name('mail.index');
     Route::get('mail/domains/create', [MailController::class, 'createDomain'])->name('mail.create-domain');
     Route::post('mail/domains', [MailController::class, 'storeDomain'])->name('mail.store-domain');
@@ -104,16 +128,19 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('mail/domains/{mailDomain}/aliases', [MailController::class, 'storeAlias'])->name('mail.store-alias');
     Route::delete('mail/domains/{mailDomain}/aliases/{mailAlias}', [MailController::class, 'destroyAlias'])->name('mail.destroy-alias');
 
-    Route::put('sites/{site}/repository', [SiteController::class, 'updateRepository'])->name('sites.repository.update');
-
-    Route::get('sites/{site}/deploy-settings', [DeploySettingsController::class, 'show'])->name('sites.deploy-settings');
-    Route::put('sites/{site}/deploy-settings', [DeploySettingsController::class, 'update'])->name('sites.deploy-settings.update');
-    Route::post('sites/{site}/deploy-settings/regenerate-secret', [DeploySettingsController::class, 'regenerateWebhookSecret'])->name('sites.deploy-settings.regenerate-secret');
-
+    // ── Onboarding ──────────────────────────────────────────────
     Route::get('onboarding', [OnboardingController::class, 'index'])->name('onboarding');
     Route::post('onboarding/server', [OnboardingController::class, 'storeServer'])->name('onboarding.server');
     Route::post('onboarding/site', [OnboardingController::class, 'storeSite'])->name('onboarding.site');
+    Route::post('onboarding/skip', [OnboardingController::class, 'skip'])->name('onboarding.skip');
     Route::post('onboarding/complete', [OnboardingController::class, 'complete'])->name('onboarding.complete');
+
+    // ── Source Providers (GitHub OAuth) ──────────────────────────
+    Route::get('source-providers', [SourceProviderController::class, 'index'])->name('source-providers.index');
+    Route::get('source-providers/connect/{provider}', [SourceProviderController::class, 'redirect'])->name('source-providers.redirect');
+    Route::get('source-providers/callback/{provider}', [SourceProviderController::class, 'callback'])->name('source-providers.callback');
+    Route::get('source-providers/{sourceProvider}/repositories', [SourceProviderController::class, 'repositories'])->name('source-providers.repositories');
+    Route::delete('source-providers/{sourceProvider}', [SourceProviderController::class, 'destroy'])->name('source-providers.destroy');
 });
 
 Route::post('api/webhooks/github/{site}', [WebhookController::class, 'github'])

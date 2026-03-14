@@ -20,6 +20,7 @@ final class Server extends Model
         'ssh_port',
         'ssh_user',
         'status',
+        'bootstrap_log',
         'os',
         'cpu',
         'ram',

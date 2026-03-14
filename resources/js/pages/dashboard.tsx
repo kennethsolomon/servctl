@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    FolderOpen,
     Globe,
     Rocket,
     Server,
@@ -41,6 +42,18 @@ function StatsCard({ title, value, subtitle, subtitleColor = 'text-muted-foregro
     );
 }
 
+type ProjectRow = {
+    id: number;
+    name: string;
+    status: string;
+    sites_count: number;
+    latest_deployment: {
+        status: string;
+        deployed_at: string | null;
+        created_at: string;
+    } | null;
+};
+
 type ServerRow = {
     id: number;
     name: string;
@@ -67,10 +80,12 @@ type DeploymentRow = {
 };
 
 type DashboardProps = {
+    projectCount: number;
     serverCount: number;
     siteCount: number;
     deploymentCount: number;
     uptime: number | null;
+    recentProjects: ProjectRow[];
     recentServers: ServerRow[];
     recentDeployments: DeploymentRow[];
 };
@@ -88,7 +103,23 @@ function timeAgo(dateString: string): string {
     return `${days}d ago`;
 }
 
-export default function Dashboard({ serverCount, siteCount, deploymentCount, uptime, recentServers, recentDeployments }: DashboardProps) {
+const deployStatusColor: Record<string, string> = {
+    success: 'bg-green-500',
+    failed: 'bg-red-500',
+    pending: 'bg-yellow-500',
+    running: 'bg-blue-500',
+};
+
+export default function Dashboard({
+    projectCount,
+    serverCount,
+    siteCount,
+    deploymentCount,
+    uptime,
+    recentProjects,
+    recentServers,
+    recentDeployments,
+}: DashboardProps) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
@@ -98,33 +129,41 @@ export default function Dashboard({ serverCount, siteCount, deploymentCount, upt
                         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
                         <p className="text-sm text-muted-foreground">Monitor your infrastructure at a glance.</p>
                     </div>
-                    <Button asChild>
-                        <Link href="/servers/create">
-                            <Server className="mr-2 h-4 w-4" />
-                            Add Server
-                        </Link>
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href="/projects/create">
+                                <FolderOpen className="mr-2 h-4 w-4" />
+                                New Project
+                            </Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href="/servers/create">
+                                <Server className="mr-2 h-4 w-4" />
+                                Add Server
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <StatsCard
-                        title="Total Servers"
+                        title="Projects"
+                        value={String(projectCount)}
+                        subtitle={projectCount === 0 ? 'No projects yet' : `${projectCount} project${projectCount !== 1 ? 's' : ''}`}
+                        subtitleColor={projectCount > 0 ? 'text-green-500' : 'text-muted-foreground'}
+                        icon={FolderOpen}
+                    />
+                    <StatsCard
+                        title="Servers"
                         value={String(serverCount)}
                         subtitle={serverCount === 0 ? 'No servers yet' : `${serverCount} server${serverCount !== 1 ? 's' : ''}`}
-                        subtitleColor={serverCount > 0 ? 'text-green-500' : 'text-muted-foreground'}
                         icon={Server}
                     />
                     <StatsCard
-                        title="Active Sites"
+                        title="Sites"
                         value={String(siteCount)}
                         subtitle={siteCount === 0 ? 'No sites yet' : `${siteCount} site${siteCount !== 1 ? 's' : ''}`}
                         icon={Globe}
-                    />
-                    <StatsCard
-                        title="Deployments"
-                        value={String(deploymentCount)}
-                        subtitle={deploymentCount === 0 ? 'No deployments yet' : `${deploymentCount} total`}
-                        icon={Rocket}
                     />
                     <StatsCard
                         title="Uptime"
@@ -135,7 +174,48 @@ export default function Dashboard({ serverCount, siteCount, deploymentCount, upt
                     />
                 </div>
 
-                <div className="grid flex-1 gap-4 lg:grid-cols-2">
+                <div className="grid flex-1 gap-4 lg:grid-cols-3">
+                    {/* Projects */}
+                    <Card className="flex flex-col">
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle className="text-base font-semibold">Projects</CardTitle>
+                            <Link href="/projects" className="text-sm font-medium text-primary">View all</Link>
+                        </CardHeader>
+                        <CardContent className="flex-1 p-0">
+                            {recentProjects.length === 0 ? (
+                                <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+                                    No projects yet. Create one to get started.
+                                </div>
+                            ) : (
+                                recentProjects.map((project) => (
+                                    <Link
+                                        key={project.id}
+                                        href={`/projects/${project.id}`}
+                                        className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0 hover:bg-muted/50"
+                                    >
+                                        {project.latest_deployment ? (
+                                            <div className={`h-2 w-2 rounded-full ${deployStatusColor[project.latest_deployment.status] ?? 'bg-gray-500'}`} />
+                                        ) : (
+                                            <div className="h-2 w-2 rounded-full bg-gray-500" />
+                                        )}
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium">{project.name}</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {project.sites_count} site{project.sites_count !== 1 ? 's' : ''}
+                                            </p>
+                                        </div>
+                                        {project.latest_deployment && (
+                                            <span className="text-xs text-muted-foreground">
+                                                {timeAgo(project.latest_deployment.deployed_at ?? project.latest_deployment.created_at)}
+                                            </span>
+                                        )}
+                                    </Link>
+                                ))
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    {/* Servers */}
                     <Card className="flex flex-col">
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle className="text-base font-semibold">Servers</CardTitle>
@@ -144,7 +224,7 @@ export default function Dashboard({ serverCount, siteCount, deploymentCount, upt
                         <CardContent className="flex-1 p-0">
                             {recentServers.length === 0 ? (
                                 <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-                                    No servers yet. Add your first server to get started.
+                                    No servers yet. Add your first server.
                                 </div>
                             ) : (
                                 recentServers.map((server) => (
@@ -175,6 +255,7 @@ export default function Dashboard({ serverCount, siteCount, deploymentCount, upt
                         </CardContent>
                     </Card>
 
+                    {/* Recent Deployments */}
                     <Card className="flex flex-col">
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle className="text-base font-semibold">Recent Deployments</CardTitle>

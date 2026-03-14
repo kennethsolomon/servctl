@@ -1,8 +1,9 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     Activity,
-    Database,
-    Globe,
+    BookOpen,
+    FolderOpen,
+    HardDrive,
     KeyRound,
     LayoutDashboard,
     Mail,
@@ -27,26 +28,29 @@ import {
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
-const platformNavItems: NavItem[] = [
+const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutDashboard,
     },
     {
+        title: 'Projects',
+        href: '/projects',
+        icon: FolderOpen,
+    },
+    {
+        title: 'Guide',
+        href: '/guide',
+        icon: BookOpen,
+    },
+];
+
+const infrastructureNavItems: NavItem[] = [
+    {
         title: 'Servers',
         href: '/servers',
         icon: Server,
-    },
-    {
-        title: 'Sites',
-        href: '/sites',
-        icon: Globe,
-    },
-    {
-        title: 'Databases',
-        href: '/databases',
-        icon: Database,
     },
     {
         title: 'Deployments',
@@ -79,6 +83,22 @@ const settingsNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
+    const { url } = usePage();
+
+    // Extract project context from URL if on a project page
+    const projectMatch = url.match(/^\/projects\/(\d+)/);
+    const projectId = projectMatch ? projectMatch[1] : null;
+
+    const projectNavItems: NavItem[] = projectId
+        ? [
+              {
+                  title: 'Overview',
+                  href: `/projects/${projectId}`,
+                  icon: LayoutDashboard,
+              },
+          ]
+        : [];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -94,7 +114,47 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={platformNavItems} />
+                <NavMain items={mainNavItems} />
+
+                {projectId && (
+                    <SidebarGroup className="px-2 py-0">
+                        <SidebarGroupLabel>
+                            <div className="flex items-center gap-1.5">
+                                <HardDrive className="h-3 w-3" />
+                                Project
+                            </div>
+                        </SidebarGroupLabel>
+                        <SidebarMenu>
+                            {projectNavItems.map((item) => (
+                                <SidebarMenuItem key={item.title}>
+                                    <SidebarMenuButton asChild tooltip={{ children: item.title }}>
+                                        <Link href={item.href} prefetch>
+                                            {item.icon && <item.icon />}
+                                            <span>{item.title}</span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            ))}
+                        </SidebarMenu>
+                    </SidebarGroup>
+                )}
+
+                <SidebarGroup className="px-2 py-0">
+                    <SidebarGroupLabel>Infrastructure</SidebarGroupLabel>
+                    <SidebarMenu>
+                        {infrastructureNavItems.map((item) => (
+                            <SidebarMenuItem key={item.title}>
+                                <SidebarMenuButton asChild tooltip={{ children: item.title }}>
+                                    <Link href={item.href} prefetch>
+                                        {item.icon && <item.icon />}
+                                        <span>{item.title}</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        ))}
+                    </SidebarMenu>
+                </SidebarGroup>
+
                 <SidebarGroup className="px-2 py-0">
                     <SidebarGroupLabel>Settings</SidebarGroupLabel>
                     <SidebarMenu>

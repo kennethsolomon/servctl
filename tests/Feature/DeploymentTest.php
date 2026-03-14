@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Deployment;
+use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\User;
@@ -23,13 +24,15 @@ final class DeploymentTest extends TestCase
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
         $site = Site::factory()->create([
             'user_id' => $user->id,
             'server_id' => $server->id,
+            'project_id' => $project->id,
             'branch' => 'main',
         ]);
 
-        $response = $this->actingAs($user)->post(route('sites.deploy', $site));
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy', [$project, $site]));
 
         $response->assertRedirect();
 
@@ -44,14 +47,15 @@ final class DeploymentTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
         $deployment = Deployment::factory()->create(['site_id' => $site->id]);
 
-        $response = $this->actingAs($user)->get(route('deployments.show', [$site, $deployment]));
+        $response = $this->actingAs($user)->get(route('projects.deployments.show', [$project, $site, $deployment]));
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
-            ->component('deployments/show')
+            ->component('projects/deployments/show')
             ->has('deployment')
             ->where('deployment.id', $deployment->id)
             ->has('site')
@@ -64,13 +68,15 @@ final class DeploymentTest extends TestCase
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
         $site = Site::factory()->create([
             'user_id' => $user->id,
             'server_id' => $server->id,
+            'project_id' => $project->id,
             'branch' => 'main',
         ]);
 
-        $this->actingAs($user)->post(route('sites.deploy', $site));
+        $this->actingAs($user)->post(route('projects.sites.deploy', [$project, $site]));
 
         $deployment = Deployment::where('site_id', $site->id)->first();
         $this->assertNotNull($deployment);
@@ -81,9 +87,10 @@ final class DeploymentTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $site1 = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
-        $site2 = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $site1 = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
+        $site2 = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $deployment1 = Deployment::factory()->create(['site_id' => $site1->id]);
         $deployment2 = Deployment::factory()->create(['site_id' => $site2->id]);

@@ -1,12 +1,20 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Check, Copy, Cpu, HardDrive, Loader2, MemoryStick, RefreshCw, RotateCw, Trash2, Wifi, Play } from 'lucide-react';
-import { useState } from 'react';
+import Echo from 'laravel-echo';
+import { Check, Copy, Cpu, HardDrive, Loader2, MemoryStick, RefreshCw, RotateCw, Terminal, Trash2, Wifi, Play } from 'lucide-react';
+import Pusher from 'pusher-js';
+import React, { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
+
+declare global {
+    interface Window {
+        Pusher: typeof Pusher;
+    }
+}
 
 type Site = {
     id: number;
@@ -34,6 +42,7 @@ type Server = {
     ssh_port: number;
     ssh_user: string;
     status: string;
+    bootstrap_log: string | null;
     os: string | null;
     cpu: number | null;
     ram: number | null;
@@ -49,6 +58,17 @@ type Server = {
     ssh_key: SshKey | null;
 };
 
+type BootstrapLogEvent = {
+    server_id: number;
+    log_line: string;
+    status: string;
+};
+
+type ServiceStatusEvent = {
+    server_id: number;
+    services: Service[];
+};
+
 export default function ServerShow({ server }: { server: Server }) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [copied, setCopied] = useState(false);
@@ -56,6 +76,94 @@ export default function ServerShow({ server }: { server: Server }) {
     const [connectionResult, setConnectionResult] = useState<{ success: boolean; message: string } | null>(null);
     const [bootstrapping, setBootstrapping] = useState(false);
     const [refreshingServices, setRefreshingServices] = useState(false);
+    const [services, setServices] = useState<Service[]>(server.services);
+    const [bootstrapLines, setBootstrapLines] = useState<string[]>([]);
+    const [currentStatus, setCurrentStatus] = useState(server.status);
+    const bootstrapTerminalRef = useRef<HTMLDivElement>(null);
+
+    // Real-time bootstrap log via Echo
+    useEffect(() => {
+        if (currentStatus !== 'provisioning' && currentStatus !== 'pending') {
+            return;
+        }
+
+        window.Pusher = Pusher;
+
+        const echo = new Echo({
+            broadcaster: 'reverb',
+            key: import.meta.env.VITE_REVERB_APP_KEY,
+            wsHost: import.meta.env.VITE_REVERB_HOST,
+            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            enabledTransports: ['ws', 'wss'],
+        });
+
+        const channel = echo.private(`server.${server.id}.bootstrap`);
+
+        channel.listen('.App\\Events\\BootstrapLogUpdated', (event: BootstrapLogEvent) => {
+            if (event.log_line) {
+                setBootstrapLines((prev) => [...prev, event.log_line]);
+            }
+            setCurrentStatus(event.status);
+
+            if (event.status === 'active' || event.status === 'failed') {
+                setTimeout(() => router.reload(), 1500);
+            }
+        });
+
+        return () => {
+            channel.stopListening('.App\\Events\\BootstrapLogUpdated');
+            echo.leave(`server.${server.id}.bootstrap`);
+        };
+    }, [server.id, currentStatus]);
+
+    // Auto-scroll bootstrap terminal
+    useEffect(() => {
+        if (bootstrapTerminalRef.current) {
+            bootstrapTerminalRef.current.scrollTop = bootstrapTerminalRef.current.scrollHeight;
+        }
+    }, [bootstrapLines]);
+
+    // Real-time service status via Echo
+    useEffect(() => {
+        window.Pusher = Pusher;
+
+        const echo = new Echo({
+            broadcaster: 'reverb',
+            key: import.meta.env.VITE_REVERB_APP_KEY,
+            wsHost: import.meta.env.VITE_REVERB_HOST,
+            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            enabledTransports: ['ws', 'wss'],
+        });
+
+        const channel = echo.private(`server.${server.id}.services`);
+
+        channel.listen('.App\\Events\\ServiceStatusUpdated', (event: ServiceStatusEvent) => {
+            setServices(event.services);
+        });
+
+        return () => {
+            channel.stopListening('.App\\Events\\ServiceStatusUpdated');
+            echo.leave(`server.${server.id}.services`);
+        };
+    }, [server.id]);
+
+    // Polling fallback every 30 seconds
+    useEffect(() => {
+        const interval = setInterval(() => {
+            router.reload({ only: ['server'] });
+        }, 30000);
+
+        return () => clearInterval(interval);
+    }, []);
+
+    // Sync services when server prop updates (from polling/reload)
+    useEffect(() => {
+        setServices(server.services);
+    }, [server.services]);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: '/servers' },
@@ -162,6 +270,10 @@ export default function ServerShow({ server }: { server: Server }) {
                                 </Button>
                             </>
                         )}
+                        <Button variant="outline" size="sm" onClick={() => router.visit(`/servers/${server.id}/terminal`)}>
+                            <Terminal className="mr-2 h-4 w-4" />
+                            Terminal
+                        </Button>
                         <Button variant="outline" size="sm">
                             <RotateCw className="mr-2 h-4 w-4" />
                             Reboot
@@ -199,6 +311,48 @@ export default function ServerShow({ server }: { server: Server }) {
                     <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
                         Disk usage is high at {diskUsage}%.
                     </div>
+                )}
+
+                {/* Bootstrap Log */}
+                {(currentStatus === 'provisioning' || currentStatus === 'pending' || server.bootstrap_log) && (
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle className="text-base font-semibold">Bootstrap Log</CardTitle>
+                            {(currentStatus === 'provisioning' || currentStatus === 'pending') && (
+                                <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    <span>Bootstrapping...</span>
+                                </div>
+                            )}
+                            {currentStatus === 'active' && (
+                                <Badge variant="outline" className="border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400">Complete</Badge>
+                            )}
+                            {currentStatus === 'failed' && (
+                                <Badge variant="outline" className="border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400">Failed</Badge>
+                            )}
+                        </CardHeader>
+                        <CardContent>
+                            <div
+                                ref={bootstrapTerminalRef}
+                                className="max-h-[400px] overflow-y-auto rounded-lg bg-[#000] p-4 font-mono text-xs leading-relaxed"
+                            >
+                                {bootstrapLines.length > 0 ? (
+                                    bootstrapLines.map((line, i) => (
+                                        <div key={i} className="text-muted-foreground">{line}</div>
+                                    ))
+                                ) : server.bootstrap_log ? (
+                                    server.bootstrap_log.split('\n').filter(Boolean).map((line, i) => (
+                                        <div key={i} className="text-muted-foreground">{line}</div>
+                                    ))
+                                ) : (
+                                    <div className="flex items-center gap-2 justify-center py-4">
+                                        <Loader2 className="h-4 w-4 animate-spin text-yellow-500" />
+                                        <span className="text-muted-foreground">Waiting for bootstrap to start...</span>
+                                    </div>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
                 )}
 
                 <div className="grid gap-4 md:grid-cols-3">
@@ -272,19 +426,27 @@ export default function ServerShow({ server }: { server: Server }) {
                         </Button>
                     </CardHeader>
                     <CardContent>
-                        {server.services.length === 0 ? (
+                        {services.length === 0 ? (
                             <p className="text-sm text-muted-foreground">No service data. Click Refresh to check services.</p>
                         ) : (
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                {server.services.map((service) => {
+                                {services.map((service) => {
                                     const serviceStatusColor: Record<string, string> = {
                                         active: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
                                         inactive: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
                                         'not-installed': 'border-gray-500/30 bg-gray-500/10 text-gray-500 dark:text-gray-400',
                                     };
+                                    const dotColor: Record<string, string> = {
+                                        active: 'bg-green-500',
+                                        inactive: 'bg-red-500',
+                                        'not-installed': 'bg-yellow-500',
+                                    };
                                     return (
-                                        <div key={service.id} className="flex items-center justify-between rounded-md border border-border p-3">
-                                            <span className="text-sm font-medium capitalize">{service.name}</span>
+                                        <div key={service.id ?? service.name} className="flex items-center justify-between rounded-md border border-border p-3">
+                                            <div className="flex items-center gap-2">
+                                                <div className={`h-2 w-2 rounded-full ${dotColor[service.status] ?? 'bg-yellow-500'}`} />
+                                                <span className="text-sm font-medium capitalize">{service.name}</span>
+                                            </div>
                                             <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${serviceStatusColor[service.status] ?? serviceStatusColor['not-installed']}`}>
                                                 {service.status}
                                             </span>

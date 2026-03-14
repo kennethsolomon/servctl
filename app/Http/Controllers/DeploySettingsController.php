@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Project;
 use App\Models\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,18 +14,19 @@ use Inertia\Response;
 
 final class DeploySettingsController extends Controller
 {
-    public function show(Site $site): Response
+    public function show(Project $project, Site $site): Response
     {
         $this->authorize('update', $site);
 
-        return Inertia::render('sites/deploy-settings', [
+        return Inertia::render('projects/sites/deploy-settings', [
+            'project' => $project,
             'site' => $site->load('server'),
             'webhookUrl' => url("/api/webhooks/github/{$site->id}"),
             'webhookSecret' => $site->webhook_secret ? '********' : null,
         ]);
     }
 
-    public function update(Request $request, Site $site): RedirectResponse
+    public function update(Request $request, Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 
@@ -41,7 +43,7 @@ final class DeploySettingsController extends Controller
         return back()->with('flash', ['message' => 'Deploy settings updated.']);
     }
 
-    public function regenerateWebhookSecret(Site $site): RedirectResponse
+    public function regenerateWebhookSecret(Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
 

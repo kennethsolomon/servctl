@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Database;
+use App\Models\Project;
 use App\Models\Server;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,43 +17,26 @@ final class DatabaseTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_can_list_databases_for_authenticated_user(): void
-    {
-        $user = User::factory()->create();
-        $server = Server::factory()->create(['user_id' => $user->id]);
-        $database = Database::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
-
-        // Another user's database
-        Database::factory()->create();
-
-        $response = $this->actingAs($user)->get(route('databases.index'));
-
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->component('databases/index')
-            ->has('databases', 1)
-            ->where('databases.0.id', $database->id)
-        );
-    }
-
     public function test_it_can_create_a_database_with_valid_data(): void
     {
         Queue::fake();
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('databases.store'), [
+        $response = $this->actingAs($user)->post(route('projects.databases.store', $project), [
             'server_id' => $server->id,
             'name' => 'myapp_production',
             'type' => 'mysql',
         ]);
 
-        $response->assertRedirect(route('databases.index'));
+        $response->assertRedirect(route('projects.show', $project));
 
         $this->assertDatabaseHas('databases', [
             'user_id' => $user->id,
             'server_id' => $server->id,
+            'project_id' => $project->id,
             'name' => 'myapp_production',
             'type' => 'mysql',
             'status' => 'pending',
@@ -65,8 +49,9 @@ final class DatabaseTest extends TestCase
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('databases.store'), [
+        $response = $this->actingAs($user)->post(route('projects.databases.store', $project), [
             'server_id' => $server->id,
             'type' => 'mysql',
         ]);
@@ -79,8 +64,9 @@ final class DatabaseTest extends TestCase
         Queue::fake();
 
         $user = User::factory()->create();
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('databases.store'), [
+        $response = $this->actingAs($user)->post(route('projects.databases.store', $project), [
             'server_id' => 99999,
             'name' => 'test_db',
             'type' => 'mysql',
@@ -95,8 +81,9 @@ final class DatabaseTest extends TestCase
 
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
 
-        $response = $this->actingAs($user)->post(route('databases.store'), [
+        $response = $this->actingAs($user)->post(route('projects.databases.store', $project), [
             'server_id' => $server->id,
             'name' => 'test_db',
             'type' => 'mongodb',
@@ -109,13 +96,14 @@ final class DatabaseTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $database = Database::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $database = Database::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
-        $response = $this->actingAs($user)->get(route('databases.show', $database));
+        $response = $this->actingAs($user)->get(route('projects.databases.show', [$project, $database]));
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
-            ->component('databases/show')
+            ->component('projects/databases/show')
             ->has('database')
             ->where('database.id', $database->id)
         );
@@ -125,11 +113,12 @@ final class DatabaseTest extends TestCase
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
-        $database = Database::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $database = Database::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
-        $response = $this->actingAs($user)->delete(route('databases.destroy', $database));
+        $response = $this->actingAs($user)->delete(route('projects.databases.destroy', [$project, $database]));
 
-        $response->assertRedirect(route('databases.index'));
+        $response->assertRedirect(route('projects.show', $project));
         $this->assertDatabaseMissing('databases', ['id' => $database->id]);
     }
 }

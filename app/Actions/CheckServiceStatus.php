@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
-use Throwable;
+use App\Events\ServiceStatusUpdated;
 use App\Models\Server;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class CheckServiceStatus
 {
@@ -51,6 +52,15 @@ final class CheckServiceStatus
                     ['type' => $name, 'status' => $status]
                 );
             }
+
+            ServiceStatusUpdated::dispatch(
+                $server->id,
+                collect($services)->map(fn (string $status, string $name): array => [
+                    'name' => $name,
+                    'type' => $name,
+                    'status' => $status,
+                ])->values()->all(),
+            );
 
             return $services;
         } catch (Throwable) {

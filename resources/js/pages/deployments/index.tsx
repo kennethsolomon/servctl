@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import { Rocket } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     Table,
@@ -27,13 +26,23 @@ type Deployment = {
     site: {
         id: number;
         domain: string;
+        project_id: number | null;
     };
+};
+
+type PaginatedData<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
 };
 
 const statusColors: Record<string, string> = {
     success: 'bg-green-500',
     failed: 'bg-red-500',
     pending: 'bg-yellow-500',
+    running: 'bg-blue-500',
 };
 
 function formatDuration(seconds: number | null): string {
@@ -50,7 +59,16 @@ function formatDate(dateString: string | null): string {
     return date.toLocaleString();
 }
 
-export default function DeploymentsIndex({ deployments }: { deployments: Deployment[] }) {
+function deploymentUrl(deployment: Deployment): string {
+    if (deployment.site.project_id) {
+        return `/projects/${deployment.site.project_id}/sites/${deployment.site.id}/deployments/${deployment.id}`;
+    }
+    return '#';
+}
+
+export default function DeploymentsIndex({ deployments }: { deployments: PaginatedData<Deployment> }) {
+    const items = deployments.data;
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Deployments" />
@@ -74,18 +92,18 @@ export default function DeploymentsIndex({ deployments }: { deployments: Deploym
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {deployments.length === 0 ? (
+                                {items.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
                                             No deployments yet. Deploy a site to see it here.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    deployments.map((deployment) => (
+                                    items.map((deployment) => (
                                         <TableRow
                                             key={deployment.id}
                                             className="cursor-pointer"
-                                            onClick={() => window.location.href = `/sites/${deployment.site.id}/deployments/${deployment.id}`}
+                                            onClick={() => window.location.href = deploymentUrl(deployment)}
                                         >
                                             <TableCell>
                                                 <div className={`h-2 w-2 rounded-full ${statusColors[deployment.status] ?? 'bg-gray-500'}`} />
@@ -110,6 +128,12 @@ export default function DeploymentsIndex({ deployments }: { deployments: Deploym
                         </Table>
                     </CardContent>
                 </Card>
+
+                {deployments.last_page > 1 && (
+                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                        <span>Page {deployments.current_page} of {deployments.last_page} ({deployments.total} total)</span>
+                    </div>
+                )}
             </div>
         </AppLayout>
     );

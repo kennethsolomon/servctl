@@ -16,6 +16,18 @@ Broadcast::channel('server.{serverId}', function ($user, $serverId) {
         ->exists();
 });
 
+Broadcast::channel('server.{serverId}.bootstrap', function ($user, $serverId) {
+    return Server::where('id', $serverId)
+        ->where('user_id', $user->id)
+        ->exists();
+});
+
+Broadcast::channel('server.{serverId}.services', function ($user, $serverId) {
+    return Server::where('id', $serverId)
+        ->where('user_id', $user->id)
+        ->exists();
+});
+
 Broadcast::channel('deployment.{deploymentId}', function ($user, $deploymentId) {
     $deployment = Deployment::find($deploymentId);
 

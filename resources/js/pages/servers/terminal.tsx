@@ -1,0 +1,380 @@
+import { Head } from '@inertiajs/react';
+import { Loader2, Terminal as TerminalIcon, Trash2, Download } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import AppLayout from '@/layouts/app-layout';
+import type { BreadcrumbItem } from '@/types';
+
+type Server = {
+    id: number;
+    name: string;
+    ip: string;
+    ssh_user: string;
+    os: string | null;
+};
+
+type HistoryEntry = {
+    command: string;
+    output: string;
+    exit_code: number;
+    duration: number;
+    timestamp: string;
+};
+
+function getCsrfToken(): string {
+    const token = document.cookie
+        .split('; ')
+        .find((row) => row.startsWith('XSRF-TOKEN='))
+        ?.split('=')[1];
+    return token ? decodeURIComponent(token) : '';
+}
+
+function formatDuration(ms: number): string {
+    if (ms < 1000) return `${ms}ms`;
+    return `${(ms / 1000).toFixed(1)}s`;
+}
+
+function now(): string {
+    return new Date().toLocaleTimeString('en-US', { hour12: false });
+}
+
+const QUICK_COMMANDS = [
+    { label: 'uptime', cmd: 'uptime' },
+    { label: 'disk', cmd: 'df -h /' },
+    { label: 'memory', cmd: 'free -m' },
+    { label: 'processes', cmd: 'ps aux --sort=-%mem | head -10' },
+    { label: 'nginx', cmd: 'systemctl status nginx --no-pager -l' },
+    { label: 'php-fpm', cmd: 'systemctl status php*-fpm --no-pager -l' },
+    { label: 'mysql', cmd: 'systemctl status mysql --no-pager -l' },
+    { label: 'ports', cmd: 'ss -tlnp' },
+];
+
+export default function ServerTerminal({ server }: { server: Server }) {
+    const storageKey = `servctl-terminal-${server.id}`;
+
+    function loadState() {
+        try {
+            const saved = sessionStorage.getItem(storageKey);
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return null;
+    }
+
+    const saved = loadState();
+
+    const [command, setCommand] = useState('');
+    const [history, setHistory] = useState<HistoryEntry[]>(saved?.history ?? []);
+    const [commandHistory, setCommandHistory] = useState<string[]>(saved?.commandHistory ?? []);
+    const [historyIndex, setHistoryIndex] = useState(-1);
+    const [running, setRunning] = useState(false);
+    const [runningCommand, setRunningCommand] = useState('');
+    const [cwd, setCwd] = useState(saved?.cwd ?? '~');
+    const terminalRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Servers', href: '/servers' },
+        { title: server.name, href: `/servers/${server.id}` },
+        { title: 'Terminal', href: `/servers/${server.id}/terminal` },
+    ];
+
+    // Persist to sessionStorage
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(storageKey, JSON.stringify({ history, commandHistory, cwd }));
+        } catch {}
+    }, [history, commandHistory, cwd, storageKey]);
+
+    useEffect(() => {
+        if (terminalRef.current) {
+            terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+        }
+    }, [history, running]);
+
+    useEffect(() => {
+        inputRef.current?.focus();
+    }, []);
+
+    async function executeCommand(cmd: string) {
+        cmd = cmd.trim();
+        if (!cmd || running) return;
+
+        setCommand('');
+        setRunning(true);
+        setRunningCommand(cmd);
+        setCommandHistory((prev) => {
+            // Deduplicate consecutive
+            if (prev[prev.length - 1] === cmd) return prev;
+            return [...prev, cmd];
+        });
+        setHistoryIndex(-1);
+
+        const startTime = performance.now();
+
+        try {
+            // Track cwd: prepend cd to the actual command if user changed dirs
+            const fullCmd = cwd !== '~' ? `cd ${cwd} && ${cmd} && pwd` : `${cmd} && pwd`;
+
+            const response = await fetch(`/servers/${server.id}/terminal`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                    Accept: 'application/json',
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ command: fullCmd }),
+            });
+
+            const data = await response.json();
+            const duration = Math.round(performance.now() - startTime);
+
+            let output = data.output ?? '';
+            const exitCode = data.exit_code ?? 0;
+
+            // Extract new cwd from the last line (from the `&& pwd` we appended)
+            if (exitCode === 0 && output) {
+                const lines = output.trimEnd().split('\n');
+                const lastLine = lines[lines.length - 1];
+                if (lastLine.startsWith('/') && !cmd.startsWith('cat ') && !cmd.startsWith('echo ')) {
+                    setCwd(lastLine);
+                    output = lines.slice(0, -1).join('\n');
+                }
+            }
+
+            // Handle clear
+            if (cmd === 'clear') {
+                setHistory([]);
+                setRunning(false);
+                setRunningCommand('');
+                return;
+            }
+
+            setHistory((prev) => [
+                ...prev,
+                { command: cmd, output, exit_code: exitCode, duration, timestamp: now() },
+            ]);
+        } catch {
+            setHistory((prev) => [
+                ...prev,
+                {
+                    command: cmd,
+                    output: 'Network error. Could not reach the server.',
+                    exit_code: 1,
+                    duration: Math.round(performance.now() - startTime),
+                    timestamp: now(),
+                },
+            ]);
+        } finally {
+            setRunning(false);
+            setRunningCommand('');
+            inputRef.current?.focus();
+        }
+    }
+
+    function handleSubmit(e: FormEvent) {
+        e.preventDefault();
+        executeCommand(command);
+    }
+
+    function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+        if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (commandHistory.length === 0) return;
+            const newIndex = historyIndex === -1 ? commandHistory.length - 1 : Math.max(0, historyIndex - 1);
+            setHistoryIndex(newIndex);
+            setCommand(commandHistory[newIndex]);
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (historyIndex === -1) return;
+            const newIndex = historyIndex + 1;
+            if (newIndex >= commandHistory.length) {
+                setHistoryIndex(-1);
+                setCommand('');
+            } else {
+                setHistoryIndex(newIndex);
+                setCommand(commandHistory[newIndex]);
+            }
+        } else if (e.key === 'l' && e.ctrlKey) {
+            e.preventDefault();
+            setHistory([]);
+            setCommandHistory([]);
+            setCwd('~');
+            sessionStorage.removeItem(storageKey);
+        } else if (e.key === 'c' && e.ctrlKey && !window.getSelection()?.toString()) {
+            e.preventDefault();
+            if (running) return;
+            setCommand('');
+        } else if (e.key === 'Tab') {
+            e.preventDefault();
+            // Basic tab completion for common commands
+            const partial = command.trim();
+            if (partial) {
+                const match = QUICK_COMMANDS.find((qc) => qc.cmd.startsWith(partial));
+                if (match) setCommand(match.cmd);
+            }
+        }
+    }
+
+    function handleExport() {
+        const content = history
+            .map((e) => `$ ${e.command}\n${e.output}`)
+            .join('\n\n');
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `terminal-${server.name}-${new Date().toISOString().slice(0, 10)}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    const prompt = `${server.ssh_user}@${server.name}`;
+    const shortCwd = cwd.replace(/^\/root$/, '~').replace(/^\/root\//, '~/');
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={`Terminal — ${server.name}`} />
+            <div className="flex h-full flex-1 flex-col p-6 gap-3">
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <TerminalIcon className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                            <h1 className="text-lg font-semibold">Terminal</h1>
+                            <p className="text-xs text-muted-foreground">
+                                {server.ssh_user}@{server.ip}
+                                {server.os ? ` — ${server.os}` : ''}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="sm" onClick={handleExport} disabled={history.length === 0}>
+                            <Download className="mr-1.5 h-3.5 w-3.5" />
+                            Export
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => {
+                            setHistory([]);
+                            setCommandHistory([]);
+                            setCwd('~');
+                            sessionStorage.removeItem(storageKey);
+                        }}>
+                            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                            Clear
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Quick commands */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs text-muted-foreground mr-1">Quick:</span>
+                    {QUICK_COMMANDS.map((qc) => (
+                        <button
+                            key={qc.label}
+                            onClick={() => executeCommand(qc.cmd)}
+                            disabled={running}
+                            className="rounded border border-border bg-muted/50 px-2 py-0.5 text-xs font-mono text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+                        >
+                            {qc.label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Terminal */}
+                <div
+                    ref={terminalRef}
+                    className="flex-1 overflow-y-auto rounded-lg bg-[#0a0a0a] p-4 font-mono text-[13px] leading-[1.6] border border-border min-h-0"
+                    onClick={() => inputRef.current?.focus()}
+                >
+                    {/* Welcome */}
+                    {history.length === 0 && !running && (
+                        <div className="text-muted-foreground mb-4 space-y-1">
+                            <div className="text-green-500 font-bold">servctl terminal</div>
+                            <div>Connected to <span className="text-green-400 font-medium">{server.name}</span> ({server.ip})</div>
+                            {server.os && <div className="text-xs">{server.os}</div>}
+                            <div className="text-xs mt-2 border-t border-border/30 pt-2">
+                                <span className="text-muted-foreground/70">Shortcuts: </span>
+                                <span className="text-muted-foreground/50">Arrow Up/Down</span> history
+                                <span className="text-muted-foreground/30"> | </span>
+                                <span className="text-muted-foreground/50">Ctrl+L</span> clear
+                                <span className="text-muted-foreground/30"> | </span>
+                                <span className="text-muted-foreground/50">Ctrl+C</span> cancel input
+                                <span className="text-muted-foreground/30"> | </span>
+                                <span className="text-muted-foreground/50">Tab</span> autocomplete
+                            </div>
+                        </div>
+                    )}
+
+                    {/* History */}
+                    {history.map((entry, i) => (
+                        <div key={i} className="mb-2 group">
+                            <div className="flex items-baseline">
+                                <span className="text-green-500">{prompt}</span>
+                                <span className="text-muted-foreground/60">:</span>
+                                <span className="text-blue-400">{shortCwd}</span>
+                                <span className="text-muted-foreground/60">$ </span>
+                                <span className="text-foreground">{entry.command}</span>
+                                <span className="ml-auto text-[10px] text-muted-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity pl-4 shrink-0">
+                                    {entry.timestamp} · {formatDuration(entry.duration)}
+                                    {entry.exit_code !== 0 && (
+                                        <span className="text-red-500 ml-1">exit {entry.exit_code}</span>
+                                    )}
+                                </span>
+                            </div>
+                            {entry.output && (
+                                <pre className={`whitespace-pre-wrap break-words mt-0.5 text-[12px] leading-[1.5] ${entry.exit_code !== 0 ? 'text-red-400' : 'text-muted-foreground/80'}`}>
+                                    {entry.output}
+                                </pre>
+                            )}
+                        </div>
+                    ))}
+
+                    {/* Running */}
+                    {running && (
+                        <div className="mb-2">
+                            <div className="flex items-baseline">
+                                <span className="text-green-500">{prompt}</span>
+                                <span className="text-muted-foreground/60">:</span>
+                                <span className="text-blue-400">{shortCwd}</span>
+                                <span className="text-muted-foreground/60">$ </span>
+                                <span className="text-foreground">{runningCommand}</span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-1 ml-1">
+                                <Loader2 className="h-3 w-3 animate-spin text-yellow-500" />
+                                <span className="text-xs text-yellow-500/70">executing...</span>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Input */}
+                    {!running && (
+                        <form onSubmit={handleSubmit} className="flex items-baseline">
+                            <span className="text-green-500">{prompt}</span>
+                            <span className="text-muted-foreground/60">:</span>
+                            <span className="text-blue-400">{shortCwd}</span>
+                            <span className="text-muted-foreground/60">$ </span>
+                            <input
+                                ref={inputRef}
+                                type="text"
+                                value={command}
+                                onChange={(e) => setCommand(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                className="flex-1 bg-transparent text-foreground outline-none caret-green-500"
+                                autoComplete="off"
+                                spellCheck={false}
+                                autoFocus
+                            />
+                        </form>
+                    )}
+                </div>
+
+                {/* Status bar */}
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground/50 font-mono px-1">
+                    <span>{server.ssh_user}@{server.ip}:{shortCwd}</span>
+                    <span>{history.length} command{history.length !== 1 ? 's' : ''} · {commandHistory.length} in history</span>
+                </div>
+            </div>
+        </AppLayout>
+    );
+}

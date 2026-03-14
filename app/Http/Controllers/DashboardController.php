@@ -17,12 +17,37 @@ final class DashboardController extends Controller
         $user = $request->user();
 
         $serverCount = $user->servers()->count();
+        $projectCount = $user->projects()->count();
 
-        if ($serverCount === 0) {
+        if ($serverCount === 0 && $projectCount === 0 && ! $request->session()->get('onboarding_completed')) {
             return to_route('onboarding');
         }
         $siteCount = $user->sites()->count();
         $deploymentCount = Deployment::whereIn('site_id', $user->sites()->select('id'))->count();
+
+        $recentProjects = $user->projects()
+            ->withCount('sites')
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(function ($project) {
+                $latestDeployment = Deployment::whereIn(
+                    'site_id',
+                    $project->sites()->select('id')
+                )->latest()->first();
+
+                return [
+                    'id' => $project->id,
+                    'name' => $project->name,
+                    'status' => $project->status,
+                    'sites_count' => $project->sites_count,
+                    'latest_deployment' => $latestDeployment ? [
+                        'status' => $latestDeployment->status,
+                        'deployed_at' => $latestDeployment->deployed_at,
+                        'created_at' => $latestDeployment->created_at,
+                    ] : null,
+                ];
+            });
 
         $recentServers = $user->servers()
             ->latest()
@@ -56,10 +81,12 @@ final class DashboardController extends Controller
             : null;
 
         return Inertia::render('dashboard', [
+            'projectCount' => $projectCount,
             'serverCount' => $serverCount,
             'siteCount' => $siteCount,
             'deploymentCount' => $deploymentCount,
             'uptime' => $uptime,
+            'recentProjects' => $recentProjects,
             'recentServers' => $recentServers,
             'recentDeployments' => $recentDeployments,
         ]);

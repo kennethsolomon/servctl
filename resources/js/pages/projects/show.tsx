@@ -1,0 +1,289 @@
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Database, Globe, Plus, Rocket, Settings, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import type { BreadcrumbItem } from '@/types';
+
+type Server = {
+    id: number;
+    name: string;
+    ip: string;
+};
+
+type Site = {
+    id: number;
+    domain: string;
+    url: string;
+    type: string;
+    status: string;
+    branch: string | null;
+    server: Server;
+};
+
+type Deployment = {
+    id: number;
+    commit_hash: string | null;
+    branch: string | null;
+    status: string;
+    deployed_at: string | null;
+    created_at: string;
+    site: {
+        id: number;
+        domain: string;
+    };
+};
+
+type Db = {
+    id: number;
+    name: string;
+    type: string;
+    status: string;
+    server: Server;
+};
+
+type Project = {
+    id: number;
+    name: string;
+    description: string | null;
+    repository: string | null;
+    default_branch: string;
+    status: string;
+};
+
+const statusColor: Record<string, string> = {
+    active: 'bg-green-500',
+    online: 'bg-green-500',
+    pending: 'bg-yellow-500',
+    failed: 'bg-red-500',
+};
+
+const statusBadgeVariant: Record<string, string> = {
+    success: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
+    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+    pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+    running: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+};
+
+function timeAgo(dateString: string): string {
+    const now = new Date();
+    const date = new Date(dateString);
+    const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    if (seconds < 60) return `${seconds}s ago`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+}
+
+export default function ProjectShow({
+    project,
+    sites,
+    recentDeployments,
+    databases,
+}: {
+    project: Project;
+    sites: Site[];
+    recentDeployments: Deployment[];
+    databases: Db[];
+}) {
+    const { flash } = usePage<{ flash: { message: string | null } }>().props;
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Projects', href: '/projects' },
+        { title: project.name, href: `/projects/${project.id}` },
+    ];
+
+    function handleDelete() {
+        if (confirm('Are you sure you want to delete this project? Sites and databases will be unlinked, not deleted.')) {
+            router.delete(`/projects/${project.id}`);
+        }
+    }
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={project.name} />
+            <div className="flex h-full flex-1 flex-col gap-6 p-6">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <div className="flex items-center gap-3">
+                            <h1 className="text-2xl font-bold tracking-tight">{project.name}</h1>
+                            <Badge variant="outline">{project.status}</Badge>
+                        </div>
+                        {project.description && (
+                            <p className="mt-1 text-sm text-muted-foreground">{project.description}</p>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={`/projects/${project.id}/edit`}>
+                                <Settings className="mr-2 h-4 w-4" />
+                                Settings
+                            </Link>
+                        </Button>
+                        <Button variant="destructive" size="sm" onClick={handleDelete}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                        </Button>
+                    </div>
+                </div>
+
+                {flash?.message && (
+                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
+                        {flash.message}
+                    </div>
+                )}
+
+                {project.repository && (
+                    <div className="text-sm text-muted-foreground font-mono">
+                        {project.repository.replace(/^https?:\/\//, '')} / {project.default_branch}
+                    </div>
+                )}
+
+                {/* Sites */}
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle className="text-base font-semibold flex items-center gap-2">
+                            <Globe className="h-4 w-4" />
+                            Sites
+                        </CardTitle>
+                        <Button size="sm" asChild>
+                            <Link href={`/projects/${project.id}/sites/create`}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                Add Site
+                            </Link>
+                        </Button>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-10">Status</TableHead>
+                                    <TableHead>Domain</TableHead>
+                                    <TableHead>Server</TableHead>
+                                    <TableHead>Type</TableHead>
+                                    <TableHead>Branch</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {sites.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                                            No sites yet. Add your first site to this project.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                                {sites.map((site) => (
+                                    <TableRow
+                                        key={site.id}
+                                        className="cursor-pointer"
+                                        onClick={() => router.visit(`/projects/${project.id}/sites/${site.id}`)}
+                                    >
+                                        <TableCell>
+                                            <div className={`h-2 w-2 rounded-full ${statusColor[site.status] ?? 'bg-gray-500'}`} />
+                                        </TableCell>
+                                        <TableCell className="font-medium">{site.url}</TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">{site.server.name}</TableCell>
+                                        <TableCell className="text-muted-foreground">{site.type}</TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">{site.branch ?? '-'}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                    {/* Recent Deployments */}
+                    <Card className="flex flex-col">
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle className="text-base font-semibold flex items-center gap-2">
+                                <Rocket className="h-4 w-4" />
+                                Recent Deployments
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex-1 p-0">
+                            {recentDeployments.length === 0 ? (
+                                <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+                                    No deployments yet.
+                                </div>
+                            ) : (
+                                recentDeployments.map((deploy) => (
+                                    <div
+                                        key={deploy.id}
+                                        className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0 cursor-pointer hover:bg-muted/50"
+                                        onClick={() => router.visit(`/projects/${project.id}/sites/${deploy.site.id}/deployments/${deploy.id}`)}
+                                    >
+                                        <div className={`h-2 w-2 rounded-full ${statusColor[deploy.status] ?? 'bg-gray-500'}`} />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium">{deploy.site.domain}</p>
+                                            <p className="text-xs text-muted-foreground font-mono">
+                                                {deploy.branch ?? '-'} · {deploy.commit_hash ? deploy.commit_hash.substring(0, 7) : '-'}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusBadgeVariant[deploy.status] ?? ''}`}>
+                                                {deploy.status}
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">
+                                                {timeAgo(deploy.deployed_at ?? deploy.created_at)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    {/* Databases */}
+                    <Card className="flex flex-col">
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle className="text-base font-semibold flex items-center gap-2">
+                                <Database className="h-4 w-4" />
+                                Databases
+                            </CardTitle>
+                            <Button size="sm" variant="outline" asChild>
+                                <Link href={`/projects/${project.id}/databases/create`}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Add
+                                </Link>
+                            </Button>
+                        </CardHeader>
+                        <CardContent className="flex-1 p-0">
+                            {databases.length === 0 ? (
+                                <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+                                    No databases yet.
+                                </div>
+                            ) : (
+                                databases.map((db) => (
+                                    <div
+                                        key={db.id}
+                                        className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0 cursor-pointer hover:bg-muted/50"
+                                        onClick={() => router.visit(`/projects/${project.id}/databases/${db.id}`)}
+                                    >
+                                        <div className={`h-2 w-2 rounded-full ${statusColor[db.status] ?? 'bg-gray-500'}`} />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium font-mono">{db.name}</p>
+                                            <p className="text-xs text-muted-foreground">{db.type} on {db.server.name}</p>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </AppLayout>
+    );
+}

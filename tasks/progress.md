@@ -135,3 +135,61 @@
 - 4 routes registered
 
 **All 9 phases implemented. All builds pass, 40 tests green.**
+
+## 2026-03-14 — Project-Centric Restructuring
+
+### Plan: Migrate from server-centric to project-centric architecture (like Laravel Cloud)
+
+**Current hierarchy**: User → Servers → Sites → Deployments
+**Target hierarchy**: User → Projects → Sites/Databases/Deployments (Servers = infrastructure)
+
+#### Step 1: Database — Project model + migrations
+- Create `projects` table: id, user_id, name, description, repository, default_branch, status
+- Add `project_id` (nullable FK) to `sites` and `databases` tables
+
+#### Step 2: Models — Project + relationship updates
+- Create Project model with hasMany Sites, Databases, Deployments
+- Update Site, Database models: belongsTo Project
+- Update User model: hasMany Projects
+
+#### Step 3: Routes — Project-scoped URL structure
+- `/projects` — list/create projects
+- `/projects/{project}` — project overview
+- `/projects/{project}/sites/...` — site management within project
+- `/projects/{project}/databases/...` — database management within project
+- `/projects/{project}/deployments/...` — deployments within project
+- `/servers` stays top-level as infrastructure
+
+#### Step 4: Controllers — ProjectController + scoped controllers
+- ProjectController: index, create, store, show, edit, update, destroy
+- Update SiteController: scope queries to project
+- Update DatabaseController: scope queries to project
+- Update DeployController: scope queries to project
+- Update DashboardController: show projects overview
+
+#### Step 5: Frontend — Project-centric UI
+- Project switcher in sidebar (like Laravel Cloud)
+- project/index, project/show, project/create pages
+- Nest sites/databases/deployments pages under project context
+- Update breadcrumbs to include project
+
+### Completed — Project-centric restructuring
+
+**Backend:**
+- Created `projects` table: id, user_id, name, description, repository, default_branch, status
+- Added `project_id` (nullable FK) to sites + databases tables
+- Created Project model with HasFactory, relationships (sites, databases, deployments via hasManyThrough)
+- Created ProjectController (index, create, store, show, edit, update, destroy)
+- Created ProjectPolicy + StoreProjectRequest
+- Updated SiteController, DeployController, DatabaseController, EnvController, DomainController, DeploySettingsController — all now accept Project as first route parameter
+- Routes restructured: `/projects/{project}/sites/...`, `/projects/{project}/databases/...`
+- Servers remain at top-level `/servers/...` (infrastructure layer)
+
+**Frontend:**
+- Created 10 project-scoped pages: projects/index, create, show, edit + projects/sites/create, show, env, settings, domains, deploy-settings + projects/databases/create, show + projects/deployments/show
+- Updated sidebar: Dashboard + Projects as primary nav, contextual project nav when viewing a project (Overview, Sites, Databases), Infrastructure section (Servers, Deployments, Activity, Email)
+- Updated dashboard: 3-column layout with Projects, Servers, Recent Deployments panels + Projects count in stats
+
+**Tests:**
+- Updated all 24 affected tests to use project-scoped route names
+- All 84 tests pass, PHPStan L9 clean, Vite build succeeds

@@ -1,10 +1,11 @@
 import { Head } from '@inertiajs/react';
 import {
     Activity,
+    Database,
+    FolderOpen,
     Globe,
-    HardDrive,
-    Key,
     Rocket,
+    RotateCcw,
     Server,
     Trash2,
 } from 'lucide-react';
@@ -21,7 +22,7 @@ type ActivityEntry = {
     action: string;
     subject_type: string | null;
     subject_id: number | null;
-    properties: Record<string, unknown> | null;
+    properties: Record<string, string> | null;
     created_at: string;
     subject: {
         id: number;
@@ -30,48 +31,17 @@ type ActivityEntry = {
     } | null;
 };
 
-const actionIcons: Record<string, typeof Activity> = {
-    created: Rocket,
-    deleted: Trash2,
-    deployed: Rocket,
-    bootstrapped: Server,
-    connected: Key,
+const actionConfig: Record<string, { icon: typeof Activity; label: string; color: string }> = {
+    'server.created': { icon: Server, label: 'Server added', color: 'text-green-500 bg-green-500/10' },
+    'server.deleted': { icon: Trash2, label: 'Server deleted', color: 'text-red-500 bg-red-500/10' },
+    'project.created': { icon: FolderOpen, label: 'Project created', color: 'text-blue-500 bg-blue-500/10' },
+    'project.deleted': { icon: Trash2, label: 'Project deleted', color: 'text-red-500 bg-red-500/10' },
+    'site.created': { icon: Globe, label: 'Site created', color: 'text-green-500 bg-green-500/10' },
+    'site.deployed': { icon: Rocket, label: 'Deployment started', color: 'text-blue-500 bg-blue-500/10' },
+    'site.rollback': { icon: RotateCcw, label: 'Rollback triggered', color: 'text-amber-500 bg-amber-500/10' },
+    'database.created': { icon: Database, label: 'Database created', color: 'text-green-500 bg-green-500/10' },
+    'database.deleted': { icon: Trash2, label: 'Database deleted', color: 'text-red-500 bg-red-500/10' },
 };
-
-function getIcon(action: string) {
-    return actionIcons[action] ?? Activity;
-}
-
-function getSubjectLabel(entry: ActivityEntry): string {
-    if (!entry.subject) return '';
-    if (entry.subject.name) return entry.subject.name;
-    if (entry.subject.domain) return entry.subject.domain;
-    return `#${entry.subject.id}`;
-}
-
-function getSubjectHref(entry: ActivityEntry): string | null {
-    if (!entry.subject_type || !entry.subject_id) return null;
-    const type = entry.subject_type.split('\\').pop()?.toLowerCase();
-    switch (type) {
-        case 'server': return `/servers/${entry.subject_id}`;
-        case 'site': return `/sites/${entry.subject_id}`;
-        case 'deployment': return null;
-        case 'database': return `/databases`;
-        default: return null;
-    }
-}
-
-function getSubjectIcon(subjectType: string | null) {
-    if (!subjectType) return Activity;
-    const type = subjectType.split('\\').pop()?.toLowerCase();
-    switch (type) {
-        case 'server': return Server;
-        case 'site': return Globe;
-        case 'deployment': return Rocket;
-        case 'database': return HardDrive;
-        default: return Activity;
-    }
-}
 
 function formatTime(dateString: string): string {
     const date = new Date(dateString);
@@ -85,6 +55,10 @@ function formatTime(dateString: string): string {
     const days = Math.floor(hours / 24);
     if (days < 7) return `${days}d ago`;
     return date.toLocaleDateString();
+}
+
+function formatDate(dateString: string): string {
+    return new Date(dateString).toLocaleString();
 }
 
 export default function ActivityIndex({ activities }: { activities: ActivityEntry[] }) {
@@ -103,43 +77,45 @@ export default function ActivityIndex({ activities }: { activities: ActivityEntr
                     </CardHeader>
                     <CardContent className="p-0">
                         {activities.length === 0 ? (
-                            <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-                                No activity yet.
+                            <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+                                No activity yet. Actions like creating servers, deploying sites, and managing databases will appear here.
                             </div>
                         ) : (
                             activities.map((entry) => {
-                                const Icon = getIcon(entry.action);
-                                const SubjectIcon = getSubjectIcon(entry.subject_type);
-                                const subjectLabel = getSubjectLabel(entry);
-                                const subjectHref = getSubjectHref(entry);
+                                const config = actionConfig[entry.action] ?? {
+                                    icon: Activity,
+                                    label: entry.action,
+                                    color: 'text-muted-foreground bg-muted',
+                                };
+                                const Icon = config.icon;
+                                const props = entry.properties ?? {};
+                                const detail = props.name ?? props.domain ?? props.ip ?? '';
 
                                 return (
                                     <div key={entry.id} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
-                                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">
-                                            <Icon className="h-4 w-4 text-muted-foreground" />
+                                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${config.color}`}>
+                                            <Icon className="h-4 w-4" />
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm">
-                                                <span className="font-medium capitalize">{entry.action}</span>
-                                                {entry.subject_type && (
-                                                    <span className="text-muted-foreground">
-                                                        {' '}{entry.subject_type.split('\\').pop()?.toLowerCase()}
-                                                    </span>
-                                                )}
-                                                {subjectLabel && (
-                                                    subjectHref ? (
-                                                        <a href={subjectHref} className="ml-1 font-medium text-primary hover:underline">
-                                                            {subjectLabel}
-                                                        </a>
-                                                    ) : (
-                                                        <span className="ml-1 font-mono text-muted-foreground">{subjectLabel}</span>
-                                                    )
+                                                <span className="font-medium">{config.label}</span>
+                                                {detail && (
+                                                    <span className="ml-1.5 font-mono text-muted-foreground">{detail}</span>
                                                 )}
                                             </p>
+                                            {Object.keys(props).length > 1 && (
+                                                <p className="text-xs text-muted-foreground mt-0.5">
+                                                    {Object.entries(props)
+                                                        .filter(([k]) => k !== 'name' && k !== 'domain')
+                                                        .map(([k, v]) => `${k}: ${v}`)
+                                                        .join(' · ')}
+                                                </p>
+                                            )}
                                         </div>
-                                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                            {formatTime(entry.created_at)}
-                                        </span>
+                                        <div className="text-right shrink-0">
+                                            <span className="text-xs text-muted-foreground">{formatTime(entry.created_at)}</span>
+                                            <p className="text-[10px] text-muted-foreground/50">{formatDate(entry.created_at)}</p>
+                                        </div>
                                     </div>
                                 );
                             })

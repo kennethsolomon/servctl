@@ -50,3 +50,19 @@ Target: small-launch, Singapore-first, lean self-managed. Commercial positioning
 - PHP: 8.4
 - Testing: Pest v4
 - Tools: PHPStan level 9, Rector, Pint
+
+---
+
+## Guide Page (2026-03-14)
+
+### Problem
+Users need an in-app tutorial covering all servctl workflows.
+
+### Decision
+Single scrollable guide page at `/guide` with anchor-linked TOC on right, content on left. 12 sections: Getting Started, Servers, Providers, Projects, Sites, Deployments, Env Vars, Databases, Workers, Domains, GitHub Integration, Email.
+
+### Approach
+- Static Inertia page via `Route::inertia` (no controller)
+- "Guide" sidebar item with BookOpen icon
+- Each section: intro + numbered steps referencing UI locations
+- Uses existing Card/shadcn components, dark theme

@@ -26,6 +26,7 @@ export default function CreateServer() {
         ip: '',
         ssh_port: '22',
         ssh_user: 'root',
+        root_password: '',
         provider: '',
     });
 
@@ -101,6 +102,21 @@ export default function CreateServer() {
                                     />
                                     <InputError message={errors.ssh_user} />
                                 </div>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="root_password">Root Password</Label>
+                                <Input
+                                    id="root_password"
+                                    type="password"
+                                    value={data.root_password}
+                                    onChange={(e) => setData('root_password', e.target.value)}
+                                    placeholder="Optional — used once to install SSH key"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    We'll use this once to install our SSH key, then discard it. If left blank, you'll need to manually add the public key to your server.
+                                </p>
+                                <InputError message={errors.root_password} />
                             </div>
 
                             <div className="grid gap-2">

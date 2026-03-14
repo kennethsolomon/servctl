@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('metrics:collect')->everyMinute();
+Schedule::command('services:check')->everyFiveMinutes();

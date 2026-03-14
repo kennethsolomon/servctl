@@ -1,0 +1,221 @@
+import { Head, router } from '@inertiajs/react';
+import Echo from 'laravel-echo';
+import { Loader2, RotateCcw } from 'lucide-react';
+import Pusher from 'pusher-js';
+import { useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import AppLayout from '@/layouts/app-layout';
+import type { BreadcrumbItem } from '@/types';
+
+declare global {
+    interface Window {
+        Pusher: typeof Pusher;
+    }
+}
+
+type Project = {
+    id: number;
+    name: string;
+};
+
+type Site = {
+    id: number;
+    domain: string;
+    server: {
+        id: number;
+        name: string;
+        ip: string;
+    };
+};
+
+type Deployment = {
+    id: number;
+    commit_hash: string | null;
+    branch: string | null;
+    status: string;
+    duration: number | null;
+    deployed_at: string | null;
+    log: string | null;
+};
+
+type DeployLogEvent = {
+    deployment_id: number;
+    log_line: string;
+    status: string;
+};
+
+const statusBadgeClass: Record<string, string> = {
+    success: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
+    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+    pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+    running: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+};
+
+function formatDuration(seconds: number | null): string {
+    if (seconds == null) return '-';
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(seconds / 60);
+    const remaining = seconds % 60;
+    return `${minutes}m ${remaining}s`;
+}
+
+export default function DeploymentShow({ project, site, deployment }: { project: Project; site: Site; deployment: Deployment }) {
+    const [streamedLines, setStreamedLines] = useState<string[]>([]);
+    const [currentStatus, setCurrentStatus] = useState(deployment.status);
+    const terminalRef = useRef<HTMLDivElement>(null);
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Projects', href: '/projects' },
+        { title: project.name, href: `/projects/${project.id}` },
+        { title: site.domain, href: `/projects/${project.id}/sites/${site.id}` },
+        { title: `Deploy #${deployment.id}`, href: `/projects/${project.id}/sites/${site.id}/deployments/${deployment.id}` },
+    ];
+
+    useEffect(() => {
+        if (currentStatus !== 'pending' && currentStatus !== 'running') {
+            return;
+        }
+
+        window.Pusher = Pusher;
+
+        const echo = new Echo({
+            broadcaster: 'reverb',
+            key: import.meta.env.VITE_REVERB_APP_KEY,
+            wsHost: import.meta.env.VITE_REVERB_HOST,
+            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            enabledTransports: ['ws', 'wss'],
+        });
+
+        const channel = echo.private(`deployment.${deployment.id}`);
+
+        channel.listen('.App\\Events\\DeployLogUpdated', (event: DeployLogEvent) => {
+            if (event.log_line) {
+                setStreamedLines((prev) => [...prev, event.log_line]);
+            }
+            setCurrentStatus(event.status);
+
+            if (event.status === 'success' || event.status === 'failed') {
+                setTimeout(() => {
+                    router.reload();
+                }, 1000);
+            }
+        });
+
+        return () => {
+            channel.stopListening('.App\\Events\\DeployLogUpdated');
+            echo.leave(`deployment.${deployment.id}`);
+        };
+    }, [deployment.id, currentStatus]);
+
+    useEffect(() => {
+        if (terminalRef.current) {
+            terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+        }
+    }, [streamedLines]);
+
+    function handleRollback() {
+        if (confirm('Are you sure you want to rollback to this deployment?')) {
+            router.post(`/projects/${project.id}/sites/${site.id}/deployments/${deployment.id}/rollback`);
+        }
+    }
+
+    const isStreaming = currentStatus === 'pending' || currentStatus === 'running';
+    const logLines = deployment.log ? deployment.log.split('\n') : [];
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={`Deploy #${deployment.id}`} />
+            <div className="flex h-full flex-1 flex-col gap-6 p-6">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-2xl font-bold tracking-tight">Deploy #{deployment.id}</h1>
+                        <Badge variant="outline" className={statusBadgeClass[currentStatus] ?? ''}>
+                            {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
+                        </Badge>
+                    </div>
+                    {currentStatus === 'success' && (
+                        <Button variant="outline" size="sm" onClick={handleRollback}>
+                            <RotateCcw className="mr-2 h-4 w-4" />
+                            Rollback
+                        </Button>
+                    )}
+                </div>
+
+                <div className="flex items-center gap-8 text-sm">
+                    <div>
+                        <span className="text-muted-foreground">Commit</span>
+                        <p className="font-mono">{deployment.commit_hash ? deployment.commit_hash.substring(0, 7) : '-'}</p>
+                    </div>
+                    <div>
+                        <span className="text-muted-foreground">Branch</span>
+                        <p className="font-mono">{deployment.branch ?? '-'}</p>
+                    </div>
+                    <div>
+                        <span className="text-muted-foreground">Duration</span>
+                        <p className="font-mono">{formatDuration(deployment.duration)}</p>
+                    </div>
+                    <div>
+                        <span className="text-muted-foreground">Server</span>
+                        <p className="font-mono">{site.server.name}</p>
+                    </div>
+                </div>
+
+                {isStreaming ? (
+                    <div
+                        ref={terminalRef}
+                        className="max-h-[600px] overflow-y-auto rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed"
+                    >
+                        {streamedLines.length === 0 ? (
+                            <div className="flex items-center gap-3 justify-center py-4">
+                                <Loader2 className="h-5 w-5 animate-spin text-yellow-500" />
+                                <span className="text-muted-foreground">Waiting for deploy output...</span>
+                            </div>
+                        ) : (
+                            streamedLines.map((line, index) => (
+                                <div key={index}>
+                                    {line.startsWith('$ ') ? (
+                                        <span className="text-[#22c55e]">{line}</span>
+                                    ) : (
+                                        <span className="text-muted-foreground">{line}</span>
+                                    )}
+                                </div>
+                            ))
+                        )}
+                        {currentStatus === 'running' && (
+                            <div className="mt-2 flex items-center gap-2">
+                                <Loader2 className="h-3 w-3 animate-spin text-blue-400" />
+                                <span className="text-blue-400 text-xs">Deploying...</span>
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    <div className="rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed">
+                        {logLines.map((line, index) => (
+                            <div key={index}>
+                                {line.startsWith('$ ') ? (
+                                    <span className="text-[#22c55e]">{line}</span>
+                                ) : (
+                                    <span className="text-muted-foreground">{line}</span>
+                                )}
+                            </div>
+                        ))}
+                        {currentStatus === 'success' && (
+                            <Card className="mt-4 border-0 bg-transparent shadow-none">
+                                <CardContent className="p-0">
+                                    <span className="text-[#22c55e]">Deploy complete.</span>
+                                </CardContent>
+                            </Card>
+                        )}
+                        {currentStatus === 'failed' && (
+                            <div className="mt-4 text-red-500">Deploy failed.</div>
+                        )}
+                    </div>
+                )}
+            </div>
+        </AppLayout>
+    );
+}
