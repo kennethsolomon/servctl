@@ -114,3 +114,26 @@ Industry-standard self-hosted mail stack (same as cPanel, Plesk, RunCloud).
 
 ### Open Questions
 - None — approach approved
+
+---
+
+## Fix Security Settings Page Navigation (2026-03-15)
+
+### Problem
+Clicking "Security" in the settings sidebar redirects to Fortify's standalone "Confirm your password" page (centered card, no sidebar) instead of loading the Security settings page inline within SettingsLayout — breaking consistency with Profile and Appearance pages.
+
+### Root Cause
+`SecurityController.php:26` applies `password.confirm` middleware on the `edit` action. Because `confirmPassword => true` in `config/fortify.php:154`, Fortify intercepts and redirects to `/user/confirm-password` before the Security page loads.
+
+### Chosen Approach: Remove `password.confirm` middleware from SecurityController
+- The current password field in the update form already validates the user's identity (`PasswordUpdateRequest`)
+- The 2FA setup modal has its own confirmation flow
+- The Fortify `password.confirm` middleware is redundant and breaks navigation consistency
+- Profile and Appearance pages have no such middleware — Security should match
+
+### Changes Required
+1. `SecurityController.php` — remove the `HasMiddleware` interface and the `middleware()` method entirely
+2. No config changes needed — `confirmPassword` can stay `true` for other Fortify features
+
+### Open Questions
+- None — approach approved

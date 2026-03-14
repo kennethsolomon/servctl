@@ -392,3 +392,35 @@ Fix remaining security vulnerabilities, add custom error pages, improve loading 
 
 ### Risks / Unknowns
 - None — all items are well-scoped with clear fixes
+
+---
+
+## Phase 12: Fix Security Settings Page Navigation
+
+### Goal
+Remove the `password.confirm` middleware from `SecurityController` so the Security settings page loads inline within `SettingsLayout` — matching the Profile and Appearance pages — instead of redirecting to Fortify's standalone "Confirm your password" page.
+
+### Plan
+
+- [ ] 12.1 Remove `HasMiddleware` interface and `middleware()` method from `SecurityController.php`
+- [ ] 12.2 Remove unused `Middleware` and `Features` imports from `SecurityController.php`
+- [ ] 12.3 Verify: navigate to `/settings/security` — page loads within SettingsLayout with sidebar visible
+- [ ] 12.4 Verify: password change form still validates current password correctly
+- [ ] 12.5 Verify: 2FA enable/disable still works
+- [ ] 12.6 Run `/laravel-lint` — must pass clean
+- [ ] 12.7 Run `/laravel-test` — all tests must pass
+
+### Verification Commands
+```bash
+/laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
+/laravel-test          # All Pest tests green
+```
+
+### Acceptance Criteria
+- [ ] Clicking "Security" in settings sidebar loads the Security page inline (sidebar visible, no redirect)
+- [ ] Password update still requires current password (validated by `PasswordUpdateRequest`)
+- [ ] 2FA management still works (enable, disable, recovery codes)
+- [ ] All lint and test checks pass
+
+### Risks / Unknowns
+- None — single-file change, well-understood behavior

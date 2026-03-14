@@ -19,15 +19,9 @@ final class SecurityTest extends TestCase
     {
         $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
 
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('security.edit'))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('settings/security')
@@ -36,33 +30,11 @@ final class SecurityTest extends TestCase
             );
     }
 
-    public function test_security_page_requires_password_confirmation_when_enabled()
+    public function test_security_page_loads_without_password_confirmation()
     {
         $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
 
         $user = User::factory()->create();
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-
-        $response = $this->actingAs($user)
-            ->get(route('security.edit'));
-
-        $response->assertRedirect(route('password.confirm'));
-    }
-
-    public function test_security_page_does_not_require_password_confirmation_when_disabled()
-    {
-        $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
-
-        $user = User::factory()->create();
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => false,
-        ]);
 
         $this->actingAs($user)
             ->get(route('security.edit'))

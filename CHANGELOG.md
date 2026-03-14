@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rate limiting on all mail provisioning and mutation endpoints
 
 ### Fixed
+- Security settings page redirected to Fortify's standalone "Confirm your password" page instead of loading inline within SettingsLayout — removed redundant `password.confirm` middleware
 - SSH key injection in ServerController — public key now escaped with `escapeshellarg()`
 - Supervisor config path traversal in DeploySite — file paths and program names escaped
 - Dovecot TLS cert using self-signed instead of Let's Encrypt — now updates `dovecot.conf` directly
