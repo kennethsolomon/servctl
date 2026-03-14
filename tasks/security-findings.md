@@ -1,8 +1,13 @@
-# Security Audit — 2026-03-15 (Phase 12: Fix Security Settings Navigation)
+# Security Audit — 2026-03-15 (Phase 13: Seamless Database Experience — Pass 2)
 
-**Scope:** Changed files on branch `fix/security-settings-navigation`
+**Scope:** Changed files on branch `feat/seamless-database`
 **Stack:** Laravel 12 / React TypeScript (Inertia)
-**Files audited:** 5 (1 PHP controller, 1 PHPStan baseline, 3 task files)
+**Files audited:** 18 (7 PHP backend, 1 migration, 1 form request, 1 route file, 4 TSX pages, 1 TSX component, 2 models)
+
+## Prior Findings — Resolved
+
+- **[FIXED] Medium — Password in Inertia props:** `DatabaseController::show()` no longer sends password/connection_string in page props. Credentials are now fetched on-demand via `GET /credentials` endpoint with `throttle:10,1`.
+- **[FIXED] Low — Missing rate limit on createDatabase:** Route now has `throttle:5,1` middleware.
 
 ## Critical (must fix before deploy)
 
@@ -23,27 +28,49 @@ None.
 ## Passed Checks
 
 **Access Control (OWASP A01):**
-- `SecurityController` — `edit` route requires `auth` + `verified` middleware (`routes/settings.php:16`)
-- `update` route has `throttle:6,1` rate limiting (`routes/settings.php:22`)
-- Password update validates current password via `PasswordUpdateRequest` using `currentPasswordRules()` — prevents unauthorized password changes without knowing the existing password
+- `DatabaseController` — all methods call `$this->authorize()` with appropriate policies
+- `revealCredentials()` — requires `view` authorization on database before returning sensitive data
+- `SiteController::createDatabase()` — requires `update` authorization on site
+- `linkSite()` scopes site lookup to database owner's sites via `$database->user->sites()->findOrFail()`
+- `unlinkSite()` requires `update` authorization on database
+- Route model binding with `scopeBindings()` prevents cross-tenant access
 
-**Removal of `password.confirm` Middleware:**
-- The removed middleware was a UX gate, not a security boundary. The actual security is provided by:
-  1. `auth` + `verified` middleware on the route (must be logged in)
-  2. `current_password` validation on the update action (must know existing password)
-  3. 2FA setup modal has its own confirmation flow
-- No privilege escalation risk — viewing the security settings page reveals no sensitive data (no passwords, no keys)
+**Cryptographic Failures (OWASP A02):**
+- Password encrypted at rest via `Crypt::encryptString()` in `CreateDatabaseUser.php:23`
+- Password decrypted only in `revealCredentials()` (on-demand, rate-limited) and `LinkDatabaseToSite` (server-side only, re-encrypted into env vars)
+- Auto-generated passwords use `Str::random(32)` (cryptographically secure via `random_bytes`)
+- `DatabaseUser` model has `$hidden = ['password_encrypted']`
+- `show()` page props contain only host, port, database name, username — no secrets
 
-**Data Protection (OWASP A02):**
-- Password hashing uses Laravel's `Hash` facade (bcrypt by default) — no change
-- No secrets exposed in the view (props: `canManageTwoFactor`, `twoFactorEnabled`, `requiresConfirmation`)
+**Injection (OWASP A03):**
+- Username/database name sanitized via `preg_replace('/[^a-zA-Z0-9_]/', '')` in `CreateDatabaseUser.php:59-60`
+- Passwords wrapped with `escapeshellarg()` for SSH commands
+- `database_name` validated with `regex:/^[a-zA-Z][a-zA-Z0-9_]*$/` in `StoreSiteRequest`
+- No raw SQL — all queries use Eloquent ORM
+- No `dangerouslySetInnerHTML` in frontend
 
-**Input Validation (OWASP A03):**
-- Password update uses `PasswordUpdateRequest` with Fortify rules — no change
+**Insecure Design (OWASP A04):**
+- `createDatabase` route: `throttle:5,1`
+- `revealCredentials` route: `throttle:10,1`
+- `deploy` route: `throttle:30,1` (pre-existing)
+- Job chaining prevents race conditions between DB creation and linking
 
-**Test Coverage:**
-- Tests updated to match new behavior — old redirect assertion replaced with `assertOk()` + component assertion
-- Password validation tests still verify current password is required
+**Data Protection:**
+- Environment variables stored encrypted (`value_encrypted` column)
+- `UnlinkDatabaseFromSite` cleans up all 7 DB env vars on unlink
+- Credentials endpoint returns JSON (not HTML) — no caching by default
+
+**Frontend Security:**
+- No `dangerouslySetInnerHTML`
+- No client-side secrets in bundles
+- Credentials fetched via `fetch()` only on explicit user action (reveal click)
+- Credential state cleared from React component on unmount (component lifecycle)
+- CSRF handled by Inertia automatically on all forms
+
+**Job Security:**
+- `LinkDatabaseToSiteJob` refreshes model, checks status is 'active', validates user exists
+- `CreateDatabaseJob` checks status after creation, only creates user if none exist
+- `Bus::chain()` guarantees sequential execution
 
 ## Summary
 

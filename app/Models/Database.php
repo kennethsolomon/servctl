@@ -19,6 +19,7 @@ final class Database extends Model
         'server_id',
         'user_id',
         'project_id',
+        'linked_site_id',
         'name',
         'type',
         'status',
@@ -38,6 +39,12 @@ final class Database extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /** @return BelongsTo<Site, $this> */
+    public function linkedSite(): BelongsTo
+    {
+        return $this->belongsTo(Site::class, 'linked_site_id');
     }
 
     public function databaseUsers(): HasMany

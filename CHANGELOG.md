@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Seamless database experience** — one-step database creation with auto-generated credentials
+- Auto-create database user (`{dbname}_user` + 32-char random password) on database creation
+- Framework-aware env var linking: Laravel format (`DB_CONNECTION`, etc.) + `DATABASE_URL` for Node/Nuxt
+- Connection Details card on database show page with copy buttons and Quick Connect tabs (Laravel .env, DATABASE_URL, Connection String)
+- On-demand credential reveal via rate-limited API endpoint (password not in page props)
+- Database card on site detail page: one-click "Add Database" or view linked DB credentials
+- Optional "Create database" toggle on site creation form with job chaining (`Bus::chain`)
+- Linked site display on database list and project overview
+- Unlink database action (removes env vars from site)
+- `CreateDatabaseUser` action extracted from controller for reuse across jobs
+- `LinkDatabaseToSite` / `UnlinkDatabaseFromSite` actions
+- `LinkDatabaseToSiteJob` for async job chaining
+- `linked_site_id` FK on databases table
 - **Functional email system** — Postfix + Dovecot + OpenDKIM + rspamd (opt-in)
 - Three mail modes: None (0 RAM), Standard (~50MB), Full with spam filtering (~250MB)
 - Auto-generated 2048-bit DKIM keys on domain creation with manual regeneration option

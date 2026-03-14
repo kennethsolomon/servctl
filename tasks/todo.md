@@ -424,3 +424,148 @@ Remove the `password.confirm` middleware from `SecurityController` so the Securi
 
 ### Risks / Unknowns
 - None — single-file change, well-understood behavior
+
+---
+
+## Phase 13: Seamless Database Experience
+
+### Goal
+Make database creation and site linking a one-step operation. Auto-generate credentials, show them clearly with copy buttons, and write framework-aware env vars (Laravel format + `DATABASE_URL` for Node/Nuxt/Next).
+
+### Constraints (from lessons + findings)
+- Follow existing Action + Job pattern
+- Use `escapeshellarg()` on all user-supplied values in SSH commands
+- Encrypted credentials at rest via `Crypt` facade
+- Authorization via policies — never inline checks
+- No over-engineering — keep the simple manual flows working alongside the new streamlined ones
+
+### Plan
+
+**Step 13.1: Schema — Track linked site on database**
+- [x] 13.1.1 New migration: add `linked_site_id` (nullable FK → sites, nullOnDelete) to `databases` table
+- [x] 13.1.2 Update Database model: add `linked_site_id` to fillable, add `linkedSite()` belongsTo relationship
+- [x] 13.1.3 Update Site model: add `linkedDatabase()` hasOne relationship (where `linked_site_id = site.id`)
+- [x] 13.1.4 Run `php artisan migrate` — verify clean
+
+**Step 13.2: Auto-create database user on database creation**
+- [x] 13.2.1 Create `app/Actions/CreateDatabaseUser.php` — extracts SSH user creation logic from `DatabaseController::storeUser()`:
+  - Accepts Database, username, password
+  - Runs SSH CREATE USER + GRANT ALL (MySQL or PostgreSQL)
+  - Creates DatabaseUser record with encrypted password
+  - Returns the DatabaseUser
+- [x] 13.2.2 Update `CreateDatabaseJob::handle()` — after creating the database, call `CreateDatabaseUser` with auto-generated credentials:
+  - Username: `{dbname}_user`
+  - Password: `Str::random(32)`
+- [x] 13.2.3 Update `DatabaseController::storeUser()` — delegate to the new `CreateDatabaseUser` action (DRY)
+
+**Step 13.3: Framework-aware env var linking**
+- [x] 13.3.1 Create `app/Actions/LinkDatabaseToSite.php`:
+  - Accepts Database, Site, DatabaseUser
+  - Sets `database.linked_site_id = site.id`
+  - Determines site type and writes env vars:
+    - **Laravel/Laravel-Echo:** `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+    - **Node/Nuxt/Next:** `DATABASE_URL` (connection string format: `mysql://user:pass@host:port/db`)
+    - **All types:** writes BOTH formats so users have flexibility
+  - Returns the connection info array
+- [x] 13.3.2 Create `app/Actions/UnlinkDatabaseFromSite.php`:
+  - Clears `database.linked_site_id`
+  - Removes DB-related env vars from the site (`DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DATABASE_URL`)
+- [x] 13.3.3 Update `DatabaseController::linkSite()` — delegate to `LinkDatabaseToSite` action
+- [x] 13.3.4 Add `DatabaseController::unlinkSite()` — calls `UnlinkDatabaseFromSite` action
+
+**Step 13.4: Backend — Connection info on database show**
+- [x] 13.4.1 Update `DatabaseController::show()` — pass connection info to frontend:
+  - Host (server IP), port (3306/5432), database name, username
+  - Decrypted password (for reveal button)
+  - Connection string (`mysql://user:pass@host:port/db`)
+  - Laravel `.env` block (pre-formatted)
+  - `DATABASE_URL` one-liner
+  - Linked site (if any)
+
+**Step 13.5: Backend — Create database from site detail**
+- [x] 13.5.1 Add `SiteController::createDatabase()` method:
+  - Accepts: database name, type (mysql/postgresql)
+  - Creates Database record (project-scoped, on site's server)
+  - Dispatches `CreateDatabaseJob` (which auto-creates user per step 13.2)
+  - After job: calls `LinkDatabaseToSite` to auto-link
+  - Returns connection info
+- [x] 13.5.2 Add route: `POST /projects/{project}/sites/{site}/database`
+
+**Step 13.6: Backend — Optional database on site creation**
+- [x] 13.6.1 Update `StoreSiteRequest` — add optional fields: `create_database` (boolean), `database_name` (string), `database_type` (mysql/postgresql)
+- [x] 13.6.2 Update `SiteController::store()` — if `create_database` is true:
+  - Create Database record
+  - Use Laravel job chaining: `Bus::chain([new CreateDatabaseJob($db), new LinkDatabaseToSiteJob($db, $site)])->dispatch()`
+  - `CreateDatabaseJob` creates the DB + auto-generates user (step 13.2)
+  - `LinkDatabaseToSiteJob` runs after DB is ready, calls `LinkDatabaseToSite` action
+- [x] 13.6.3 Create `app/Jobs/LinkDatabaseToSiteJob.php` — queued job that:
+  - Fetches the first DatabaseUser from the database
+  - Calls `LinkDatabaseToSite` action to write env vars + set linked_site_id
+  - Only runs after `CreateDatabaseJob` succeeds (chain guarantees this)
+
+**Step 13.7: Routes**
+- [x] 13.7.1 Add route: `DELETE /projects/{project}/databases/{database}/unlink-site`
+- [x] 13.7.2 Add route: `POST /projects/{project}/sites/{site}/database`
+
+**Step 13.8: Frontend — Database show page (Connection Details card)**
+- [x] 13.8.1 Add "Connection Details" card to `databases/show.tsx`:
+  - Host, Port, Database, Username — visible with copy buttons
+  - Password — masked by default, reveal toggle + copy button
+  - Connection String — visible with copy button
+- [x] 13.8.2 Add "Quick Connect" tabs: Laravel `.env` block, Node `DATABASE_URL`, Raw table
+- [x] 13.8.3 Show linked site badge with unlink button
+- [x] 13.8.4 Update database list (`databases/index.tsx`) — populate Linked Site column using `linkedSite` relationship
+
+**Step 13.9: Frontend — Database create page (Link to Site option)**
+- [x] 13.9.1 Add optional "Link to Site" dropdown to `databases/create.tsx`
+- [x] 13.9.2 Pass `site_id` in the store request when selected
+
+**Step 13.10: Frontend — Site detail page (Database card)**
+- [x] 13.10.1 Add "Database" card to `sites/show.tsx`:
+  - **No database linked:** "Add Database" button → dialog with name (pre-filled from domain slug), type selector
+  - **Database linked:** Connection Details (host, port, db, user, password reveal/copy, connection string), link to database detail page, unlink button
+- [x] 13.10.2 Update `SiteController::show()` — pass `linkedDatabase` with connection info
+
+**Step 13.11: Frontend — Site create page (optional database toggle)**
+- [x] 13.11.1 Add collapsible "Database" section to `sites/create.tsx`:
+  - Switch toggle: "Create a database for this site"
+  - When enabled: database name (pre-filled from domain slug, e.g., `myapp_prod`), type dropdown (MySQL/PostgreSQL)
+- [x] 13.11.2 Pass `create_database`, `database_name`, `database_type` in the store request
+
+**Step 13.12: Lint + Test + Security**
+- [ ] 13.12.1 Run `/laravel-lint` — fix all issues
+- [ ] 13.12.2 Write Pest tests:
+  - Database creation auto-generates user
+  - `LinkDatabaseToSite` writes correct env vars for Laravel site
+  - `LinkDatabaseToSite` writes `DATABASE_URL` for Node/Nuxt site
+  - `UnlinkDatabaseFromSite` removes env vars
+  - Create database from site detail page
+  - Site creation with `create_database` toggle
+  - Connection info returned on database show
+- [ ] 13.12.3 Run `/laravel-test` — all green
+- [ ] 13.12.4 Run `/security-check` — 0 issues
+
+### Verification Commands
+```bash
+/laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
+/laravel-test          # All Pest tests green
+php artisan migrate    # New migration applies cleanly
+```
+
+### Acceptance Criteria
+- [ ] Creating a database auto-generates a `{dbname}_user` with random password
+- [ ] Database show page displays Connection Details card with host, port, db, user, password (reveal/copy), connection string
+- [ ] "Quick Connect" tabs show Laravel `.env` block and Node `DATABASE_URL`
+- [ ] Linking a database to a Laravel site writes 6 env vars (DB_CONNECTION, etc.)
+- [ ] Linking a database to a Node/Nuxt site writes `DATABASE_URL` connection string
+- [ ] Both formats written regardless of site type
+- [ ] Site detail page shows linked database with connection info, or "Add Database" button
+- [ ] "Add Database" from site detail creates DB + user + links env vars in one step
+- [ ] Site creation form has optional "Create a database" toggle
+- [ ] Database list page shows linked site name
+- [ ] Unlinking a database removes env vars from the site
+- [ ] All lint, test, and security checks pass
+
+### Risks / Unknowns
+- **Job chaining for site creation + DB creation:** Using `Bus::chain()` — `CreateDatabaseJob` runs first, then `LinkDatabaseToSiteJob` writes env vars only after DB + user are ready. If the chain fails midway, the database exists but isn't linked — user can retry linking manually from the site detail page.
+- **Auto-generated username uniqueness:** `{dbname}_user` could collide if a user creates the same DB name on different servers. This is fine — MySQL/PostgreSQL users are per-server, not global.

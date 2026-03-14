@@ -4,3 +4,8 @@
 Corrections and insights captured during development. Claude reads this at the start of every task.
 
 ---
+
+### [2026-03-15] Always write tests alongside new code
+**Bug:** Phase 13 was implemented without writing Pest tests for the new actions, jobs, and controller methods.
+**Root cause:** Tests were deferred to step 13.12 instead of being written during implementation.
+**Prevention:** Write Pest tests during the Implement step (step 8) — not as a separate later step. Every new action, job, and controller method must have tests before committing.

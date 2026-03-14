@@ -75,7 +75,7 @@ final class ProjectController extends Controller
             $project->sites()->select('id')
         )->with('site')->latest()->limit(10)->get();
 
-        $databases = $project->databases()->with('server')->latest()->get();
+        $databases = $project->databases()->with(['server', 'linkedSite'])->latest()->get();
 
         return Inertia::render('projects/show', [
             'project' => $project,

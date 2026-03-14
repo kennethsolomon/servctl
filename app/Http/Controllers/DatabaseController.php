@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\CreateDatabaseUser;
+use App\Actions\LinkDatabaseToSite;
+use App\Actions\UnlinkDatabaseFromSite;
 use App\Http\Requests\StoreDatabaseRequest;
 use App\Jobs\BackupDatabase;
 use App\Jobs\CreateDatabaseJob;
@@ -12,6 +15,7 @@ use App\Models\Database;
 use App\Models\DatabaseBackup;
 use App\Models\DatabaseUser;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -53,10 +57,53 @@ final class DatabaseController extends Controller
     {
         $this->authorize('view', $database);
 
+        $database->load(['server', 'databaseUsers', 'backups', 'linkedSite']);
+
+        // Connection info without sensitive fields — password fetched on-demand via revealCredentials()
+        $connectionInfo = null;
+        $firstUser = $database->databaseUsers->first();
+
+        if ($firstUser && $database->server) {
+            $host = $database->server->ip;
+            $port = $database->type === 'mysql' ? '3306' : '5432';
+
+            $connectionInfo = [
+                'host' => $host,
+                'port' => $port,
+                'database' => $database->name,
+                'username' => $firstUser->username,
+            ];
+        }
+
         return Inertia::render('projects/databases/show', [
             'project' => $project,
-            'database' => $database->load(['server', 'databaseUsers', 'backups']),
+            'database' => $database,
+            'connectionInfo' => $connectionInfo,
             'sites' => $database->user->sites()->where('project_id', $project->id)->get(['id', 'domain', 'server_id', 'ssl_status']),
+        ]);
+    }
+
+    public function revealCredentials(Project $project, Database $database): JsonResponse
+    {
+        $this->authorize('view', $database);
+
+        $firstUser = $database->databaseUsers()->first();
+
+        if (! $firstUser || ! $database->server) {
+            return response()->json(['error' => 'No credentials available.'], 404);
+        }
+
+        $host = $database->server->ip;
+        $port = $database->type === 'mysql' ? '3306' : '5432';
+        $password = Crypt::decryptString($firstUser->password_encrypted);
+        $driver = $database->type === 'mysql' ? 'mysql' : 'postgresql';
+        $laravelDriver = $database->type === 'mysql' ? 'mysql' : 'pgsql';
+
+        return response()->json([
+            'password' => $password,
+            'connection_string' => "{$driver}://{$firstUser->username}:{$password}@{$host}:{$port}/{$database->name}",
+            'laravel_env' => "DB_CONNECTION={$laravelDriver}\nDB_HOST={$host}\nDB_PORT={$port}\nDB_DATABASE={$database->name}\nDB_USERNAME={$firstUser->username}\nDB_PASSWORD={$password}",
+            'database_url' => "{$driver}://{$firstUser->username}:{$password}@{$host}:{$port}/{$database->name}",
         ]);
     }
 
@@ -78,14 +125,9 @@ final class DatabaseController extends Controller
             'password' => ['required', 'string', 'min:8'],
         ]);
 
-        $dbUser = $database->databaseUsers()->create([
-            'username' => $validated['username'],
-            'password_encrypted' => Crypt::encryptString($validated['password']),
-        ]);
+        $dbUser = app(CreateDatabaseUser::class)->handle($database, $validated['username'], $validated['password']);
 
-        $this->sshCreateUser($database, $validated['username'], $validated['password']);
-
-        return back()->with('flash', ['message' => "User '{$dbUser->username}' created."]);
+        return back()->with('flash', ['message' => "User '{$validated['username']}' created."]);
     }
 
     public function destroyUser(Project $project, Database $database, DatabaseUser $databaseUser): RedirectResponse
@@ -129,26 +171,26 @@ final class DatabaseController extends Controller
         ]);
 
         $site = $database->user->sites()->findOrFail($validated['site_id']);
-        $server = $database->server;
+
+        /** @var DatabaseUser|null $firstUser */
         $firstUser = $database->databaseUsers()->first();
 
-        $envVars = [
-            'DB_CONNECTION' => $database->type === 'mysql' ? 'mysql' : 'pgsql',
-            'DB_HOST' => $server->ip,
-            'DB_PORT' => $database->type === 'mysql' ? '3306' : '5432',
-            'DB_DATABASE' => $database->name,
-            'DB_USERNAME' => $firstUser?->username ?? '',
-            'DB_PASSWORD' => $firstUser ? Crypt::decryptString($firstUser->password_encrypted) : '',
-        ];
-
-        foreach ($envVars as $key => $value) {
-            $site->environmentVariables()->updateOrCreate(
-                ['key' => $key],
-                ['value_encrypted' => Crypt::encryptString($value)]
-            );
+        if (! $firstUser) {
+            return back()->with('flash', ['message' => 'No database user found. Create a user first.']);
         }
 
+        app(LinkDatabaseToSite::class)->handle($database, $site, $firstUser);
+
         return back()->with('flash', ['message' => "Database linked to {$site->domain}."]);
+    }
+
+    public function unlinkSite(Project $project, Database $database): RedirectResponse
+    {
+        $this->authorize('update', $database);
+
+        app(UnlinkDatabaseFromSite::class)->handle($database);
+
+        return back()->with('flash', ['message' => 'Database unlinked.']);
     }
 
     public function backup(Project $project, Database $database): RedirectResponse
@@ -200,29 +242,6 @@ final class DatabaseController extends Controller
         } catch (Throwable) {
             return null;
         }
-    }
-
-    private function sshCreateUser(Database $database, string $username, string $password): void
-    {
-        $ssh = $this->connectSsh($database);
-
-        if (! $ssh) {
-            return;
-        }
-
-        $name = preg_replace('/[^a-zA-Z0-9_]/', '', $database->name);
-        $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);
-
-        if ($database->type === 'mysql') {
-            $ssh->exec('MYSQL_PWD='.escapeshellarg($password).' mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$password}'"));
-            $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$name}\`.* TO '{$safeUser}'@'%'"));
-            $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
-        } else {
-            $ssh->exec('PGPASSWORD='.escapeshellarg($password).' sudo -u postgres psql -c '.escapeshellarg("CREATE USER {$safeUser} WITH PASSWORD '{$password}'"));
-            $ssh->exec('sudo -u postgres psql -c '.escapeshellarg("GRANT ALL PRIVILEGES ON DATABASE {$name} TO {$safeUser}"));
-        }
-
-        $ssh->disconnect();
     }
 
     private function sshDropUser(Database $database, string $username): void

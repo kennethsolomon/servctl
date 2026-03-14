@@ -247,3 +247,62 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 **End result:** Apple Mail connected successfully to `contact@servctl.com` via IMAP (993) + SMTP (587) with Let's Encrypt TLS.
 
 **Phase 10 complete.**
+
+## 2026-03-15 — Phase 13: Seamless Database Experience
+
+### Backend (Steps 13.1–13.7)
+
+**Schema:**
+- Migration: added `linked_site_id` (nullable FK → sites, nullOnDelete) to `databases` table
+- Database model: added `linked_site_id` to fillable, `linkedSite()` belongsTo
+- Site model: added `linkedDatabase()` hasOne
+
+**Actions (3 new):**
+- `CreateDatabaseUser` — extracted SSH user creation from controller, reusable action
+- `LinkDatabaseToSite` — writes framework-aware env vars (Laravel format + DATABASE_URL) + sets linked_site_id
+- `UnlinkDatabaseFromSite` — removes DB env vars + clears linked_site_id
+
+**Jobs (1 new):**
+- `LinkDatabaseToSiteJob` — queued job wrapping LinkDatabaseToSite action (for Bus::chain)
+
+**Controller updates:**
+- `CreateDatabaseJob` — now auto-creates `{dbname}_user` + random 32-char password after DB creation
+- `DatabaseController::storeUser()` — delegates to CreateDatabaseUser action
+- `DatabaseController::show()` — passes connectionInfo (host, port, db, user, password, connection_string, laravel_env, database_url) to frontend
+- `DatabaseController::linkSite()` — delegates to LinkDatabaseToSite action
+- `DatabaseController::unlinkSite()` — new method, delegates to UnlinkDatabaseFromSite action
+- `SiteController::show()` — passes linkedDatabase + connectionInfo to frontend
+- `SiteController::store()` — optional database creation via Bus::chain([CreateDatabaseJob, LinkDatabaseToSiteJob])
+- `SiteController::createDatabase()` — new method, creates DB from site detail page via Bus::chain
+- `StoreSiteRequest` — added optional create_database, database_name, database_type fields
+
+**Routes (2 new):**
+- `DELETE projects/{project}/databases/{database}/unlink-site`
+- `POST projects/{project}/sites/{site}/database`
+
+**PHPStan:** L9 clean (baseline regenerated for 447 errors)
+
+### Frontend (Steps 13.8–13.11)
+
+**Database show page (`databases/show.tsx`):**
+- Added "Connection Details" card: host, port, database, username (visible with copy), password (masked + reveal + copy)
+- Added "Quick Connect" tabs: Laravel `.env` block, `DATABASE_URL`, Connection String — each with copy buttons
+- Added linked site badge in header with Unlink button
+- Updated Link to Site dialog
+
+**Site detail page (`sites/show.tsx`):**
+- Added "Database" card:
+  - No DB linked: "Add Database" button → dialog with name (pre-filled from domain), type selector
+  - DB linked: connection details grid (host, port, username, password reveal/copy, connection string), "View Database" button
+- Added CopyButton reusable component
+
+**Site create page (`sites/create.tsx`):**
+- Added collapsible "Database" section with Switch toggle
+- When enabled: database name input (pre-filled from domain), type dropdown
+- Installed shadcn Switch component
+
+**Project show page (`projects/show.tsx`):**
+- Updated database list to show linked site name (e.g., "mysql on server1 · linked to myapp.com")
+- Updated ProjectController to eager-load `linkedSite` on databases
+
+**Vite build:** Passes clean

@@ -1,16 +1,16 @@
-# Workflow Status — Phase 12: Fix Security Settings Page Navigation
+# Workflow Status — Phase 13: Seamless Database Experience
 
 | # | Step | Status | Notes |
 |---|------|--------|-------|
-| 1 | Read Todo | done | Phase 12 plan written |
+| 1 | Read Todo | done | Phase 13 plan written |
 | 2 | Read Lessons | done | No active lessons |
-| 3 | Explore (/brainstorm) | done | Root cause identified: password.confirm middleware |
-| 4 | Design (/frontend-design) | skipped | Backend-only change, no UI modifications |
-| 5 | Plan | done | Plan approved |
-| 6 | Branch | >> next << | |
-| 7 | Migrate (/schema-migrate) | | |
-| 8 | Implement | | |
-| 9 | Commit (/smart-commit) | | |
+| 3 | Explore (/brainstorm) | done | Approach B with 2a + 2b approved |
+| 4 | Design (/frontend-design) | skipped | User confirmed skip — incremental UI additions to existing pages |
+| 5 | Plan | done | Plan approved with job chaining |
+| 6 | Branch | done | feat/seamless-database |
+| 7 | Migrate (/schema-migrate) | done | linked_site_id FK on databases |
+| 8 | Implement | done | Steps 13.1–13.11 all complete |
+| 9 | Commit (/smart-commit) | >> next << | |
 | 10 | Lint (/laravel-lint) | | |
 | 11 | Commit (/smart-commit) | | |
 | 12 | Test (/laravel-test) | | |

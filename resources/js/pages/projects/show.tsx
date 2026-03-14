@@ -49,6 +49,7 @@ type Db = {
     type: string;
     status: string;
     server: Server;
+    linked_site: { id: number; domain: string } | null;
 };
 
 type Project = {
@@ -275,7 +276,10 @@ export default function ProjectShow({
                                         <div className={`h-2 w-2 rounded-full ${statusColor[db.status] ?? 'bg-gray-500'}`} />
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm font-medium font-mono">{db.name}</p>
-                                            <p className="text-xs text-muted-foreground">{db.type} on {db.server.name}</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {db.type} on {db.server.name}
+                                                {db.linked_site && <> &middot; linked to <span className="text-blue-400">{db.linked_site.domain}</span></>}
+                                            </p>
                                         </div>
                                     </div>
                                 ))

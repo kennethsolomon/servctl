@@ -28,6 +28,9 @@ final class StoreSiteRequest extends FormRequest
             'php_version' => ['nullable', 'string'],
             'repository' => ['nullable', 'url'],
             'branch' => ['nullable', 'string'],
+            'create_database' => ['nullable', 'boolean'],
+            'database_name' => ['required_if:create_database,true', 'nullable', 'string', 'max:255', 'regex:/^[a-zA-Z][a-zA-Z0-9_]*$/'],
+            'database_type' => ['required_if:create_database,true', 'nullable', 'string', 'in:mysql,postgresql'],
         ];
     }
 }
