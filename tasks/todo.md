@@ -343,3 +343,52 @@ php artisan migrate    # New migration applies cleanly
 - **Reverse DNS (rDNS)**: For mail deliverability, the server IP needs rDNS set to `mail.{domain}`. This is provider-dependent and we can only instruct the user.
 - **IP reputation**: New IPs have no mail reputation — emails may land in spam initially. Consider adding a deliverability tips section.
 - **Certbot for mail subdomain**: Requires `mail.{domain}` DNS A record pointing to server. Added to DNS instructions in step 10.11.4.
+
+---
+
+## Phase 11: Production Hardening (Security, Errors, Loading, Mobile)
+
+### Goal
+Fix remaining security vulnerabilities, add custom error pages, improve loading feedback, and make tables mobile-responsive.
+
+### Plan
+
+**Step 11.1: Security — Fix SSH key injection (HIGH)**
+- [x] 11.1.1 `ServerController:58` — wrapped public key with `escapeshellarg()`
+
+**Step 11.2: Security — Fix supervisor config path traversal (MEDIUM)**
+- [x] 11.2.1 `DeploySite:355-360` — wrapped file paths and supervisorctl args with `escapeshellarg()`
+
+**Step 11.3: Custom error pages (404, 500, 403)**
+- [x] 11.3.1 Created `resources/js/pages/errors/error.tsx` — 404/403/500/503, dark theme, "Go to Dashboard" link
+- [x] 11.3.2 Registered in `bootstrap/app.php` via `$exceptions->respond()` for Inertia rendering
+- [x] 11.3.3 Vite build + tests pass
+
+**Step 11.4: Loading spinners on submit buttons**
+- [x] 11.4.1 Created `resources/js/components/loading-button.tsx` — wraps Button with Loader2 spinner
+- [x] 11.4.2 Replaced buttons in 7 pages: servers/create, projects/create, sites/create, databases/create, mail/create-domain, mail/show-domain (mailbox + alias), auth/login
+
+**Step 11.5: Mobile-responsive tables**
+- [x] 11.5.1 Already handled — shadcn Table component has `overflow-x-auto` + `whitespace-nowrap` built in
+- [x] 11.5.2 No changes needed
+
+**Step 11.6: Lint + Test**
+- [x] 11.6.1 Pint pass, Vite build success
+- [x] 11.6.2 88 tests pass (421 assertions)
+- [ ] 11.6.3 Run `/security-check` on changed files
+
+### Verification Commands
+```bash
+/laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
+/laravel-test          # All tests green
+```
+
+### Acceptance Criteria
+- [ ] No command injection in SSH key handling or supervisor config paths
+- [ ] 404/500/403 show custom branded error pages matching dark theme
+- [ ] Submit buttons show spinner + text during form submission
+- [ ] Data tables scroll horizontally on mobile without page overflow
+- [ ] All lint, test, and security checks pass
+
+### Risks / Unknowns
+- None — all items are well-scoped with clear fixes

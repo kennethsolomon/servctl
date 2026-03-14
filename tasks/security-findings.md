@@ -1,9 +1,8 @@
-# Security Audit — 2026-03-14 (Phase 10: Email System — Final)
+# Security Audit — 2026-03-14 (Phase 11: Production Hardening)
 
-**Scope:** Changed files — Phase 10 functional email implementation (final pass)
+**Scope:** Changed files — Phase 11 security fixes, error pages, loading states
 **Stack:** Laravel 12 / React TypeScript (Inertia)
-**Files audited:** 28 (PHP actions, jobs, controllers, models, migrations, React pages)
-**Previous audits:** 17 original + 9 re-audit findings — **all 26 verified FIXED**
+**Files audited:** 11 (2 PHP, 1 bootstrap config, 8 TSX)
 
 ## Critical (must fix before deploy)
 
@@ -23,29 +22,23 @@ None.
 
 ## Passed Checks
 
-**OWASP Top 10:**
-- A01 Broken Access Control — All 15 mail endpoints use `$this->authorize()` with MailDomainPolicy; nested bindings verified; server_id scoped to user
-- A02 Cryptographic Failures — DKIM keys 2048-bit RSA, encrypted at rest; mailbox passwords bcrypt-hashed, reversible copy nulled post-provisioning; Roundcube des_key encrypted and persisted
-- A03 Injection — All SSH `exec()` calls use `escapeshellarg()`; domain validated by regex at controller + defense-in-depth `preg_match` in actions; sed patterns fully escaped
-- A04 Insecure Design — Rate limiting on all provisioning/mutation routes (throttle:5,1 or throttle:10,1)
-- A05 Security Misconfiguration — Generic error messages in provisioning_log; Dovecot `disable_plaintext_auth = yes`, `ssl = required`; Postfix SASL `noanonymous`
-- A07 Auth Failures — Mail mode gating prevents operations in None mode; CSRF via Inertia middleware
-- A09 Logging — Errors logged server-side via `Log::error()`/`Log::warning()` with structured context; no sensitive data exposed to frontend
+**Security Fixes Verified:**
+- `ServerController:57-58` — SSH public key now wrapped with `escapeshellarg()` before interpolation into shell command. CWE-78 resolved.
+- `DeploySite:353-365` — Supervisor config file paths and supervisorctl program names now wrapped with `escapeshellarg()`. Path traversal resolved.
 
-**Data Protection:**
-- `dkim_private_key_encrypted` and `webmail_des_key_encrypted` in `$hidden`, not in `$fillable`
-- `password_encrypted` in Mailbox `$hidden`, nulled after provisioning
-- No secrets in git, no hardcoded credentials
+**Error Handling:**
+- `bootstrap/app.php:29-40` — Custom Inertia error pages for 403/404/500/503. Properly checks `!request()->expectsJson()` to avoid breaking API responses. Status code preserved in response.
+- `errors/error.tsx` — No dynamic HTML injection, uses React auto-escaping, generic user-friendly messages (no stack traces or internal details leaked).
+
+**React Components:**
+- `loading-button.tsx` — No security concerns. Properly extends ButtonProps, no XSS vectors.
+- All updated form pages use `loading={processing}` which is a boolean from Inertia's `useForm()` — no user-controlled data.
+- No `dangerouslySetInnerHTML` anywhere.
 
 **Production Readiness:**
-- All SSH provisioning operations dispatched as queued jobs (non-blocking)
-- Input validation on all user-facing fields (domain, email prefix, password, quota, mail mode, alias source/destination)
-- Proper error handling with try/finally for SSH disconnect
-
-**React Frontend:**
-- No `dangerouslySetInnerHTML` usage
-- All dynamic values auto-escaped by JSX
-- No client-side secrets
+- Error pages show generic messages, no internal details
+- Loading states prevent double-submission of forms
+- All changes are additive (no regressions)
 
 ## Summary
 

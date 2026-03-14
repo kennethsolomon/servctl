@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
+import LoadingButton from '@/components/loading-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -139,9 +140,9 @@ export default function CreateServer() {
                                 <Button variant="outline" asChild>
                                     <Link href="/servers">Cancel</Link>
                                 </Button>
-                                <Button type="submit" disabled={processing}>
+                                <LoadingButton type="submit" loading={processing}>
                                     Add Server
-                                </Button>
+                                </LoadingButton>
                             </div>
                         </form>
                     </CardContent>

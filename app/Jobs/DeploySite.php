@@ -350,14 +350,19 @@ final class DeploySite implements ShouldQueue
                     );
                 }
 
+                $safeReverbConf = escapeshellarg("/etc/supervisor/conf.d/reverb-{$domain}.conf");
+                $safeWorkerConf = escapeshellarg("/etc/supervisor/conf.d/worker-{$domain}.conf");
+                $safeReverbName = escapeshellarg("reverb-{$domain}");
+                $safeWorkerName = escapeshellarg("worker-{$domain}");
+
                 $supervisorCommands = [
                     'DEBIAN_FRONTEND=noninteractive apt-get install -y supervisor 2>&1 || true',
-                    'echo '.escapeshellarg("[program:reverb-{$domain}]\ncommand=php {$basePath}/{$domain}/current/artisan reverb:start --host=0.0.0.0 --port=8080\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/reverb-{$domain}.log\nstopwaitsecs=3600")." | tee /etc/supervisor/conf.d/reverb-{$domain}.conf 2>&1",
-                    'echo '.escapeshellarg("[program:worker-{$domain}]\ncommand=php {$basePath}/{$domain}/current/artisan queue:work --sleep=3 --tries=3 --max-time=3600\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/worker-{$domain}.log\nstopwaitsecs=3600")." | tee /etc/supervisor/conf.d/worker-{$domain}.conf 2>&1",
+                    'echo '.escapeshellarg("[program:reverb-{$domain}]\ncommand=php {$basePath}/{$domain}/current/artisan reverb:start --host=0.0.0.0 --port=8080\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/reverb-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeReverbConf} 2>&1",
+                    'echo '.escapeshellarg("[program:worker-{$domain}]\ncommand=php {$basePath}/{$domain}/current/artisan queue:work --sleep=3 --tries=3 --max-time=3600\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/worker-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeWorkerConf} 2>&1",
                     'supervisorctl reread 2>&1 || true',
                     'supervisorctl update 2>&1 || true',
-                    "supervisorctl restart reverb-{$domain} 2>&1 || true",
-                    "supervisorctl restart worker-{$domain} 2>&1 || true",
+                    "supervisorctl restart {$safeReverbName} 2>&1 || true",
+                    "supervisorctl restart {$safeWorkerName} 2>&1 || true",
                 ];
 
                 foreach ($supervisorCommands as $command) {

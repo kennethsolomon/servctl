@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
+import LoadingButton from '@/components/loading-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -511,9 +512,9 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                                             />
                                             <InputError message={mailboxForm.errors.quota_mb} />
                                         </div>
-                                        <Button type="submit" disabled={mailboxForm.processing}>
+                                        <LoadingButton type="submit" loading={mailboxForm.processing}>
                                             Add
-                                        </Button>
+                                        </LoadingButton>
                                     </form>
                                 </div>
                             )}
@@ -597,9 +598,9 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                                             />
                                             <InputError message={aliasForm.errors.destination} />
                                         </div>
-                                        <Button type="submit" disabled={aliasForm.processing}>
+                                        <LoadingButton type="submit" loading={aliasForm.processing}>
                                             Add
-                                        </Button>
+                                        </LoadingButton>
                                     </form>
                                 </div>
                             )}
