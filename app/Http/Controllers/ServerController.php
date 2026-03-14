@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CheckServiceStatus;
 use App\Actions\GenerateSshKeyPair;
 use App\Actions\TestServerConnection;
 use App\Http\Requests\StoreServerRequest;
@@ -75,6 +76,13 @@ class ServerController extends Controller
             ->get();
 
         return response()->json($metrics);
+    }
+
+    public function refreshServices(Server $server, CheckServiceStatus $checkServiceStatus): RedirectResponse
+    {
+        $checkServiceStatus->handle($server);
+
+        return back()->with('flash', ['message' => 'Service statuses refreshed.']);
     }
 
     public function destroy(Server $server): RedirectResponse

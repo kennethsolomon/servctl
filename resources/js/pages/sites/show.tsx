@@ -1,5 +1,9 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { Clock, KeyRound, Play, Rocket, Settings, Square, Trash2 } from 'lucide-react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Clock, GitBranch, KeyRound, Play, Rocket, Settings, Square, Trash2, Wrench } from 'lucide-react';
+import type { FormEvent } from 'react';
+import InputError from '@/components/input-error';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -83,6 +87,11 @@ function formatDate(dateString: string | null): string {
 export default function SiteShow({ site }: { site: Site }) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
 
+    const repoForm = useForm({
+        repository: site.repository ?? '',
+        branch: site.branch ?? 'main',
+    });
+
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
         { title: site.domain, href: `/sites/${site.id}` },
@@ -90,6 +99,11 @@ export default function SiteShow({ site }: { site: Site }) {
 
     function handleDeploy() {
         router.post(`/sites/${site.id}/deploy`);
+    }
+
+    function handleRepoSubmit(e: FormEvent) {
+        e.preventDefault();
+        repoForm.put(`/sites/${site.id}/repository`);
     }
 
     function handleDelete() {
@@ -128,25 +142,36 @@ export default function SiteShow({ site }: { site: Site }) {
                         <div className={`h-2.5 w-2.5 rounded-full ${statusColor[site.status] ?? 'bg-gray-500'}`} />
                         <Badge variant="outline">{site.status}</Badge>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={() => router.visit(`/sites/${site.id}/env`)}>
-                            <KeyRound className="mr-2 h-4 w-4" />
-                            Environment
-                        </Button>
-                        {site.status === 'pending' && (
-                            <Button variant="outline" size="sm" onClick={handleProvision}>
-                                <Settings className="mr-2 h-4 w-4" />
-                                Provision
+                    <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span className="text-foreground font-medium">Overview</span>
+                            <span>|</span>
+                            <a href={`/sites/${site.id}/domains`} className="hover:text-foreground">Domains</a>
+                            <span>|</span>
+                            <a href={`/sites/${site.id}/env`} className="hover:text-foreground">Environment</a>
+                            <span>|</span>
+                            <a href={`/sites/${site.id}/settings`} className="hover:text-foreground">Settings</a>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={() => router.visit(`/sites/${site.id}/deploy-settings`)}>
+                                <Wrench className="mr-2 h-4 w-4" />
+                                Deploy Settings
                             </Button>
-                        )}
-                        <Button variant="outline" size="sm" onClick={handleDeploy}>
-                            <Rocket className="mr-2 h-4 w-4" />
-                            Deploy Now
-                        </Button>
-                        <Button variant="destructive" size="sm" onClick={handleDelete}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                        </Button>
+                            {site.status === 'pending' && (
+                                <Button variant="outline" size="sm" onClick={handleProvision}>
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    Provision
+                                </Button>
+                            )}
+                            <Button variant="outline" size="sm" onClick={handleDeploy}>
+                                <Rocket className="mr-2 h-4 w-4" />
+                                Deploy Now
+                            </Button>
+                            <Button variant="destructive" size="sm" onClick={handleDelete}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                            </Button>
+                        </div>
                     </div>
                 </div>
 
@@ -167,6 +192,79 @@ export default function SiteShow({ site }: { site: Site }) {
                         <InfoRow label="Branch" value={site.branch ?? '-'} mono />
                         <InfoRow label="Repository" value={site.repository ?? '-'} />
                         <InfoRow label="Web Root" value={site.web_root ?? '-'} />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">
+                            <div className="flex items-center gap-2">
+                                <GitBranch className="h-4 w-4" />
+                                Repository
+                            </div>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {!site.repository ? (
+                            <div className="text-center py-4">
+                                <p className="text-sm text-muted-foreground mb-3">No repository connected. Add one to enable deployments.</p>
+                                <form onSubmit={handleRepoSubmit} className="space-y-4 max-w-md mx-auto text-left">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="repository">Repository URL</Label>
+                                        <Input
+                                            id="repository"
+                                            value={repoForm.data.repository}
+                                            onChange={(e) => repoForm.setData('repository', e.target.value)}
+                                            placeholder="https://github.com/user/repo"
+                                        />
+                                        <InputError message={repoForm.errors.repository} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="branch">Branch</Label>
+                                        <Input
+                                            id="branch"
+                                            value={repoForm.data.branch}
+                                            onChange={(e) => repoForm.setData('branch', e.target.value)}
+                                            placeholder="main"
+                                        />
+                                        <InputError message={repoForm.errors.branch} />
+                                    </div>
+                                    <Button type="submit" disabled={repoForm.processing}>
+                                        Save Repository
+                                    </Button>
+                                </form>
+                            </div>
+                        ) : (
+                            <form onSubmit={handleRepoSubmit} className="space-y-4">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="repository">Repository URL</Label>
+                                        <Input
+                                            id="repository"
+                                            value={repoForm.data.repository}
+                                            onChange={(e) => repoForm.setData('repository', e.target.value)}
+                                            placeholder="https://github.com/user/repo"
+                                            className="font-mono text-sm"
+                                        />
+                                        <InputError message={repoForm.errors.repository} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="branch">Branch</Label>
+                                        <Input
+                                            id="branch"
+                                            value={repoForm.data.branch}
+                                            onChange={(e) => repoForm.setData('branch', e.target.value)}
+                                            placeholder="main"
+                                            className="font-mono text-sm"
+                                        />
+                                        <InputError message={repoForm.errors.branch} />
+                                    </div>
+                                </div>
+                                <Button type="submit" size="sm" disabled={repoForm.processing}>
+                                    Save
+                                </Button>
+                            </form>
+                        )}
                     </CardContent>
                 </Card>
 

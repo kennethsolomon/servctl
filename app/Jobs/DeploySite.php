@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -29,12 +30,16 @@ class DeploySite implements ShouldQueue
         $sshKey = $server->sshKey;
         $log = '';
 
+        $this->deployment->update(['status' => 'running']);
+        $this->broadcastLog('', 'running');
+
         if (! $sshKey) {
             $this->deployment->update([
                 'status' => 'failed',
                 'log' => 'No SSH key found for server.',
                 'duration' => 0,
             ]);
+            $this->broadcastLog('No SSH key found for server.', 'failed');
 
             return;
         }
@@ -53,6 +58,7 @@ class DeploySite implements ShouldQueue
                     'log' => 'SSH authentication failed.',
                     'duration' => $startTime->diffInSeconds(Carbon::now()),
                 ]);
+                $this->broadcastLog('SSH authentication failed.', 'failed');
 
                 return;
             }
@@ -61,18 +67,56 @@ class DeploySite implements ShouldQueue
             $branch = $site->branch ?? 'main';
             $repository = $site->repository;
             $deploymentId = $this->deployment->id;
+            $releaseDir = "/home/deploy/{$domain}/releases/{$deploymentId}";
+            $sharedDir = "/home/deploy/{$domain}/shared";
 
-            $commands = [
-                "mkdir -p /home/deploy/{$domain}/releases/{$deploymentId}",
-                "git clone -b {$branch} {$repository} /home/deploy/{$domain}/releases/{$deploymentId}",
-                "cd /home/deploy/{$domain}/releases/{$deploymentId} && composer install --no-dev --optimize-autoloader 2>&1",
-                "ln -sfn /home/deploy/{$domain}/releases/{$deploymentId} /home/deploy/{$domain}/current",
-            ];
+            if ($site->deploy_script) {
+                $commands = array_filter(array_map('trim', explode("\n", $site->deploy_script)));
+            } else {
+                $commands = [
+                    "mkdir -p {$releaseDir}",
+                    "git clone -b {$branch} {$repository} {$releaseDir}",
+                    "cd {$releaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
+                    "ln -sfn {$releaseDir} /home/deploy/{$domain}/current",
+                ];
+            }
+
+            $linkedDirs = $site->linked_dirs ?? [];
+            $linkedFiles = $site->linked_files ?? [];
+
+            if ($linkedDirs !== [] || $linkedFiles !== []) {
+                $commands[] = "mkdir -p {$sharedDir}";
+
+                foreach ($linkedDirs as $dir) {
+                    $commands[] = "mkdir -p {$sharedDir}/{$dir}";
+                    $commands[] = "rm -rf {$releaseDir}/{$dir}";
+                    $commands[] = "ln -sfn {$sharedDir}/{$dir} {$releaseDir}/{$dir}";
+                }
+
+                foreach ($linkedFiles as $file) {
+                    $fileDir = dirname($file);
+                    if ($fileDir !== '.') {
+                        $commands[] = "mkdir -p {$sharedDir}/{$fileDir}";
+                    }
+                    $commands[] = "test -f {$sharedDir}/{$file} || touch {$sharedDir}/{$file}";
+                    $commands[] = "ln -sfn {$sharedDir}/{$file} {$releaseDir}/{$file}";
+                }
+            }
 
             foreach ($commands as $command) {
-                $log .= "$ {$command}\n";
+                $logLine = "$ {$command}";
+                $log .= $logLine."\n";
+                $this->broadcastLog($logLine, 'running');
+
+                $this->deployment->update(['log' => $log]);
+
                 $output = $ssh->exec($command);
                 $log .= $output."\n";
+
+                if ($output !== '') {
+                    $this->broadcastLog($output, 'running');
+                    $this->deployment->update(['log' => $log]);
+                }
             }
 
             $ssh->disconnect();
@@ -83,6 +127,7 @@ class DeploySite implements ShouldQueue
                 'deployed_at' => Carbon::now(),
                 'duration' => $startTime->diffInSeconds(Carbon::now()),
             ]);
+            $this->broadcastLog('Deploy complete.', 'success');
         } catch (\Throwable $e) {
             $log .= "\nError: {$e->getMessage()}\n";
 
@@ -91,6 +136,16 @@ class DeploySite implements ShouldQueue
                 'log' => $log,
                 'duration' => $startTime->diffInSeconds(Carbon::now()),
             ]);
+            $this->broadcastLog("Error: {$e->getMessage()}", 'failed');
         }
+    }
+
+    private function broadcastLog(string $logLine, string $status): void
+    {
+        broadcast(new DeployLogUpdated(
+            deployment_id: $this->deployment->id,
+            log_line: $logLine,
+            status: $status,
+        ));
     }
 }

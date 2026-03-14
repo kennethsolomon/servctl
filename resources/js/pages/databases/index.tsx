@@ -69,7 +69,11 @@ export default function DatabasesIndex({ databases }: { databases: Database[] })
                                     </TableRow>
                                 )}
                                 {databases.map((database) => (
-                                    <TableRow key={database.id}>
+                                    <TableRow
+                                        key={database.id}
+                                        className="cursor-pointer"
+                                        onClick={() => router.visit(`/databases/${database.id}`)}
+                                    >
                                         <TableCell className="font-mono font-medium">{database.name}</TableCell>
                                         <TableCell className="text-muted-foreground">{database.type}</TableCell>
                                         <TableCell className="font-mono text-muted-foreground">{database.server.name}</TableCell>
@@ -77,7 +81,7 @@ export default function DatabasesIndex({ databases }: { databases: Database[] })
                                         <TableCell className="text-primary">&mdash;</TableCell>
                                         <TableCell className="text-right">
                                             <Button variant="ghost" size="sm">
-                                                Backup
+                                                View
                                             </Button>
                                         </TableCell>
                                     </TableRow>

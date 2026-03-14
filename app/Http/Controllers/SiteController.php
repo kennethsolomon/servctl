@@ -85,4 +85,38 @@ class SiteController extends Controller
 
         return back()->with('flash', ['message' => 'Site provisioning started.']);
     }
+
+    public function settings(Site $site): Response
+    {
+        return Inertia::render('sites/settings', [
+            'site' => $site->load('server'),
+        ]);
+    }
+
+    public function updateSettings(Request $request, Site $site): RedirectResponse
+    {
+        $validated = $request->validate([
+            'domain' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'string', 'in:laravel,nodejs,static'],
+            'php_version' => ['nullable', 'string', 'max:10'],
+            'web_root' => ['nullable', 'string', 'max:255'],
+            'branch' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $site->update($validated);
+
+        return back()->with('flash', ['message' => 'Site settings updated.']);
+    }
+
+    public function updateRepository(Request $request, Site $site): RedirectResponse
+    {
+        $validated = $request->validate([
+            'repository' => ['required', 'string', 'url', 'max:255'],
+            'branch' => ['required', 'string', 'max:255'],
+        ]);
+
+        $site->update($validated);
+
+        return back()->with('flash', ['message' => 'Repository settings updated.']);
+    }
 }

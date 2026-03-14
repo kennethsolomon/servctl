@@ -35,4 +35,9 @@ class Database extends Model
     {
         return $this->hasMany(DatabaseUser::class);
     }
+
+    public function backups(): HasMany
+    {
+        return $this->hasMany(DatabaseBackup::class);
+    }
 }

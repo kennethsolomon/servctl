@@ -21,11 +21,19 @@ class Site extends Model
         'status',
         'repository',
         'branch',
+        'webhook_secret',
+        'deploy_script',
+        'linked_dirs',
+        'linked_files',
         'worker_enabled',
         'worker_connection',
         'worker_queue',
         'worker_tries',
         'scheduler_enabled',
+    ];
+
+    protected $hidden = [
+        'webhook_secret',
     ];
 
     protected function casts(): array
@@ -34,6 +42,8 @@ class Site extends Model
             'worker_enabled' => 'boolean',
             'worker_tries' => 'integer',
             'scheduler_enabled' => 'boolean',
+            'linked_dirs' => 'array',
+            'linked_files' => 'array',
         ];
     }
 
@@ -55,5 +65,10 @@ class Site extends Model
     public function environmentVariables(): HasMany
     {
         return $this->hasMany(EnvironmentVariable::class);
+    }
+
+    public function domains(): HasMany
+    {
+        return $this->hasMany(SiteDomain::class);
     }
 }

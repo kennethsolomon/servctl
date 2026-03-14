@@ -60,4 +60,37 @@ class EnvController extends Controller
 
         return back()->with('flash', ['message' => 'Environment variable deleted.']);
     }
+
+    public function bulkStore(Request $request, Site $site): RedirectResponse
+    {
+        $validated = $request->validate([
+            'content' => ['required', 'string'],
+        ]);
+
+        $lines = array_filter(
+            array_map('trim', explode("\n", $validated['content'])),
+            fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#'),
+        );
+
+        foreach ($lines as $line) {
+            $separatorPos = strpos($line, '=');
+            if ($separatorPos === false) {
+                continue;
+            }
+
+            $key = trim(substr($line, 0, $separatorPos));
+            $value = trim(substr($line, $separatorPos + 1));
+
+            if ($key === '') {
+                continue;
+            }
+
+            $site->environmentVariables()->updateOrCreate(
+                ['key' => $key],
+                ['value_encrypted' => Crypt::encryptString($value)],
+            );
+        }
+
+        return back()->with('flash', ['message' => 'Environment variables updated.']);
+    }
 }

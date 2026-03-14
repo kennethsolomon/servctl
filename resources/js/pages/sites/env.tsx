@@ -1,5 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Eye, EyeOff, FileText, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
@@ -33,6 +33,10 @@ export default function SiteEnv({ site, envVars }: { site: Site; envVars: EnvVar
     const [showValues, setShowValues] = useState<Record<number, boolean>>({});
     const [editingId, setEditingId] = useState<number | null>(null);
     const [showAddForm, setShowAddForm] = useState(false);
+    const [showBulkEdit, setShowBulkEdit] = useState(false);
+    const bulkForm = useForm({
+        content: envVars.map((v) => `${v.key}=${v.value}`).join('\n'),
+    });
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
@@ -78,16 +82,43 @@ export default function SiteEnv({ site, envVars }: { site: Site; envVars: EnvVar
         setShowValues((prev) => ({ ...prev, [id]: !prev[id] }));
     }
 
+    function handleBulkSave(e: FormEvent) {
+        e.preventDefault();
+        bulkForm.post(`/sites/${site.id}/env/bulk`, {
+            onSuccess: () => setShowBulkEdit(false),
+        });
+    }
+
+    function openBulkEdit() {
+        bulkForm.setData('content', envVars.map((v) => `${v.key}=${v.value}`).join('\n'));
+        setShowBulkEdit(true);
+    }
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${site.domain} - Environment`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-bold tracking-tight">Environment Variables</h1>
-                    <Button size="sm" onClick={() => setShowAddForm(!showAddForm)}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Variable
-                    </Button>
+                    <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <a href={`/sites/${site.id}`} className="hover:text-foreground">Overview</a>
+                            <span>|</span>
+                            <a href={`/sites/${site.id}/domains`} className="hover:text-foreground">Domains</a>
+                            <span>|</span>
+                            <span className="text-foreground font-medium">Environment</span>
+                            <span>|</span>
+                            <a href={`/sites/${site.id}/settings`} className="hover:text-foreground">Settings</a>
+                        </div>
+                        <Button variant="outline" size="sm" onClick={openBulkEdit}>
+                            <FileText className="mr-2 h-4 w-4" />
+                            Bulk Edit
+                        </Button>
+                        <Button size="sm" onClick={() => setShowAddForm(!showAddForm)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            Add Variable
+                        </Button>
+                    </div>
                 </div>
 
                 {flash?.message && (
@@ -126,6 +157,34 @@ export default function SiteEnv({ site, envVars }: { site: Site; envVars: EnvVar
                                 <Button type="button" variant="outline" onClick={() => setShowAddForm(false)}>
                                     <X className="h-4 w-4" />
                                 </Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {showBulkEdit && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base font-semibold">Bulk Edit</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form onSubmit={handleBulkSave} className="space-y-3">
+                                <textarea
+                                    value={bulkForm.data.content}
+                                    onChange={(e) => bulkForm.setData('content', e.target.value)}
+                                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-md border px-3 py-2 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                                    rows={12}
+                                    placeholder="KEY=value&#10;ANOTHER_KEY=another_value"
+                                />
+                                <InputError message={bulkForm.errors.content} />
+                                <div className="flex items-center gap-2">
+                                    <Button type="submit" disabled={bulkForm.processing}>
+                                        Save All
+                                    </Button>
+                                    <Button type="button" variant="outline" onClick={() => setShowBulkEdit(false)}>
+                                        Cancel
+                                    </Button>
+                                </div>
                             </form>
                         </CardContent>
                     </Card>

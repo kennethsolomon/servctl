@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Check, Copy, Cpu, HardDrive, Loader2, MemoryStick, RotateCw, Trash2, Wifi, Play } from 'lucide-react';
+import { Check, Copy, Cpu, HardDrive, Loader2, MemoryStick, RefreshCw, RotateCw, Trash2, Wifi, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,6 +55,7 @@ export default function ServerShow({ server }: { server: Server }) {
     const [testingConnection, setTestingConnection] = useState(false);
     const [connectionResult, setConnectionResult] = useState<{ success: boolean; message: string } | null>(null);
     const [bootstrapping, setBootstrapping] = useState(false);
+    const [refreshingServices, setRefreshingServices] = useState(false);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: '/servers' },
@@ -95,6 +96,13 @@ export default function ServerShow({ server }: { server: Server }) {
         setBootstrapping(true);
         router.post(`/servers/${server.id}/bootstrap`, {}, {
             onFinish: () => setBootstrapping(false),
+        });
+    }
+
+    function handleRefreshServices() {
+        setRefreshingServices(true);
+        router.post(`/servers/${server.id}/refresh-services`, {}, {
+            onFinish: () => setRefreshingServices(false),
         });
     }
 
@@ -244,6 +252,43 @@ export default function ServerShow({ server }: { server: Server }) {
                         </CardContent>
                     </Card>
                 </div>
+
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle className="text-base font-semibold">Services</CardTitle>
+                        <Button variant="outline" size="sm" onClick={handleRefreshServices} disabled={refreshingServices}>
+                            {refreshingServices ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <RefreshCw className="mr-2 h-4 w-4" />
+                            )}
+                            Refresh
+                        </Button>
+                    </CardHeader>
+                    <CardContent>
+                        {server.services.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">No service data. Click Refresh to check services.</p>
+                        ) : (
+                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                {server.services.map((service) => {
+                                    const serviceStatusColor: Record<string, string> = {
+                                        active: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
+                                        inactive: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+                                        'not-installed': 'border-gray-500/30 bg-gray-500/10 text-gray-500 dark:text-gray-400',
+                                    };
+                                    return (
+                                        <div key={service.id} className="flex items-center justify-between rounded-md border border-border p-3">
+                                            <span className="text-sm font-medium capitalize">{service.name}</span>
+                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${serviceStatusColor[service.status] ?? serviceStatusColor['not-installed']}`}>
+                                                {service.status}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
 
                 {server.ssh_key && (
                     <Card>

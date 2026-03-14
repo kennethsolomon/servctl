@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Deployment;
 use App\Models\Server;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -11,4 +12,14 @@ Broadcast::channel('server.{serverId}', function ($user, $serverId) {
     return Server::where('id', $serverId)
         ->where('user_id', $user->id)
         ->exists();
+});
+
+Broadcast::channel('deployment.{deploymentId}', function ($user, $deploymentId) {
+    $deployment = Deployment::find($deploymentId);
+
+    if (! $deployment) {
+        return false;
+    }
+
+    return $deployment->site->user_id === $user->id;
 });

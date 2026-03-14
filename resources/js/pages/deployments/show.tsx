@@ -1,10 +1,19 @@
 import { Head, router } from '@inertiajs/react';
+import Echo from 'laravel-echo';
 import { Loader2, RotateCcw } from 'lucide-react';
+import Pusher from 'pusher-js';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
+
+declare global {
+    interface Window {
+        Pusher: typeof Pusher;
+    }
+}
 
 type Server = {
     id: number;
@@ -28,10 +37,17 @@ type Deployment = {
     log: string | null;
 };
 
+type DeployLogEvent = {
+    deployment_id: number;
+    log_line: string;
+    status: string;
+};
+
 const statusBadgeClass: Record<string, string> = {
     success: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
     failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
     pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+    running: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
 };
 
 function formatDuration(seconds: number | null): string {
@@ -43,11 +59,59 @@ function formatDuration(seconds: number | null): string {
 }
 
 export default function DeploymentShow({ site, deployment }: { site: Site; deployment: Deployment }) {
+    const [streamedLines, setStreamedLines] = useState<string[]>([]);
+    const [currentStatus, setCurrentStatus] = useState(deployment.status);
+    const terminalRef = useRef<HTMLDivElement>(null);
+
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
         { title: site.domain, href: `/sites/${site.id}` },
         { title: `Deploy #${deployment.id}`, href: `/sites/${site.id}/deployments/${deployment.id}` },
     ];
+
+    useEffect(() => {
+        if (currentStatus !== 'pending' && currentStatus !== 'running') {
+            return;
+        }
+
+        window.Pusher = Pusher;
+
+        const echo = new Echo({
+            broadcaster: 'reverb',
+            key: import.meta.env.VITE_REVERB_APP_KEY,
+            wsHost: import.meta.env.VITE_REVERB_HOST,
+            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            enabledTransports: ['ws', 'wss'],
+        });
+
+        const channel = echo.private(`deployment.${deployment.id}`);
+
+        channel.listen('.App\\Events\\DeployLogUpdated', (event: DeployLogEvent) => {
+            if (event.log_line) {
+                setStreamedLines((prev) => [...prev, event.log_line]);
+            }
+            setCurrentStatus(event.status);
+
+            if (event.status === 'success' || event.status === 'failed') {
+                setTimeout(() => {
+                    router.reload();
+                }, 1000);
+            }
+        });
+
+        return () => {
+            channel.stopListening('.App\\Events\\DeployLogUpdated');
+            echo.leave(`deployment.${deployment.id}`);
+        };
+    }, [deployment.id, currentStatus]);
+
+    useEffect(() => {
+        if (terminalRef.current) {
+            terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+        }
+    }, [streamedLines]);
 
     function handleRollback() {
         if (confirm('Are you sure you want to rollback to this deployment?')) {
@@ -55,6 +119,7 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
         }
     }
 
+    const isStreaming = currentStatus === 'pending' || currentStatus === 'running';
     const logLines = deployment.log ? deployment.log.split('\n') : [];
 
     return (
@@ -64,11 +129,11 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <h1 className="text-2xl font-bold tracking-tight">Deploy #{deployment.id}</h1>
-                        <Badge variant="outline" className={statusBadgeClass[deployment.status] ?? ''}>
-                            {deployment.status.charAt(0).toUpperCase() + deployment.status.slice(1)}
+                        <Badge variant="outline" className={statusBadgeClass[currentStatus] ?? ''}>
+                            {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
                         </Badge>
                     </div>
-                    {deployment.status === 'success' && (
+                    {currentStatus === 'success' && (
                         <Button variant="outline" size="sm" onClick={handleRollback}>
                             <RotateCcw className="mr-2 h-4 w-4" />
                             Rollback
@@ -95,13 +160,34 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
                     </div>
                 </div>
 
-                {deployment.status === 'pending' ? (
-                    <Card className="border-yellow-500/30">
-                        <CardContent className="flex items-center gap-3 py-8 justify-center">
-                            <Loader2 className="h-5 w-5 animate-spin text-yellow-500" />
-                            <span className="text-muted-foreground">Deployment in progress...</span>
-                        </CardContent>
-                    </Card>
+                {isStreaming ? (
+                    <div
+                        ref={terminalRef}
+                        className="max-h-[600px] overflow-y-auto rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed"
+                    >
+                        {streamedLines.length === 0 ? (
+                            <div className="flex items-center gap-3 justify-center py-4">
+                                <Loader2 className="h-5 w-5 animate-spin text-yellow-500" />
+                                <span className="text-muted-foreground">Waiting for deploy output...</span>
+                            </div>
+                        ) : (
+                            streamedLines.map((line, index) => (
+                                <div key={index}>
+                                    {line.startsWith('$ ') ? (
+                                        <span className="text-[#22c55e]">{line}</span>
+                                    ) : (
+                                        <span className="text-muted-foreground">{line}</span>
+                                    )}
+                                </div>
+                            ))
+                        )}
+                        {currentStatus === 'running' && (
+                            <div className="mt-2 flex items-center gap-2">
+                                <Loader2 className="h-3 w-3 animate-spin text-blue-400" />
+                                <span className="text-blue-400 text-xs">Deploying...</span>
+                            </div>
+                        )}
+                    </div>
                 ) : (
                     <div className="rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed">
                         {logLines.map((line, index) => (
@@ -113,11 +199,15 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
                                 )}
                             </div>
                         ))}
-                        {deployment.status === 'success' && (
-                            <div className="mt-4 text-[#22c55e]">Deploy complete. ✓</div>
+                        {currentStatus === 'success' && (
+                            <Card className="mt-4 border-0 bg-transparent shadow-none">
+                                <CardContent className="p-0">
+                                    <span className="text-[#22c55e]">Deploy complete.</span>
+                                </CardContent>
+                            </Card>
                         )}
-                        {deployment.status === 'failed' && (
-                            <div className="mt-4 text-red-500">Deploy failed. ✗</div>
+                        {currentStatus === 'failed' && (
+                            <div className="mt-4 text-red-500">Deploy failed.</div>
                         )}
                     </div>
                 )}

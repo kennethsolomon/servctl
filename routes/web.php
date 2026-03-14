@@ -4,12 +4,15 @@ use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatabaseController;
 use App\Http\Controllers\DeployController;
+use App\Http\Controllers\DeploySettingsController;
+use App\Http\Controllers\DomainController;
 use App\Http\Controllers\EnvController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SshKeyController;
+use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -26,6 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('servers/{server}', [ServerController::class, 'show'])->name('servers.show');
     Route::post('servers/{server}/test-connection', [ServerController::class, 'testConnection'])->name('servers.test-connection');
     Route::post('servers/{server}/bootstrap', [ServerController::class, 'bootstrap'])->name('servers.bootstrap');
+    Route::post('servers/{server}/refresh-services', [ServerController::class, 'refreshServices'])->name('servers.refresh-services');
     Route::delete('servers/{server}', [ServerController::class, 'destroy'])->name('servers.destroy');
 
     Route::get('sites', [SiteController::class, 'index'])->name('sites.index');
@@ -50,12 +54,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('sites/{site}/provision', [SiteController::class, 'provision'])->name('sites.provision');
 
+    Route::get('sites/{site}/settings', [SiteController::class, 'settings'])->name('sites.settings');
+    Route::put('sites/{site}/settings', [SiteController::class, 'updateSettings'])->name('sites.settings.update');
+
+    Route::get('sites/{site}/domains', [DomainController::class, 'index'])->name('sites.domains.index');
+    Route::post('sites/{site}/domains', [DomainController::class, 'store'])->name('sites.domains.store');
+    Route::put('sites/{site}/domains/{siteDomain}', [DomainController::class, 'update'])->name('sites.domains.update');
+    Route::delete('sites/{site}/domains/{siteDomain}', [DomainController::class, 'destroy'])->name('sites.domains.destroy');
+
+    Route::post('sites/{site}/env/bulk', [EnvController::class, 'bulkStore'])->name('sites.env.bulk');
+
     Route::get('servers/{server}/metrics', [ServerController::class, 'metrics'])->name('servers.metrics');
 
     Route::get('databases', [DatabaseController::class, 'index'])->name('databases.index');
     Route::get('databases/create', [DatabaseController::class, 'create'])->name('databases.create');
     Route::post('databases', [DatabaseController::class, 'store'])->name('databases.store');
+    Route::get('databases/{database}', [DatabaseController::class, 'show'])->name('databases.show');
     Route::delete('databases/{database}', [DatabaseController::class, 'destroy'])->name('databases.destroy');
+    Route::post('databases/{database}/users', [DatabaseController::class, 'storeUser'])->name('databases.users.store');
+    Route::delete('databases/{database}/users/{databaseUser}', [DatabaseController::class, 'destroyUser'])->name('databases.users.destroy');
+    Route::post('databases/{database}/users/{databaseUser}/reset-password', [DatabaseController::class, 'resetPassword'])->name('databases.users.reset-password');
+    Route::post('databases/{database}/link-site', [DatabaseController::class, 'linkSite'])->name('databases.link-site');
+    Route::post('databases/{database}/backup', [DatabaseController::class, 'backup'])->name('databases.backup');
+    Route::post('databases/{database}/backups/{databaseBackup}/restore', [DatabaseController::class, 'restore'])->name('databases.backups.restore');
 
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
     Route::post('providers', [ProviderController::class, 'store'])->name('providers.store');
@@ -76,6 +97,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('mail/domains/{mailDomain}/mailboxes/{mailbox}', [MailController::class, 'destroyMailbox'])->name('mail.destroy-mailbox');
     Route::post('mail/domains/{mailDomain}/aliases', [MailController::class, 'storeAlias'])->name('mail.store-alias');
     Route::delete('mail/domains/{mailDomain}/aliases/{mailAlias}', [MailController::class, 'destroyAlias'])->name('mail.destroy-alias');
+
+    Route::put('sites/{site}/repository', [SiteController::class, 'updateRepository'])->name('sites.repository.update');
+
+    Route::get('sites/{site}/deploy-settings', [DeploySettingsController::class, 'show'])->name('sites.deploy-settings');
+    Route::put('sites/{site}/deploy-settings', [DeploySettingsController::class, 'update'])->name('sites.deploy-settings.update');
+    Route::post('sites/{site}/deploy-settings/regenerate-secret', [DeploySettingsController::class, 'regenerateWebhookSecret'])->name('sites.deploy-settings.regenerate-secret');
 });
+
+Route::post('api/webhooks/github/{site}', [WebhookController::class, 'github'])
+    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class)
+    ->name('webhooks.github');
 
 require __DIR__.'/settings.php';
