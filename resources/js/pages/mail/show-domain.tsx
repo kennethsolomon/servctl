@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Globe, Key, Mail, RefreshCw, Shield, ShieldOff, Trash2 } from 'lucide-react';
+import { Globe, Key, Loader2, Mail, RefreshCw, Shield, ShieldOff, Trash2 } from 'lucide-react';
+import { useEffect } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -84,8 +85,22 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
 
     const isNoneMode = mailDomain.mail_mode === 'none';
     const isActive = mailDomain.status === 'active';
+    const isProvisioning = mailDomain.status === 'provisioning';
     const canManageMail = !isNoneMode && isActive;
     const serverIp = mailDomain.server?.ip ?? 'YOUR_SERVER_IP';
+
+    // Check if anything is still provisioning
+    const hasProvisioningMailbox = mailDomain.mailboxes.some((m) => m.status === 'provisioning');
+    const needsPolling = isProvisioning || hasProvisioningMailbox;
+
+    // Auto-refresh every 5s while provisioning
+    useEffect(() => {
+        if (!needsPolling) return;
+        const interval = setInterval(() => {
+            router.reload({ only: ['mailDomain'] });
+        }, 5000);
+        return () => clearInterval(interval);
+    }, [needsPolling]);
 
     function handleVerifyDns() {
         router.post(`/mail/domains/${mailDomain.id}/verify-dns`);
@@ -176,6 +191,26 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                 {flash?.message && (
                     <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         {flash.message}
+                    </div>
+                )}
+
+                {isProvisioning && (
+                    <div className="flex items-center gap-3 rounded-md border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Mail server is being provisioned on your VPS. This may take a few minutes. This page will update automatically.
+                    </div>
+                )}
+
+                {hasProvisioningMailbox && !isProvisioning && (
+                    <div className="flex items-center gap-3 rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Mailbox provisioning in progress. This page will update automatically.
+                    </div>
+                )}
+
+                {mailDomain.status === 'failed' && (
+                    <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        Mail server provisioning failed. Try switching the mail mode to re-provision.
                     </div>
                 )}
 

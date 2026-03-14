@@ -1,5 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { Loader2, Plus } from 'lucide-react';
+import { useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -34,6 +35,16 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function MailIndex({ mailDomains }: { mailDomains: MailDomain[] }) {
+    const hasProvisioning = mailDomains.some((d) => d.status === 'provisioning');
+
+    useEffect(() => {
+        if (!hasProvisioning) return;
+        const interval = setInterval(() => {
+            router.reload({ only: ['mailDomains'] });
+        }, 5000);
+        return () => clearInterval(interval);
+    }, [hasProvisioning]);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Email" />
@@ -98,7 +109,7 @@ export default function MailIndex({ mailDomains }: { mailDomains: MailDomain[] }
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant="outline">{mailDomain.status}</Badge>
+                                            <MailDomainStatusBadge status={mailDomain.status} />
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -109,4 +120,30 @@ export default function MailIndex({ mailDomains }: { mailDomains: MailDomain[] }
             </div>
         </AppLayout>
     );
+}
+
+function MailDomainStatusBadge({ status }: { status: string }) {
+    if (status === 'provisioning') {
+        return (
+            <Badge className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400">
+                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                provisioning
+            </Badge>
+        );
+    }
+    if (status === 'active') {
+        return (
+            <Badge className="border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400">
+                active
+            </Badge>
+        );
+    }
+    if (status === 'failed') {
+        return (
+            <Badge className="border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400">
+                failed
+            </Badge>
+        );
+    }
+    return <Badge variant="outline">{status}</Badge>;
 }
