@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 use RuntimeException;
+use Throwable;
 
 final class ProvisionMailbox
 {
@@ -33,7 +34,7 @@ final class ProvisionMailbox
             $domain = $mailDomain->domain;
             [$user] = explode('@', $email);
             $safeEmail = escapeshellarg($email);
-            $safeDomain = escapeshellarg($domain);
+            $safeDomain = escapeshellarg((string) $domain);
             $safeUser = escapeshellarg($user);
 
             // Generate bcrypt password hash locally (avoids exposing password in server process list)
@@ -41,7 +42,7 @@ final class ProvisionMailbox
             // algorithmically identical but not recognized by all Dovecot versions
             $this->updateStatus($mailbox, 'Generating password hash...');
             $password = decrypt($mailbox->password_encrypted);
-            $bcryptHash = password_hash($password, PASSWORD_BCRYPT);
+            $bcryptHash = password_hash((string) $password, PASSWORD_BCRYPT);
             $bcryptHash = str_replace('$2y$', '$2a$', (string) $bcryptHash);
             $hash = '{BLF-CRYPT}'.$bcryptHash;
             unset($password);
@@ -65,7 +66,7 @@ final class ProvisionMailbox
 
             // Clear reversible password now that bcrypt hash is on the server
             $mailbox->forceFill(['password_encrypted' => null, 'status' => 'active', 'status_message' => null])->save();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $mailbox->update(['status' => 'failed', 'status_message' => 'Provisioning failed. Check server logs.']);
 
             throw $e;

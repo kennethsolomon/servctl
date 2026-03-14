@@ -76,10 +76,10 @@ final class DeploySite implements ShouldQueue
             $deploymentId = $this->deployment->id;
             $basePath = config('servctl.deploy_path', '/home/deploy');
 
-            $safeDomain = escapeshellarg($domain);
+            $safeDomain = escapeshellarg((string) $domain);
             $safeBranch = escapeshellarg($branch);
-            $safeRepository = escapeshellarg($repository);
-            $safeBasePath = escapeshellarg($basePath);
+            $safeRepository = escapeshellarg((string) $repository);
+            $safeBasePath = escapeshellarg((string) $basePath);
 
             $releaseDir = "{$basePath}/{$domain}/releases/{$deploymentId}";
             $sharedDir = "{$basePath}/{$domain}/shared";
@@ -191,14 +191,14 @@ final class DeploySite implements ShouldQueue
                 $commands[] = "mkdir -p {$safeSharedDir}";
 
                 foreach ($linkedDirs as $dir) {
-                    $safeDir = escapeshellarg($dir);
+                    $safeDir = escapeshellarg((string) $dir);
                     $commands[] = "mkdir -p {$safeSharedDir}/{$safeDir}";
                     $commands[] = "rm -rf {$safeReleaseDir}/{$safeDir}";
                     $commands[] = "ln -sfn {$safeSharedDir}/{$safeDir} {$safeReleaseDir}/{$safeDir}";
                 }
 
                 foreach ($linkedFiles as $file) {
-                    $safeFile = escapeshellarg($file);
+                    $safeFile = escapeshellarg((string) $file);
                     $fileDir = dirname((string) $file);
                     if ($fileDir !== '.') {
                         $safeFileDir = escapeshellarg($fileDir);

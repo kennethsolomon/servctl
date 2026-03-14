@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Throwable;
 use App\Models\DatabaseBackup;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -14,6 +13,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class BackupDatabase implements ShouldQueue
 {
@@ -50,7 +50,7 @@ final class BackupDatabase implements ShouldQueue
             }
 
             $name = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
-            $safeName = escapeshellarg($name);
+            $safeName = escapeshellarg((string) $name);
             $timestamp = now()->format('Y_m_d_His');
             $filename = "{$name}_{$timestamp}.sql.gz";
             $safeFilename = escapeshellarg($filename);

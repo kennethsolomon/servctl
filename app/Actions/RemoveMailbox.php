@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use RuntimeException;
 use Throwable;
 
 final class RemoveMailbox
@@ -41,7 +42,7 @@ final class RemoveMailbox
             $ssh->exec('postmap /etc/postfix/virtual_mailboxes 2>/dev/null');
 
             // Remove maildir data
-            $safeDomain = escapeshellarg($domain);
+            $safeDomain = escapeshellarg((string) $domain);
             $safeUser = escapeshellarg($user);
             $ssh->exec("rm -rf /var/mail/vhosts/{$safeDomain}/{$safeUser} 2>/dev/null");
 
@@ -65,7 +66,7 @@ final class RemoveMailbox
         $ssh->setTimeout(30);
 
         if (! $ssh->login($server->ssh_user, $privateKey)) {
-            throw new \RuntimeException('SSH authentication failed.');
+            throw new RuntimeException('SSH authentication failed.');
         }
 
         return $ssh;

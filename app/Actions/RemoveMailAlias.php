@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use RuntimeException;
 use Throwable;
 
 final class RemoveMailAlias
@@ -51,7 +52,7 @@ final class RemoveMailAlias
         $ssh->setTimeout(30);
 
         if (! $ssh->login($server->ssh_user, $privateKey)) {
-            throw new \RuntimeException('SSH authentication failed.');
+            throw new RuntimeException('SSH authentication failed.');
         }
 
         return $ssh;

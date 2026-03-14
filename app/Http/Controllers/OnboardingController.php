@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class OnboardingController extends Controller
 {
@@ -61,7 +62,7 @@ final class OnboardingController extends Controller
                     $ssh->exec("mkdir -p ~/.ssh && echo '{$publicKey}' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && chmod 700 ~/.ssh");
                     $ssh->disconnect();
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 Log::warning('Password-based SSH key install failed during onboarding', [
                     'server_id' => $server->id,
                     'error' => $e->getMessage(),

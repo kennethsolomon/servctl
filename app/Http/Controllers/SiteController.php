@@ -24,6 +24,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class SiteController extends Controller
 {
@@ -284,7 +285,7 @@ final class SiteController extends Controller
                 'path' => $logPath,
                 'output' => $output,
             ]);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return response()->json(['output' => "Error: {$e->getMessage()}", 'lines' => []]);
         }
     }

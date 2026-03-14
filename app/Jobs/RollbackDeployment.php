@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Throwable;
 use App\Models\Deployment;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,6 +14,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class RollbackDeployment implements ShouldQueue
 {
@@ -50,7 +50,7 @@ final class RollbackDeployment implements ShouldQueue
                 return;
             }
 
-            $safeDomain = escapeshellarg($site->domain);
+            $safeDomain = escapeshellarg((string) $site->domain);
             $deploymentId = (int) $this->deployment->id;
 
             $ssh->exec("ln -sfn /home/deploy/{$safeDomain}/releases/{$deploymentId} /home/deploy/{$safeDomain}/current");
