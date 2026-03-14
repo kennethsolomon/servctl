@@ -35,7 +35,7 @@ Progress is tracked in `tasks/workflow-status.md`. This file persists across con
 | 9 | Commit | `/smart-commit` | required | no |
 | 10 | Lint | `/laravel-lint` | required | yes — must be clean |
 | 11 | Commit | `/smart-commit` | conditional (skip if lint was clean) | no |
-| 12 | Test | `/laravel-test` | required | yes — must pass |
+| 12 | Test | `/laravel-test` | required | yes — 100% coverage required |
 | 13 | Commit | `/smart-commit` | conditional (skip if no test fixes) | no |
 | 14 | Debug | `/debug` | optional (confirm to skip) | no |
 | 15 | Security | `/security-check` | required | yes — must reach 0 issues |
@@ -59,7 +59,7 @@ Progress is tracked in `tasks/workflow-status.md`. This file persists across con
 9.  **Commit** — run `/smart-commit` to commit implementation
 10. **Lint** — run `/laravel-lint` (Pint → PHPStan → Rector). Fix all issues immediately, then re-run until clean. Do not ask to re-run — fix and re-run automatically.
 11. **Commit** — run `/smart-commit` if lint required fixes. Auto-skip if lint was clean.
-12. **Test** — run `/laravel-test`. Fix any failures immediately, then re-run until all pass. Do not ask to re-run — fix and re-run automatically.
+12. **Test** — run `/laravel-test`. **100% test coverage is required.** Before running tests, write tests for all new code (controllers, actions, jobs, models, etc.). Fix any failures immediately, then re-run until all pass with full coverage. Do not ask to re-run — fix and re-run automatically.
 13. **Commit** — run `/smart-commit` if tests required fixes. Auto-skip if tests passed first try.
 14. **Debug** — run `/debug` for structured investigation. Skip if no issues found.
 15. **Security** — run `/security-check`. Must reach 0 issues across all severities. Fix issues immediately, commit, then re-run. Loop until clean.
