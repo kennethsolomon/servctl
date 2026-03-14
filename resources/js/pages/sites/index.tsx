@@ -1,0 +1,121 @@
+import { Head, Link } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import type { BreadcrumbItem } from '@/types';
+
+type Deployment = {
+    id: number;
+    status: string;
+    deployed_at: string | null;
+};
+
+type Server = {
+    id: number;
+    name: string;
+};
+
+type Site = {
+    id: number;
+    domain: string;
+    type: string;
+    status: string;
+    branch: string | null;
+    server: Server;
+    deployments?: Deployment[];
+    latest_deployment?: Deployment | null;
+};
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Sites', href: '/sites' },
+];
+
+function formatTimeAgo(dateString: string): string {
+    const date = new Date(dateString);
+    const now = new Date();
+    const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+    if (seconds < 60) return 'just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+}
+
+export default function SitesIndex({ sites }: { sites: Site[] }) {
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Sites" />
+            <div className="flex h-full flex-1 flex-col gap-6 p-6">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight">Sites</h1>
+                        <p className="text-sm text-muted-foreground">Manage your deployed sites.</p>
+                    </div>
+                    <Button asChild>
+                        <Link href="/sites/create">
+                            <Plus className="mr-2 h-4 w-4" />
+                            Create Site
+                        </Link>
+                    </Button>
+                </div>
+
+                <Card>
+                    <CardContent className="p-0">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-10">Status</TableHead>
+                                    <TableHead>Domain</TableHead>
+                                    <TableHead>Server</TableHead>
+                                    <TableHead>Type</TableHead>
+                                    <TableHead>Branch</TableHead>
+                                    <TableHead>Last Deploy</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {sites.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                                            No sites yet. Create your first site to get started.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                                {sites.map((site) => {
+                                    const lastDeploy = site.deployments?.[0] ?? site.latest_deployment;
+                                    const lastDeployFailed = lastDeploy?.status === 'failed';
+
+                                    return (
+                                        <TableRow key={site.id} className="cursor-pointer" onClick={() => window.location.href = `/sites/${site.id}`}>
+                                            <TableCell>
+                                                <div className={`h-2 w-2 rounded-full ${site.status === 'active' ? 'bg-green-500' : 'bg-red-500'}`} />
+                                            </TableCell>
+                                            <TableCell className="font-medium">{site.domain}</TableCell>
+                                            <TableCell className="font-mono text-muted-foreground">{site.server.name}</TableCell>
+                                            <TableCell className="text-muted-foreground">{site.type}</TableCell>
+                                            <TableCell className="font-mono text-muted-foreground">{site.branch ?? '-'}</TableCell>
+                                            <TableCell className={lastDeployFailed ? 'text-red-500' : 'text-muted-foreground'}>
+                                                {lastDeploy?.deployed_at ? formatTimeAgo(lastDeploy.deployed_at) : '-'}
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
+        </AppLayout>
+    );
+}

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ServerController;
+use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -18,6 +19,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('servers/{server}/test-connection', [ServerController::class, 'testConnection'])->name('servers.test-connection');
     Route::post('servers/{server}/bootstrap', [ServerController::class, 'bootstrap'])->name('servers.bootstrap');
     Route::delete('servers/{server}', [ServerController::class, 'destroy'])->name('servers.destroy');
+
+    Route::get('sites', [SiteController::class, 'index'])->name('sites.index');
+    Route::get('sites/create', [SiteController::class, 'create'])->name('sites.create');
+    Route::post('sites', [SiteController::class, 'store'])->name('sites.store');
+    Route::get('sites/{site}', [SiteController::class, 'show'])->name('sites.show');
+    Route::delete('sites/{site}', [SiteController::class, 'destroy'])->name('sites.destroy');
 });
 
 require __DIR__.'/settings.php';

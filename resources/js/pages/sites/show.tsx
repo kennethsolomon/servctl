@@ -1,0 +1,190 @@
+import { Head, router } from '@inertiajs/react';
+import { Rocket, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import type { BreadcrumbItem } from '@/types';
+
+type Deployment = {
+    id: number;
+    commit_hash: string | null;
+    branch: string | null;
+    status: string;
+    duration: number | null;
+    deployed_at: string | null;
+};
+
+type Server = {
+    id: number;
+    name: string;
+    ip: string;
+};
+
+type Site = {
+    id: number;
+    domain: string;
+    type: string;
+    status: string;
+    php_version: string | null;
+    web_root: string | null;
+    repository: string | null;
+    branch: string | null;
+    server: Server;
+    deployments: Deployment[];
+};
+
+const statusColor: Record<string, string> = {
+    active: 'bg-green-500',
+    online: 'bg-green-500',
+    pending: 'bg-yellow-500',
+    failed: 'bg-red-500',
+};
+
+const statusBadgeVariant: Record<string, string> = {
+    success: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
+    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+    pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+    running: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+};
+
+function formatDuration(seconds: number | null): string {
+    if (seconds == null) return '-';
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(seconds / 60);
+    const remaining = seconds % 60;
+    return `${minutes}m ${remaining}s`;
+}
+
+function formatDate(dateString: string | null): string {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+export default function SiteShow({ site }: { site: Site }) {
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Sites', href: '/sites' },
+        { title: site.domain, href: `/sites/${site.id}` },
+    ];
+
+    function handleDelete() {
+        if (confirm('Are you sure you want to delete this site? This action cannot be undone.')) {
+            router.delete(`/sites/${site.id}`);
+        }
+    }
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={site.domain} />
+            <div className="flex h-full flex-1 flex-col gap-6 p-6">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-2xl font-bold tracking-tight">{site.domain}</h1>
+                        <div className={`h-2.5 w-2.5 rounded-full ${statusColor[site.status] ?? 'bg-gray-500'}`} />
+                        <Badge variant="outline">{site.status}</Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm">
+                            <Rocket className="mr-2 h-4 w-4" />
+                            Deploy Now
+                        </Button>
+                        <Button variant="destructive" size="sm" onClick={handleDelete}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                        </Button>
+                    </div>
+                </div>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">Site Info</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <InfoRow label="Server" value={site.server.name} mono />
+                        <InfoRow label="Type" value={site.type} />
+                        <InfoRow label="PHP Version" value={site.php_version ?? '-'} />
+                        <InfoRow label="Branch" value={site.branch ?? '-'} mono />
+                        <InfoRow label="Repository" value={site.repository ?? '-'} />
+                        <InfoRow label="Web Root" value={site.web_root ?? '-'} />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">Deployments</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-10">Status</TableHead>
+                                    <TableHead>Commit</TableHead>
+                                    <TableHead>Branch</TableHead>
+                                    <TableHead>Duration</TableHead>
+                                    <TableHead>Deployed</TableHead>
+                                    <TableHead className="text-right">Result</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {site.deployments.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                                            No deployments yet.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                                {site.deployments.map((deployment) => (
+                                    <TableRow key={deployment.id}>
+                                        <TableCell>
+                                            <div className={`h-2 w-2 rounded-full ${statusColor[deployment.status] ?? 'bg-gray-500'}`} />
+                                        </TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">
+                                            {deployment.commit_hash ? deployment.commit_hash.substring(0, 7) : '-'}
+                                        </TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">
+                                            {deployment.branch ?? '-'}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {formatDuration(deployment.duration)}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {formatDate(deployment.deployed_at)}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusBadgeVariant[deployment.status] ?? ''}`}>
+                                                {deployment.status}
+                                            </span>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
+        </AppLayout>
+    );
+}
+
+function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+    return (
+        <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{label}</span>
+            <span className={mono ? 'font-mono' : ''}>{value}</span>
+        </div>
+    );
+}
