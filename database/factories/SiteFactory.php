@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Server;
 use App\Models\Site;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,7 +22,14 @@ final class SiteFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'server_id' => Server::factory(),
+            'user_id' => User::factory(),
+            'domain' => fake()->unique()->domainName(),
+            'type' => 'laravel',
+            'php_version' => '8.4',
+            'web_root' => '/public',
+            'status' => 'pending',
+            'branch' => 'main',
         ];
     }
 }

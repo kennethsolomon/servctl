@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\EnvironmentVariable;
+use App\Models\Server;
+use App\Models\Site;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+final class EnvironmentVariableTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_it_can_list_environment_variables_for_a_site(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+
+        $site->environmentVariables()->create([
+            'key' => 'APP_ENV',
+            'value_encrypted' => Crypt::encryptString('production'),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('sites.env.index', $site));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('sites/env')
+            ->has('envVars', 1)
+            ->where('envVars.0.key', 'APP_ENV')
+            ->where('envVars.0.value', 'production')
+        );
+    }
+
+    public function test_it_can_create_an_environment_variable_encrypted(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+
+        $response = $this->actingAs($user)->post(route('sites.env.store', $site), [
+            'key' => 'DB_PASSWORD',
+            'value' => 'secret123',
+        ]);
+
+        $response->assertRedirect();
+
+        $envVar = $site->environmentVariables()->where('key', 'DB_PASSWORD')->first();
+        $this->assertNotNull($envVar);
+        $this->assertSame('secret123', Crypt::decryptString($envVar->value_encrypted));
+    }
+
+    public function test_it_can_update_an_environment_variable(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+
+        $envVar = $site->environmentVariables()->create([
+            'key' => 'APP_DEBUG',
+            'value_encrypted' => Crypt::encryptString('true'),
+        ]);
+
+        $response = $this->actingAs($user)->put(route('sites.env.update', [$site, $envVar]), [
+            'value' => 'false',
+        ]);
+
+        $response->assertRedirect();
+
+        $envVar->refresh();
+        $this->assertSame('false', Crypt::decryptString($envVar->value_encrypted));
+    }
+
+    public function test_it_can_delete_an_environment_variable(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+
+        $envVar = $site->environmentVariables()->create([
+            'key' => 'OLD_VAR',
+            'value_encrypted' => Crypt::encryptString('old_value'),
+        ]);
+
+        $response = $this->actingAs($user)->delete(route('sites.env.destroy', [$site, $envVar]));
+
+        $response->assertRedirect();
+        $this->assertDatabaseMissing('environment_variables', ['id' => $envVar->id]);
+    }
+
+    public function test_it_can_bulk_import_environment_variables(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id]);
+
+        $content = "APP_NAME=MyApp\nAPP_ENV=production\n# This is a comment\nDB_HOST=localhost";
+
+        $response = $this->actingAs($user)->post(route('sites.env.bulk', $site), [
+            'content' => $content,
+        ]);
+
+        $response->assertRedirect();
+
+        $envVars = $site->environmentVariables()->pluck('key')->toArray();
+        $this->assertContains('APP_NAME', $envVars);
+        $this->assertContains('APP_ENV', $envVars);
+        $this->assertContains('DB_HOST', $envVars);
+        $this->assertCount(3, $envVars);
+
+        $appName = $site->environmentVariables()->where('key', 'APP_NAME')->first();
+        $this->assertSame('MyApp', Crypt::decryptString($appName->value_encrypted));
+    }
+}

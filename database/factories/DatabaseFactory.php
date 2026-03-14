@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Database;
+use App\Models\Server;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,7 +22,11 @@ final class DatabaseFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'server_id' => Server::factory(),
+            'user_id' => User::factory(),
+            'name' => 'db_'.fake()->unique()->word(),
+            'type' => 'mysql',
+            'status' => 'active',
         ];
     }
 }

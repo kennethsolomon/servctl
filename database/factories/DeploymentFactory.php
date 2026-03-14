@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Deployment;
+use App\Models\Site;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,7 +21,9 @@ final class DeploymentFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'site_id' => Site::factory(),
+            'branch' => 'main',
+            'status' => 'pending',
         ];
     }
 }
