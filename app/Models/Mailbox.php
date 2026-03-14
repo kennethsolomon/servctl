@@ -18,6 +18,7 @@ final class Mailbox extends Model
         'password_encrypted',
         'quota_mb',
         'status',
+        'status_message',
     ];
 
     protected $hidden = [

@@ -19,10 +19,12 @@ final class ProvisionMailbox
         $server = $mailDomain->server;
 
         if (! $server) {
-            $mailbox->update(['status' => 'failed']);
+            $mailbox->update(['status' => 'failed', 'status_message' => 'No server assigned.']);
 
             return;
         }
+
+        $this->updateStatus($mailbox, 'Connecting to server...');
 
         $ssh = $this->connect($server);
 
@@ -35,34 +37,43 @@ final class ProvisionMailbox
             $safeUser = escapeshellarg($user);
 
             // Generate bcrypt password hash locally (avoids exposing password in server process list)
+            $this->updateStatus($mailbox, 'Generating password hash...');
             $password = decrypt($mailbox->password_encrypted);
             $bcryptHash = password_hash($password, PASSWORD_BCRYPT);
             $hash = '{BLF-CRYPT}'.$bcryptHash;
             unset($password);
 
-            // Add to Dovecot users file: email:{hash}::5000:mail::/var/mail/vhosts/domain/user::userdb_quota_rule=*:storage=QUOTAM
+            // Add to Dovecot users file
+            $this->updateStatus($mailbox, 'Creating IMAP account...');
             $quotaMb = $mailbox->quota_mb;
             $userLine = "{$email}:{$hash}::5000:mail::/var/mail/vhosts/{$domain}/{$user}::userdb_quota_rule=*:storage={$quotaMb}M";
             $ssh->exec("grep -q {$safeEmail} /etc/dovecot/users || echo ".escapeshellarg($userLine).' >> /etc/dovecot/users');
 
             // Add to Postfix virtual mailbox map
+            $this->updateStatus($mailbox, 'Configuring SMTP delivery...');
             $mailboxEntry = "{$email} {$domain}/{$user}/Maildir/";
             $ssh->exec("grep -q {$safeEmail} /etc/postfix/virtual_mailboxes || echo ".escapeshellarg($mailboxEntry).' >> /etc/postfix/virtual_mailboxes');
             $ssh->exec('postmap /etc/postfix/virtual_mailboxes');
 
             // Create maildir
+            $this->updateStatus($mailbox, 'Creating mail directory...');
             $ssh->exec("mkdir -p /var/mail/vhosts/{$safeDomain}/{$safeUser}/Maildir/{new,cur,tmp}");
             $ssh->exec("chown -R vmail:mail /var/mail/vhosts/{$safeDomain}/{$safeUser}");
 
             // Clear reversible password now that bcrypt hash is on the server
-            $mailbox->forceFill(['password_encrypted' => null, 'status' => 'active'])->save();
+            $mailbox->forceFill(['password_encrypted' => null, 'status' => 'active', 'status_message' => null])->save();
         } catch (\Throwable $e) {
-            $mailbox->update(['status' => 'failed']);
+            $mailbox->update(['status' => 'failed', 'status_message' => 'Provisioning failed. Check server logs.']);
 
             throw $e;
         } finally {
             $ssh->disconnect();
         }
+    }
+
+    private function updateStatus(Mailbox $mailbox, string $message): void
+    {
+        $mailbox->update(['status_message' => $message]);
     }
 
     private function connect(Server $server): SSH2

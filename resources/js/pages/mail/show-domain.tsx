@@ -37,6 +37,7 @@ type Mailbox = {
     email: string;
     quota_mb: number;
     status: string;
+    status_message: string | null;
 };
 
 type MailAlias = {
@@ -426,7 +427,12 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                                             <TableCell className="font-mono font-medium">{mailbox.email}</TableCell>
                                             <TableCell className="text-muted-foreground">{mailbox.quota_mb} MB</TableCell>
                                             <TableCell>
-                                                <MailboxStatusBadge status={mailbox.status} />
+                                                <div className="flex items-center gap-2">
+                                                    <MailboxStatusBadge status={mailbox.status} />
+                                                    {mailbox.status_message && (
+                                                        <span className="text-xs text-muted-foreground">{mailbox.status_message}</span>
+                                                    )}
+                                                </div>
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <Button
@@ -627,6 +633,15 @@ function MailboxStatusBadge({ status }: { status: string }) {
         provisioning: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
         failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
     };
+
+    if (status === 'provisioning') {
+        return (
+            <Badge className={styles.provisioning}>
+                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                provisioning
+            </Badge>
+        );
+    }
 
     return <Badge className={styles[status] ?? 'border-gray-500/30'}>{status}</Badge>;
 }
