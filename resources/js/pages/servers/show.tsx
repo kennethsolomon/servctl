@@ -1,5 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { Cpu, HardDrive, MemoryStick, RotateCw, Trash2 } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Check, Copy, Cpu, HardDrive, Loader2, MemoryStick, RotateCw, Trash2, Wifi, Play } from 'lucide-react';
+import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -17,6 +19,12 @@ type Service = {
     name: string;
     type: string;
     status: string;
+};
+
+type SshKey = {
+    id: number;
+    public_key: string;
+    fingerprint: string;
 };
 
 type Server = {
@@ -38,9 +46,16 @@ type Server = {
     uptime?: string;
     sites: Site[];
     services: Service[];
+    ssh_key: SshKey | null;
 };
 
 export default function ServerShow({ server }: { server: Server }) {
+    const { flash } = usePage<{ flash: { message: string | null } }>().props;
+    const [copied, setCopied] = useState(false);
+    const [testingConnection, setTestingConnection] = useState(false);
+    const [connectionResult, setConnectionResult] = useState<{ success: boolean; message: string } | null>(null);
+    const [bootstrapping, setBootstrapping] = useState(false);
+
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: '/servers' },
         { title: server.name, href: `/servers/${server.id}` },
@@ -51,6 +66,52 @@ export default function ServerShow({ server }: { server: Server }) {
             router.delete(`/servers/${server.id}`);
         }
     }
+
+    function handleTestConnection() {
+        setTestingConnection(true);
+        setConnectionResult(null);
+
+        fetch(`/servers/${server.id}/test-connection`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+                'Accept': 'application/json',
+            },
+        })
+            .then((res) => res.json())
+            .then((data) => {
+                setConnectionResult(data);
+            })
+            .catch(() => {
+                setConnectionResult({ success: false, message: 'Request failed.' });
+            })
+            .finally(() => {
+                setTestingConnection(false);
+            });
+    }
+
+    function handleBootstrap() {
+        setBootstrapping(true);
+        router.post(`/servers/${server.id}/bootstrap`, {}, {
+            onFinish: () => setBootstrapping(false),
+        });
+    }
+
+    function handleCopyPublicKey() {
+        if (server.ssh_key?.public_key) {
+            navigator.clipboard.writeText(server.ssh_key.public_key);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    }
+
+    const statusColor: Record<string, string> = {
+        active: 'bg-green-500',
+        online: 'bg-green-500',
+        pending: 'bg-yellow-500',
+        failed: 'bg-red-500',
+    };
 
     const cpuUsage = server.cpu_usage ?? 0;
     const ramUsage = server.ram_usage ?? 0;
@@ -63,9 +124,30 @@ export default function ServerShow({ server }: { server: Server }) {
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <h1 className="text-2xl font-bold tracking-tight font-mono">{server.name}</h1>
-                        <div className={`h-2.5 w-2.5 rounded-full ${server.status === 'online' ? 'bg-green-500' : 'bg-red-500'}`} />
+                        <div className={`h-2.5 w-2.5 rounded-full ${statusColor[server.status] ?? 'bg-gray-500'}`} />
+                        <Badge variant="outline">{server.status}</Badge>
                     </div>
                     <div className="flex items-center gap-2">
+                        {server.status === 'pending' && (
+                            <>
+                                <Button variant="outline" size="sm" onClick={handleTestConnection} disabled={testingConnection}>
+                                    {testingConnection ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Wifi className="mr-2 h-4 w-4" />
+                                    )}
+                                    Test Connection
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={handleBootstrap} disabled={bootstrapping}>
+                                    {bootstrapping ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Play className="mr-2 h-4 w-4" />
+                                    )}
+                                    Bootstrap
+                                </Button>
+                            </>
+                        )}
                         <Button variant="outline" size="sm">
                             <RotateCw className="mr-2 h-4 w-4" />
                             Reboot
@@ -76,6 +158,18 @@ export default function ServerShow({ server }: { server: Server }) {
                         </Button>
                     </div>
                 </div>
+
+                {connectionResult && (
+                    <div className={`rounded-md border p-3 text-sm ${connectionResult.success ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+                        {connectionResult.message}
+                    </div>
+                )}
+
+                {flash?.message && (
+                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
+                        {flash.message}
+                    </div>
+                )}
 
                 <div className="grid gap-4 md:grid-cols-3">
                     <ResourceCard
@@ -88,7 +182,7 @@ export default function ServerShow({ server }: { server: Server }) {
                     <ResourceCard
                         title="Memory"
                         value={`${ramUsage}%`}
-                        subtitle={server.ram ? `${server.ram} GB total` : undefined}
+                        subtitle={server.ram ? `${server.ram} MB total` : undefined}
                         progress={ramUsage}
                         icon={MemoryStick}
                         color={ramUsage > 60 ? 'amber' : 'green'}
@@ -134,6 +228,38 @@ export default function ServerShow({ server }: { server: Server }) {
                         </CardContent>
                     </Card>
                 </div>
+
+                {server.ssh_key && (
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle className="text-base font-semibold">Public SSH Key</CardTitle>
+                            <Button variant="outline" size="sm" onClick={handleCopyPublicKey}>
+                                {copied ? (
+                                    <Check className="mr-2 h-4 w-4" />
+                                ) : (
+                                    <Copy className="mr-2 h-4 w-4" />
+                                )}
+                                {copied ? 'Copied' : 'Copy'}
+                            </Button>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="mb-2 text-xs text-muted-foreground">
+                                Add this key to your server's <code className="rounded bg-muted px-1 py-0.5">~/.ssh/authorized_keys</code> file.
+                            </p>
+                            <textarea
+                                readOnly
+                                value={server.ssh_key.public_key}
+                                rows={4}
+                                className="w-full rounded-md border border-border bg-muted p-3 font-mono text-xs text-foreground focus:outline-none"
+                            />
+                            {server.ssh_key.fingerprint && (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    Fingerprint: <span className="font-mono">{server.ssh_key.fingerprint}</span>
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </AppLayout>
     );

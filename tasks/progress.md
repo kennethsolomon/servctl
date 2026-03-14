@@ -79,3 +79,13 @@
 - Built servers/create.tsx: form with name, IP, port+user side-by-side, provider select
 - Built servers/show.tsx: resource progress bars, Server Info panel, Sites list
 - Vite build: success, Pest: 40/40 green
+
+### Steps 3.2-3.4, 3.6 — SSH backend + bootstrap
+- Installed phpseclib/phpseclib:~3.0
+- Created GenerateSshKeyPair action: 4096-bit RSA, Crypt::encryptString, MD5 fingerprint
+- Created TestServerConnection action: phpseclib3 SSH2, 10s timeout
+- Created BootstrapServer job: detects OS, CPU, RAM, disk via SSH, updates server status
+- Updated ServerController: store calls GenerateSshKeyPair, added testConnection + bootstrap methods
+- Added test-connection + bootstrap routes
+- Updated show.tsx: Test Connection/Bootstrap buttons for pending servers, copyable public key, flash messages
+- Server delete with confirmation already in show.tsx via router.delete
