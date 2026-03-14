@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     Globe,
     Rocket,
@@ -80,9 +80,11 @@ export default function Dashboard() {
                         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
                         <p className="text-sm text-muted-foreground">Monitor your infrastructure at a glance.</p>
                     </div>
-                    <Button>
-                        <Server className="mr-2 h-4 w-4" />
-                        Add Server
+                    <Button asChild>
+                        <Link href="/servers/create">
+                            <Server className="mr-2 h-4 w-4" />
+                            Add Server
+                        </Link>
                     </Button>
                 </div>
 
@@ -97,7 +99,7 @@ export default function Dashboard() {
                     <Card className="flex flex-col">
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle className="text-base font-semibold">Servers</CardTitle>
-                            <span className="text-sm font-medium text-primary cursor-pointer">View all</span>
+                            <Link href="/servers" className="text-sm font-medium text-primary">View all</Link>
                         </CardHeader>
                         <CardContent className="flex-1 p-0">
                             {servers.map((server) => (
@@ -125,7 +127,7 @@ export default function Dashboard() {
                     <Card className="flex flex-col">
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle className="text-base font-semibold">Recent Deployments</CardTitle>
-                            <span className="text-sm font-medium text-primary cursor-pointer">View all</span>
+                            <Link href="/deployments" className="text-sm font-medium text-primary">View all</Link>
                         </CardHeader>
                         <CardContent className="flex-1 p-0">
                             {deploys.map((deploy) => (
