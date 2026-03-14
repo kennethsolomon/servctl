@@ -15,6 +15,7 @@ use App\Models\Database;
 use App\Models\DatabaseBackup;
 use App\Models\DatabaseUser;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -82,7 +83,7 @@ final class DatabaseController extends Controller
         ]);
     }
 
-    public function revealCredentials(Project $project, Database $database): \Illuminate\Http\JsonResponse
+    public function revealCredentials(Project $project, Database $database): JsonResponse
     {
         $this->authorize('view', $database);
 

@@ -32,7 +32,8 @@ final class CreateDatabaseJob implements ShouldQueue
 
         // Auto-create a default database user if none exists
         if ($this->database->databaseUsers()->count() === 0) {
-            $username = Str::limit(preg_replace('/[^a-zA-Z0-9_]/', '', $this->database->name) . '_user', 32, '');
+            $baseName = Str::substr((string) preg_replace('/[^a-zA-Z0-9_]/', '', $this->database->name), 0, 27);
+            $username = $baseName.'_user';
             $password = Str::random(32);
 
             $createDatabaseUser->handle($this->database, $username, $password);

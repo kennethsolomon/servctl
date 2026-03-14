@@ -21,7 +21,7 @@ final class LinkDatabaseToSite
 
         /** @var Server|null $server */
         $server = $database->server()->first();
-        $host = $server->ip ?? '127.0.0.1';
+        $host = $server ? $server->ip : '127.0.0.1';
         $port = $database->type === 'mysql' ? '3306' : '5432';
         $password = Crypt::decryptString($dbUser->password_encrypted);
         $driver = $database->type === 'mysql' ? 'mysql' : 'postgresql';

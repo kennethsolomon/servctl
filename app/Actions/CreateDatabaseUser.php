@@ -8,6 +8,7 @@ use App\Models\Database;
 use App\Models\DatabaseUser;
 use App\Models\Server;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\Common\PrivateKey;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
@@ -69,8 +70,12 @@ final class CreateDatabaseUser
             }
 
             $ssh->disconnect();
-        } catch (Throwable) {
-            // SSH failure is non-fatal — user record exists in DB
+        } catch (Throwable $e) {
+            Log::error('Failed to create database user via SSH', [
+                'database_id' => $database->id,
+                'username' => $username,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 }
