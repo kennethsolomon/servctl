@@ -76,7 +76,7 @@ export default function ServerShow({ server }: { server: Server }) {
     const [connectionResult, setConnectionResult] = useState<{ success: boolean; message: string } | null>(null);
     const [bootstrapping, setBootstrapping] = useState(false);
     const [refreshingServices, setRefreshingServices] = useState(false);
-    const [services, setServices] = useState<Service[]>(server.services);
+    const [echoServices, setEchoServices] = useState<Service[] | null>(null);
     const [bootstrapLines, setBootstrapLines] = useState<string[]>([]);
     const [currentStatus, setCurrentStatus] = useState(server.status);
     const bootstrapTerminalRef = useRef<HTMLDivElement>(null);
@@ -105,6 +105,7 @@ export default function ServerShow({ server }: { server: Server }) {
             if (event.log_line) {
                 setBootstrapLines((prev) => [...prev, event.log_line]);
             }
+
             setCurrentStatus(event.status);
 
             if (event.status === 'active' || event.status === 'failed') {
@@ -142,7 +143,7 @@ export default function ServerShow({ server }: { server: Server }) {
         const channel = echo.private(`server.${server.id}.services`);
 
         channel.listen('.App\\Events\\ServiceStatusUpdated', (event: ServiceStatusEvent) => {
-            setServices(event.services);
+            setEchoServices(event.services);
         });
 
         return () => {
@@ -160,10 +161,8 @@ export default function ServerShow({ server }: { server: Server }) {
         return () => clearInterval(interval);
     }, []);
 
-    // Sync services when server prop updates (from polling/reload)
-    useEffect(() => {
-        setServices(server.services);
-    }, [server.services]);
+    // Use Echo-pushed services if available, otherwise fall back to server prop
+    const services = echoServices ?? server.services;
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: '/servers' },
@@ -441,6 +440,7 @@ export default function ServerShow({ server }: { server: Server }) {
                                         inactive: 'bg-red-500',
                                         'not-installed': 'bg-yellow-500',
                                     };
+
                                     return (
                                         <div key={service.id ?? service.name} className="flex items-center justify-between rounded-md border border-border p-3">
                                             <div className="flex items-center gap-2">

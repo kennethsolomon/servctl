@@ -1,5 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
@@ -63,6 +63,7 @@ export default function DeploySettings({
 
     function addDir() {
         const trimmed = newDir.trim();
+
         if (trimmed && !form.data.linked_dirs.includes(trimmed)) {
             form.setData('linked_dirs', [...form.data.linked_dirs, trimmed]);
             setNewDir('');
@@ -75,6 +76,7 @@ export default function DeploySettings({
 
     function addFile() {
         const trimmed = newFile.trim();
+
         if (trimmed && !form.data.linked_files.includes(trimmed)) {
             form.setData('linked_files', [...form.data.linked_files, trimmed]);
             setNewFile('');

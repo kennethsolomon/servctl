@@ -27,11 +27,15 @@ function getCsrfToken(): string {
         .split('; ')
         .find((row) => row.startsWith('XSRF-TOKEN='))
         ?.split('=')[1];
+
     return token ? decodeURIComponent(token) : '';
 }
 
 function formatDuration(ms: number): string {
-    if (ms < 1000) return `${ms}ms`;
+    if (ms < 1000) {
+return `${ms}ms`;
+}
+
     return `${(ms / 1000).toFixed(1)}s`;
 }
 
@@ -56,8 +60,12 @@ export default function ServerTerminal({ server }: { server: Server }) {
     function loadState() {
         try {
             const saved = sessionStorage.getItem(storageKey);
-            if (saved) return JSON.parse(saved);
-        } catch {}
+
+            if (saved) {
+return JSON.parse(saved);
+}
+        } catch { /* sessionStorage unavailable */ }
+
         return null;
     }
 
@@ -83,7 +91,7 @@ export default function ServerTerminal({ server }: { server: Server }) {
     useEffect(() => {
         try {
             sessionStorage.setItem(storageKey, JSON.stringify({ history, commandHistory, cwd }));
-        } catch {}
+        } catch { /* sessionStorage unavailable */ }
     }, [history, commandHistory, cwd, storageKey]);
 
     useEffect(() => {
@@ -98,14 +106,20 @@ export default function ServerTerminal({ server }: { server: Server }) {
 
     async function executeCommand(cmd: string) {
         cmd = cmd.trim();
-        if (!cmd || running) return;
+
+        if (!cmd || running) {
+return;
+}
 
         setCommand('');
         setRunning(true);
         setRunningCommand(cmd);
         setCommandHistory((prev) => {
             // Deduplicate consecutive
-            if (prev[prev.length - 1] === cmd) return prev;
+            if (prev[prev.length - 1] === cmd) {
+return prev;
+}
+
             return [...prev, cmd];
         });
         setHistoryIndex(-1);
@@ -137,6 +151,7 @@ export default function ServerTerminal({ server }: { server: Server }) {
             if (exitCode === 0 && output) {
                 const lines = output.trimEnd().split('\n');
                 const lastLine = lines[lines.length - 1];
+
                 if (lastLine.startsWith('/') && !cmd.startsWith('cat ') && !cmd.startsWith('echo ')) {
                     setCwd(lastLine);
                     output = lines.slice(0, -1).join('\n');
@@ -148,6 +163,7 @@ export default function ServerTerminal({ server }: { server: Server }) {
                 setHistory([]);
                 setRunning(false);
                 setRunningCommand('');
+
                 return;
             }
 
@@ -181,14 +197,23 @@ export default function ServerTerminal({ server }: { server: Server }) {
     function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
         if (e.key === 'ArrowUp') {
             e.preventDefault();
-            if (commandHistory.length === 0) return;
+
+            if (commandHistory.length === 0) {
+return;
+}
+
             const newIndex = historyIndex === -1 ? commandHistory.length - 1 : Math.max(0, historyIndex - 1);
             setHistoryIndex(newIndex);
             setCommand(commandHistory[newIndex]);
         } else if (e.key === 'ArrowDown') {
             e.preventDefault();
-            if (historyIndex === -1) return;
+
+            if (historyIndex === -1) {
+return;
+}
+
             const newIndex = historyIndex + 1;
+
             if (newIndex >= commandHistory.length) {
                 setHistoryIndex(-1);
                 setCommand('');
@@ -204,15 +229,23 @@ export default function ServerTerminal({ server }: { server: Server }) {
             sessionStorage.removeItem(storageKey);
         } else if (e.key === 'c' && e.ctrlKey && !window.getSelection()?.toString()) {
             e.preventDefault();
-            if (running) return;
+
+            if (running) {
+return;
+}
+
             setCommand('');
         } else if (e.key === 'Tab') {
             e.preventDefault();
             // Basic tab completion for common commands
             const partial = command.trim();
+
             if (partial) {
                 const match = QUICK_COMMANDS.find((qc) => qc.cmd.startsWith(partial));
-                if (match) setCommand(match.cmd);
+
+                if (match) {
+setCommand(match.cmd);
+}
             }
         }
     }

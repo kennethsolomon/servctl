@@ -64,11 +64,13 @@ function getCsrfToken(): string {
         .split('; ')
         .find((row) => row.startsWith('XSRF-TOKEN='))
         ?.split('=')[1];
+
     return token ? decodeURIComponent(token) : '';
 }
 
 function ProgressBar({ currentStep }: { currentStep: number }) {
     const steps = ['Connect Server', 'Create Site', 'All Set'];
+
     return (
         <div className="w-full">
             <div className="flex items-center justify-between">
@@ -76,6 +78,7 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
                     const stepNum = i + 1;
                     const isComplete = currentStep > stepNum;
                     const isCurrent = currentStep === stepNum;
+
                     return (
                         <div key={label} className="flex flex-1 items-center">
                             <div className="flex flex-col items-center gap-1.5">
@@ -167,13 +170,16 @@ export default function OnboardingIndex() {
                 if (!res.ok) {
                     if (res.status === 422 && data.errors) {
                         const flattened: Record<string, string> = {};
+
                         for (const [key, messages] of Object.entries(data.errors)) {
                             flattened[key] = (messages as string[])[0];
                         }
+
                         setServerErrors(flattened);
                     } else {
                         setServerResult({ success: false, message: data.message || 'Something went wrong.' });
                     }
+
                     return;
                 }
 
@@ -203,7 +209,9 @@ export default function OnboardingIndex() {
     function handleSiteSubmit(e: FormEvent) {
         e.preventDefault();
 
-        if (!createdServer) return;
+        if (!createdServer) {
+return;
+}
 
         setSiteLoading(true);
         setSiteErrors({});
@@ -234,11 +242,14 @@ export default function OnboardingIndex() {
                 if (!res.ok) {
                     if (res.status === 422 && data.errors) {
                         const flattened: Record<string, string> = {};
+
                         for (const [key, messages] of Object.entries(data.errors)) {
                             flattened[key] = (messages as string[])[0];
                         }
+
                         setSiteErrors(flattened);
                     }
+
                     return;
                 }
 
@@ -258,12 +269,6 @@ export default function OnboardingIndex() {
     function handleComplete() {
         router.post('/onboarding/complete');
     }
-
-    const siteUrl = createdSite
-        ? siteForm.domain
-            ? `https://${siteForm.domain}`
-            : `http://${createdServer?.ip}`
-        : '';
 
     return (
         <div className="flex min-h-svh flex-col bg-background">
@@ -452,6 +457,7 @@ export default function OnboardingIndex() {
                                                 {appTypes.map((type) => {
                                                     const Icon = type.icon;
                                                     const selected = siteForm.type === type.value;
+
                                                     return (
                                                         <button
                                                             key={type.value}

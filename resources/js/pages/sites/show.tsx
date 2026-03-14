@@ -1,12 +1,12 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Circle, Clock, GitBranch, Globe, KeyRound, Lock, Play, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, Clock, GitBranch, Globe, Lock, Play, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Table,
     TableBody,
@@ -73,16 +73,27 @@ const statusBadgeVariant: Record<string, string> = {
 };
 
 function formatDuration(seconds: number | null): string {
-    if (seconds == null) return '-';
-    if (seconds < 60) return `${seconds}s`;
+    if (seconds == null) {
+return '-';
+}
+
+    if (seconds < 60) {
+return `${seconds}s`;
+}
+
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
+
     return `${minutes}m ${remaining}s`;
 }
 
 function formatDate(dateString: string | null): string {
-    if (!dateString) return '-';
+    if (!dateString) {
+return '-';
+}
+
     const date = new Date(dateString);
+
     return date.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
