@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions;
 
+use Throwable;
 use App\Models\Site;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class ManageWorker
+final class ManageWorker
 {
     public function start(Site $site): void
     {
@@ -87,7 +90,7 @@ class ManageWorker
             }
 
             return $ssh;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }

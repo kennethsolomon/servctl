@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Jobs\CollectServerMetrics;
 use App\Models\Server;
 use Illuminate\Console\Command;
 
-class CollectMetrics extends Command
+final class CollectMetrics extends Command
 {
     protected $signature = 'metrics:collect';
 

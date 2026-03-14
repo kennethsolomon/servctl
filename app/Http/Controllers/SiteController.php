@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Actions\ManageScheduler;
@@ -14,7 +16,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class SiteController extends Controller
+final class SiteController extends Controller
 {
     public function index(Request $request): Response
     {

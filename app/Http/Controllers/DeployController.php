@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Jobs\DeploySite;
@@ -11,7 +13,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class DeployController extends Controller
+final class DeployController extends Controller
 {
     public function index(Request $request): Response
     {

@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions;
 
+use Throwable;
 use App\Models\Site;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class ManageScheduler
+final class ManageScheduler
 {
     public function enable(Site $site): void
     {
@@ -64,7 +67,7 @@ class ManageScheduler
             }
 
             return $ssh;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }

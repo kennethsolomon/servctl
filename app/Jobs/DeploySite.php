@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use Throwable;
 use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use Carbon\Carbon;
@@ -14,7 +17,7 @@ use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class DeploySite implements ShouldQueue
+final class DeploySite implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -72,7 +75,7 @@ class DeploySite implements ShouldQueue
             $sharedDir = "{$basePath}/{$domain}/shared";
 
             if ($site->deploy_script) {
-                $commands = array_filter(array_map('trim', explode("\n", $site->deploy_script)));
+                $commands = array_filter(array_map(trim(...), explode("\n", (string) $site->deploy_script)));
             } else {
                 $commands = [
                     "mkdir -p {$releaseDir}",
@@ -95,7 +98,7 @@ class DeploySite implements ShouldQueue
                 }
 
                 foreach ($linkedFiles as $file) {
-                    $fileDir = dirname($file);
+                    $fileDir = dirname((string) $file);
                     if ($fileDir !== '.') {
                         $commands[] = "mkdir -p {$sharedDir}/{$fileDir}";
                     }
@@ -181,7 +184,7 @@ class DeploySite implements ShouldQueue
                 'duration' => $startTime->diffInSeconds(Carbon::now()),
             ]);
             $this->broadcastLog('Deploy complete.', 'success');
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $log .= "\nError: {$e->getMessage()}\n";
 
             $this->deployment->update([

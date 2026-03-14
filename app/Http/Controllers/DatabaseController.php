@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
+use Throwable;
 use App\Http\Requests\StoreDatabaseRequest;
 use App\Jobs\BackupDatabase;
 use App\Jobs\CreateDatabaseJob;
@@ -17,7 +20,7 @@ use Inertia\Response;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class DatabaseController extends Controller
+final class DatabaseController extends Controller
 {
     public function index(Request $request): Response
     {
@@ -169,7 +172,7 @@ class DatabaseController extends Controller
             }
 
             return $ssh;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }
@@ -189,7 +192,7 @@ class DatabaseController extends Controller
         if ($database->type === 'mysql') {
             $ssh->exec("mysql -e \"CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$safePass}'\"");
             $ssh->exec("mysql -e \"GRANT ALL PRIVILEGES ON \`{$name}\`.* TO '{$safeUser}'@'%'\"");
-            $ssh->exec("mysql -e \"FLUSH PRIVILEGES\"");
+            $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
         } else {
             $ssh->exec("sudo -u postgres psql -c \"CREATE USER {$safeUser} WITH PASSWORD '{$safePass}'\"");
             $ssh->exec("sudo -u postgres psql -c \"GRANT ALL PRIVILEGES ON DATABASE {$name} TO {$safeUser}\"");

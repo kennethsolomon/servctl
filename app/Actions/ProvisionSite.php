@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions;
 
+use Throwable;
 use App\Models\Site;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class ProvisionSite
+final class ProvisionSite
 {
     public function execute(Site $site): void
     {
@@ -59,7 +62,7 @@ class ProvisionSite
             $ssh->disconnect();
 
             $site->update(['status' => 'active']);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $site->update(['status' => 'failed']);
         }
     }

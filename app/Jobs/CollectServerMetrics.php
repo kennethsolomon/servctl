@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use Throwable;
 use App\Events\ServerMetricsUpdated;
 use App\Models\Server;
 use Carbon\Carbon;
@@ -14,7 +17,7 @@ use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class CollectServerMetrics implements ShouldQueue
+final class CollectServerMetrics implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -58,7 +61,7 @@ class CollectServerMetrics implements ShouldQueue
             ]);
 
             ServerMetricsUpdated::dispatch($metric);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // Metric collection failed silently
         }
     }

@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use Throwable;
 use App\Models\Server;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,7 +15,7 @@ use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class BootstrapServer implements ShouldQueue
+final class BootstrapServer implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -63,7 +66,7 @@ class BootstrapServer implements ShouldQueue
                 'disk' => $disk,
                 'status' => 'active',
             ]);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $this->server->update(['status' => 'failed']);
         }
     }

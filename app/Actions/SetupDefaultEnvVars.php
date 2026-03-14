@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions;
 
 use App\Models\Site;
 use Illuminate\Support\Facades\Crypt;
 
-class SetupDefaultEnvVars
+final class SetupDefaultEnvVars
 {
     public function execute(Site $site): void
     {

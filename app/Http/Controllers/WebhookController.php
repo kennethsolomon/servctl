@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Jobs\DeploySite;
@@ -7,7 +9,7 @@ use App\Models\Site;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class WebhookController extends Controller
+final class WebhookController extends Controller
 {
     public function github(Request $request, Site $site): JsonResponse
     {

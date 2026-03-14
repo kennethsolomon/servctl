@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions;
 
+use Throwable;
 use App\Models\Database;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class CreateDatabase
+final class CreateDatabase
 {
     public function handle(Database $database): void
     {
@@ -45,7 +48,7 @@ class CreateDatabase
             $ssh->disconnect();
 
             $database->update(['status' => 'active']);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             $database->update(['status' => 'failed']);
         }
     }

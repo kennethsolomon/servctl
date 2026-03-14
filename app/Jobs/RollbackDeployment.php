@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use Throwable;
 use App\Models\Deployment;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,7 +15,7 @@ use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class RollbackDeployment implements ShouldQueue
+final class RollbackDeployment implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -47,7 +50,7 @@ class RollbackDeployment implements ShouldQueue
 
             $ssh->exec("ln -sfn /home/deploy/{$domain}/releases/{$deploymentId} /home/deploy/{$domain}/current");
             $ssh->disconnect();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // Rollback failed silently
         }
     }

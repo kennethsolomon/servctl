@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\Site;
@@ -9,7 +11,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class DeploySettingsController extends Controller
+final class DeploySettingsController extends Controller
 {
     public function show(Site $site): Response
     {

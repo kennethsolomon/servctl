@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions;
 
 use App\Models\Server;
@@ -7,7 +9,7 @@ use App\Models\ServerSshKey;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\RSA;
 
-class GenerateSshKeyPair
+final class GenerateSshKeyPair
 {
     public function handle(Server $server): ServerSshKey
     {
@@ -18,7 +20,7 @@ class GenerateSshKeyPair
         $privateKeyString = $privateKey->toString('OpenSSH');
 
         $fingerprint = md5(base64_decode(
-            explode(' ', $publicKeyString)[1]
+            explode(' ', (string) $publicKeyString)[1]
         ));
 
         $fingerprint = implode(':', str_split($fingerprint, 2));

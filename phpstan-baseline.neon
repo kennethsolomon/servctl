@@ -13,6 +13,12 @@ parameters:
 			path: app/Actions/CheckServiceStatus.php
 
 		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/CheckServiceStatus.php
+
+		-
 			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -35,6 +41,18 @@ parameters:
 			identifier: property.nonObject
 			count: 1
 			path: app/Actions/CreateDatabase.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/CreateDatabase.php
+
+		-
+			message: '#^Method App\\Actions\\Fortify\\CreateNewUser\:\:emailRules\(\) should return array\<int, array\<mixed\>\|Illuminate\\Contracts\\Validation\\Rule\|string\> but returns array\<int, Illuminate\\Validation\\Rules\\Unique\|string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Actions/Fortify/CreateNewUser.php
 
 		-
 			message: '#^Cannot call method toString\(\) on mixed\.$#'
@@ -73,6 +91,12 @@ parameters:
 			path: app/Actions/ManageScheduler.php
 
 		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ManageScheduler.php
+
+		-
 			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -103,6 +127,12 @@ parameters:
 			path: app/Actions/ManageWorker.php
 
 		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ManageWorker.php
+
+		-
 			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -128,6 +158,12 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ProvisionSite.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Actions/ProvisionSite.php
@@ -135,6 +171,12 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
 			identifier: property.notFound
+			count: 1
+			path: app/Actions/TestServerConnection.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Actions/TestServerConnection.php
 
@@ -290,6 +332,12 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$database of job class App\\Jobs\\CreateDatabaseJob constructor expects App\\Models\\Database in App\\Jobs\\CreateDatabaseJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/DatabaseController.php
@@ -451,6 +499,12 @@ parameters:
 			path: app/Http/Controllers/Settings/ProfileController.php
 
 		-
+			message: '#^Instanceof between App\\Models\\User\|null and Illuminate\\Contracts\\Auth\\MustVerifyEmail will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Settings/ProfileController.php
+
+		-
 			message: '#^Cannot call method hasEnabledTwoFactorAuthentication\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -461,6 +515,18 @@ parameters:
 			identifier: method.nonObject
 			count: 1
 			path: app/Http/Controllers/Settings/SecurityController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$repository\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:deployments\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/SiteController.php
 
 		-
 			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
@@ -476,6 +542,12 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$site of job class App\\Jobs\\ProvisionSiteJob constructor expects App\\Models\\Site in App\\Jobs\\ProvisionSiteJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Parameter \#1 \$site of method App\\Actions\\SetupDefaultEnvVars\:\:execute\(\) expects App\\Models\\Site, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/SiteController.php
@@ -505,6 +577,12 @@ parameters:
 			path: app/Http/Requests/Settings/ProfileUpdateRequest.php
 
 		-
+			message: '#^Method App\\Http\\Requests\\Settings\\ProfileUpdateRequest\:\:emailRules\(\) should return array\<int, array\<mixed\>\|Illuminate\\Contracts\\Validation\\Rule\|string\> but returns array\<int, Illuminate\\Validation\\Rules\\Unique\|string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Requests/Settings/ProfileUpdateRequest.php
+
+		-
 			message: '#^Cannot access property \$name on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -529,6 +607,12 @@ parameters:
 			path: app/Jobs/BackupDatabase.php
 
 		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/BackupDatabase.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
 			identifier: property.notFound
 			count: 1
@@ -547,6 +631,12 @@ parameters:
 			path: app/Jobs/BootstrapServer.php
 
 		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/BootstrapServer.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
 			identifier: property.notFound
 			count: 1
@@ -562,6 +652,12 @@ parameters:
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 4
+			path: app/Jobs/CollectServerMetrics.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
 			path: app/Jobs/CollectServerMetrics.php
 
 		-
@@ -589,9 +685,27 @@ parameters:
 			path: app/Jobs/DeploySite.php
 
 		-
+			message: '#^Cannot call method environmentVariables\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
 			message: '#^Parameter \#1 \$logLine of method App\\Jobs\\DeploySite\:\:broadcastLog\(\) expects string, bool\|string given\.$#'
 			identifier: argument.type
+			count: 3
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
 			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Part \$basePath \(mixed\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 9
 			path: app/Jobs/DeploySite.php
 
 		-
@@ -763,6 +877,12 @@ parameters:
 			path: app/Jobs/RestoreDatabase.php
 
 		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/RestoreDatabase.php
+
+		-
 			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -771,6 +891,12 @@ parameters:
 		-
 			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RollbackDeployment.php
+
+		-
+			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Jobs/RollbackDeployment.php
 

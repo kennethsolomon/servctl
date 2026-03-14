@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use Throwable;
 use App\Models\DatabaseBackup;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,7 +15,7 @@ use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class RestoreDatabase implements ShouldQueue
+final class RestoreDatabase implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -42,7 +45,7 @@ class RestoreDatabase implements ShouldQueue
                 return;
             }
 
-            $name = preg_replace('/[^a-zA-Z0-9_]/', '', $database->name);
+            $name = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
             $filename = $this->backup->filename;
 
             if ($database->type === 'mysql') {
@@ -52,7 +55,7 @@ class RestoreDatabase implements ShouldQueue
             }
 
             $ssh->disconnect();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // Restore failed silently
         }
     }

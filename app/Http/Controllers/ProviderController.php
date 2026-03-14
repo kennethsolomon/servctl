@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreProviderCredentialRequest;
@@ -11,7 +13,7 @@ use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class ProviderController extends Controller
+final class ProviderController extends Controller
 {
     public function index(Request $request): Response
     {

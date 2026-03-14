@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\Deployment;
 use App\Models\Server;
 use Illuminate\Support\Facades\Broadcast;

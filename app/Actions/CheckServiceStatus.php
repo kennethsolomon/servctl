@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions;
 
+use Throwable;
 use App\Models\Server;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
-class CheckServiceStatus
+final class CheckServiceStatus
 {
     /**
      * @return array<string, string>
@@ -50,7 +53,7 @@ class CheckServiceStatus
             }
 
             return $services;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return [];
         }
     }

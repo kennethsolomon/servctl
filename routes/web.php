@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatabaseController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\ServerController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SshKeyController;
 use App\Http\Controllers\WebhookController;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -106,7 +109,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::post('api/webhooks/github/{site}', [WebhookController::class, 'github'])
-    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class)
+    ->withoutMiddleware(VerifyCsrfToken::class)
     ->name('webhooks.github');
 
 require __DIR__.'/settings.php';

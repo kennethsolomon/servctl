@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use Throwable;
 use App\Models\ProviderCredential;
 use App\Models\Server;
 use App\Models\User;
@@ -13,7 +16,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 
-class ProvisionServer implements ShouldQueue
+final class ProvisionServer implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -51,7 +54,7 @@ class ProvisionServer implements ShouldQueue
             ]);
 
             $this->pollUntilReady($apiKey, $provider, $result['provider_id'], $server);
-        } catch (\Throwable $e) {
+        } catch (Throwable) {
             if (isset($server)) {
                 $server->update(['status' => 'failed']);
             }

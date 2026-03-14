@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class DatabaseBackup extends Model
+final class DatabaseBackup extends Model
 {
     protected $fillable = [
         'database_id',

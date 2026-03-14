@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\EnvironmentVariable;
@@ -10,7 +12,7 @@ use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class EnvController extends Controller
+final class EnvController extends Controller
 {
     public function index(Site $site): Response
     {
@@ -68,7 +70,7 @@ class EnvController extends Controller
         ]);
 
         $lines = array_filter(
-            array_map('trim', explode("\n", $validated['content'])),
+            array_map(trim(...), explode("\n", (string) $validated['content'])),
             fn (string $line): bool => $line !== '' && ! str_starts_with($line, '#'),
         );
 

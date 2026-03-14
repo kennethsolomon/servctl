@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Models\Site;
@@ -8,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * @extends Factory<Site>
  */
-class SiteFactory extends Factory
+final class SiteFactory extends Factory
 {
     /**
      * Define the model's default state.
