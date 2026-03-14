@@ -74,8 +74,6 @@ type ConnectionInfo = {
     port: string;
     database: string;
     username: string;
-    password: string;
-    connection_string: string;
 };
 
 function CopyButton({ text }: { text: string }) {
@@ -144,6 +142,27 @@ export default function SiteShow({
     const p = `/projects/${project.id}/sites/${site.id}`;
     const [addDbOpen, setAddDbOpen] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [siteCredentials, setSiteCredentials] = useState<{ password: string; connection_string: string } | null>(null);
+    const [loadingSiteCredentials, setLoadingSiteCredentials] = useState(false);
+
+    async function revealSiteCredentials() {
+        if (siteCredentials) {
+            setShowPassword(!showPassword);
+            return;
+        }
+        if (!linkedDatabase) return;
+        setLoadingSiteCredentials(true);
+        try {
+            const res = await fetch(`/projects/${project.id}/databases/${linkedDatabase.id}/credentials`);
+            if (res.ok) {
+                const data = await res.json();
+                setSiteCredentials(data);
+                setShowPassword(true);
+            }
+        } finally {
+            setLoadingSiteCredentials(false);
+        }
+    }
 
     const repoForm = useForm({
         repository: site.repository ?? '',
@@ -481,24 +500,26 @@ export default function SiteShow({
                                                 <div>
                                                     <span className="text-xs text-muted-foreground">Password</span>
                                                     <p className="font-mono text-sm">
-                                                        {showPassword ? connectionInfo.password : '\u2022'.repeat(12)}
+                                                        {showPassword && siteCredentials ? siteCredentials.password : '\u2022'.repeat(12)}
                                                     </p>
                                                 </div>
                                                 <div className="flex items-center gap-1">
-                                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setShowPassword(!showPassword)}>
+                                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={revealSiteCredentials} disabled={loadingSiteCredentials}>
                                                         {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                                     </Button>
-                                                    <CopyButton text={connectionInfo.password} />
+                                                    {siteCredentials && <CopyButton text={siteCredentials.password} />}
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="flex items-center justify-between rounded-md border border-border bg-zinc-950 px-3 py-2">
-                                            <div className="min-w-0 flex-1">
-                                                <span className="text-xs text-muted-foreground">Connection String</span>
-                                                <p className="font-mono text-xs text-zinc-300 truncate">{connectionInfo.connection_string}</p>
+                                        {siteCredentials && (
+                                            <div className="flex items-center justify-between rounded-md border border-border bg-zinc-950 px-3 py-2">
+                                                <div className="min-w-0 flex-1">
+                                                    <span className="text-xs text-muted-foreground">Connection String</span>
+                                                    <p className="font-mono text-xs text-zinc-300 truncate">{siteCredentials.connection_string}</p>
+                                                </div>
+                                                <CopyButton text={siteCredentials.connection_string} />
                                             </div>
-                                            <CopyButton text={connectionInfo.connection_string} />
-                                        </div>
+                                        )}
                                     </div>
                                 )}
                             </div>

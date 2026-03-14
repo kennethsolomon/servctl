@@ -67,6 +67,9 @@ type ConnectionInfo = {
     port: string;
     database: string;
     username: string;
+};
+
+type RevealedCredentials = {
     password: string;
     connection_string: string;
     laravel_env: string;
@@ -134,6 +137,26 @@ export default function DatabaseShow({
     const [resetUserId, setResetUserId] = useState<number | null>(null);
     const [linkSiteOpen, setLinkSiteOpen] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [credentials, setCredentials] = useState<RevealedCredentials | null>(null);
+    const [loadingCredentials, setLoadingCredentials] = useState(false);
+
+    async function revealCredentials() {
+        if (credentials) {
+            setShowPassword(!showPassword);
+            return;
+        }
+        setLoadingCredentials(true);
+        try {
+            const res = await fetch(`${p}/credentials`);
+            if (res.ok) {
+                const data = await res.json();
+                setCredentials(data);
+                setShowPassword(true);
+            }
+        } finally {
+            setLoadingCredentials(false);
+        }
+    }
 
     const p = `/projects/${project.id}/databases/${database.id}`;
 
@@ -276,54 +299,63 @@ export default function DatabaseShow({
                                 <div>
                                     <span className="text-xs text-muted-foreground">Password</span>
                                     <p className="font-mono text-sm">
-                                        {showPassword ? connectionInfo.password : '\u2022'.repeat(16)}
+                                        {showPassword && credentials ? credentials.password : '\u2022'.repeat(16)}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setShowPassword(!showPassword)}>
+                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={revealCredentials} disabled={loadingCredentials}>
                                         {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                     </Button>
-                                    <CopyButton text={connectionInfo.password} />
+                                    {credentials && <CopyButton text={credentials.password} />}
                                 </div>
                             </div>
 
-                            <Tabs defaultValue="laravel" className="mt-4">
-                                <TabsList>
-                                    <TabsTrigger value="laravel">Laravel .env</TabsTrigger>
-                                    <TabsTrigger value="url">DATABASE_URL</TabsTrigger>
-                                    <TabsTrigger value="string">Connection String</TabsTrigger>
-                                </TabsList>
-                                <TabsContent value="laravel">
-                                    <div className="relative">
-                                        <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
-                                            {connectionInfo.laravel_env}
-                                        </pre>
-                                        <div className="absolute right-2 top-2">
-                                            <CopyButton text={connectionInfo.laravel_env} />
+                            {!credentials && (
+                                <Button variant="outline" size="sm" onClick={revealCredentials} disabled={loadingCredentials} className="mt-2">
+                                    <Eye className="mr-2 h-4 w-4" />
+                                    {loadingCredentials ? 'Loading...' : 'Reveal Connection Details'}
+                                </Button>
+                            )}
+
+                            {credentials && (
+                                <Tabs defaultValue="laravel" className="mt-4">
+                                    <TabsList>
+                                        <TabsTrigger value="laravel">Laravel .env</TabsTrigger>
+                                        <TabsTrigger value="url">DATABASE_URL</TabsTrigger>
+                                        <TabsTrigger value="string">Connection String</TabsTrigger>
+                                    </TabsList>
+                                    <TabsContent value="laravel">
+                                        <div className="relative">
+                                            <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
+                                                {credentials.laravel_env}
+                                            </pre>
+                                            <div className="absolute right-2 top-2">
+                                                <CopyButton text={credentials.laravel_env} />
+                                            </div>
                                         </div>
-                                    </div>
-                                </TabsContent>
-                                <TabsContent value="url">
-                                    <div className="relative">
-                                        <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
-                                            DATABASE_URL={connectionInfo.database_url}
-                                        </pre>
-                                        <div className="absolute right-2 top-2">
-                                            <CopyButton text={`DATABASE_URL=${connectionInfo.database_url}`} />
+                                    </TabsContent>
+                                    <TabsContent value="url">
+                                        <div className="relative">
+                                            <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
+                                                DATABASE_URL={credentials.database_url}
+                                            </pre>
+                                            <div className="absolute right-2 top-2">
+                                                <CopyButton text={`DATABASE_URL=${credentials.database_url}`} />
+                                            </div>
                                         </div>
-                                    </div>
-                                </TabsContent>
-                                <TabsContent value="string">
-                                    <div className="relative">
-                                        <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
-                                            {connectionInfo.connection_string}
-                                        </pre>
-                                        <div className="absolute right-2 top-2">
-                                            <CopyButton text={connectionInfo.connection_string} />
+                                    </TabsContent>
+                                    <TabsContent value="string">
+                                        <div className="relative">
+                                            <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
+                                                {credentials.connection_string}
+                                            </pre>
+                                            <div className="absolute right-2 top-2">
+                                                <CopyButton text={credentials.connection_string} />
+                                            </div>
                                         </div>
-                                    </div>
-                                </TabsContent>
-                            </Tabs>
+                                    </TabsContent>
+                                </Tabs>
+                            )}
                         </CardContent>
                     </Card>
                 )}

@@ -58,25 +58,19 @@ final class DatabaseController extends Controller
 
         $database->load(['server', 'databaseUsers', 'backups', 'linkedSite']);
 
+        // Connection info without sensitive fields — password fetched on-demand via revealCredentials()
         $connectionInfo = null;
         $firstUser = $database->databaseUsers->first();
 
         if ($firstUser && $database->server) {
             $host = $database->server->ip;
             $port = $database->type === 'mysql' ? '3306' : '5432';
-            $password = Crypt::decryptString($firstUser->password_encrypted);
-            $driver = $database->type === 'mysql' ? 'mysql' : 'postgresql';
-            $laravelDriver = $database->type === 'mysql' ? 'mysql' : 'pgsql';
 
             $connectionInfo = [
                 'host' => $host,
                 'port' => $port,
                 'database' => $database->name,
                 'username' => $firstUser->username,
-                'password' => $password,
-                'connection_string' => "{$driver}://{$firstUser->username}:{$password}@{$host}:{$port}/{$database->name}",
-                'laravel_env' => "DB_CONNECTION={$laravelDriver}\nDB_HOST={$host}\nDB_PORT={$port}\nDB_DATABASE={$database->name}\nDB_USERNAME={$firstUser->username}\nDB_PASSWORD={$password}",
-                'database_url' => "{$driver}://{$firstUser->username}:{$password}@{$host}:{$port}/{$database->name}",
             ];
         }
 
@@ -85,6 +79,30 @@ final class DatabaseController extends Controller
             'database' => $database,
             'connectionInfo' => $connectionInfo,
             'sites' => $database->user->sites()->where('project_id', $project->id)->get(['id', 'domain', 'server_id', 'ssl_status']),
+        ]);
+    }
+
+    public function revealCredentials(Project $project, Database $database): \Illuminate\Http\JsonResponse
+    {
+        $this->authorize('view', $database);
+
+        $firstUser = $database->databaseUsers()->first();
+
+        if (! $firstUser || ! $database->server) {
+            return response()->json(['error' => 'No credentials available.'], 404);
+        }
+
+        $host = $database->server->ip;
+        $port = $database->type === 'mysql' ? '3306' : '5432';
+        $password = Crypt::decryptString($firstUser->password_encrypted);
+        $driver = $database->type === 'mysql' ? 'mysql' : 'postgresql';
+        $laravelDriver = $database->type === 'mysql' ? 'mysql' : 'pgsql';
+
+        return response()->json([
+            'password' => $password,
+            'connection_string' => "{$driver}://{$firstUser->username}:{$password}@{$host}:{$port}/{$database->name}",
+            'laravel_env' => "DB_CONNECTION={$laravelDriver}\nDB_HOST={$host}\nDB_PORT={$port}\nDB_DATABASE={$database->name}\nDB_USERNAME={$firstUser->username}\nDB_PASSWORD={$password}",
+            'database_url' => "{$driver}://{$firstUser->username}:{$password}@{$host}:{$port}/{$database->name}",
         ]);
     }
 

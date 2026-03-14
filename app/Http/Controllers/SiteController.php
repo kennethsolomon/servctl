@@ -103,6 +103,7 @@ final class SiteController extends Controller
 
         $site->load(['server', 'deployments' => fn ($q) => $q->latest()->limit(10), 'linkedDatabase.server', 'linkedDatabase.databaseUsers']);
 
+        // Connection info without sensitive fields — password fetched on-demand via DatabaseController::revealCredentials()
         $connectionInfo = null;
         $linkedDb = $site->linkedDatabase;
 
@@ -110,18 +111,11 @@ final class SiteController extends Controller
             $firstUser = $linkedDb->databaseUsers->first();
 
             if ($firstUser && $linkedDb->server) {
-                $host = $linkedDb->server->ip;
-                $port = $linkedDb->type === 'mysql' ? '3306' : '5432';
-                $password = Crypt::decryptString($firstUser->password_encrypted);
-                $driver = $linkedDb->type === 'mysql' ? 'mysql' : 'postgresql';
-
                 $connectionInfo = [
-                    'host' => $host,
-                    'port' => $port,
+                    'host' => $linkedDb->server->ip,
+                    'port' => $linkedDb->type === 'mysql' ? '3306' : '5432',
                     'database' => $linkedDb->name,
                     'username' => $firstUser->username,
-                    'password' => $password,
-                    'connection_string' => "{$driver}://{$firstUser->username}:{$password}@{$host}:{$port}/{$linkedDb->name}",
                 ];
             }
         }
