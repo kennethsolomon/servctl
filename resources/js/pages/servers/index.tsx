@@ -74,7 +74,7 @@ export default function ServersIndex({ servers }: { servers: Server[] }) {
                                 {servers.map((server) => (
                                     <TableRow key={server.id} className="cursor-pointer" onClick={() => window.location.href = `/servers/${server.id}`}>
                                         <TableCell>
-                                            <div className={`h-2 w-2 rounded-full ${server.status === 'online' ? 'bg-green-500' : 'bg-red-500'}`} />
+                                            <div className={`h-2 w-2 rounded-full ${server.status === 'active' || server.status === 'online' ? 'bg-green-500' : server.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'}`} />
                                         </TableCell>
                                         <TableCell className="font-medium font-mono">{server.name}</TableCell>
                                         <TableCell className="font-mono text-muted-foreground">{server.ip}</TableCell>

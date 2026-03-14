@@ -149,7 +149,7 @@ export default function Dashboard({ serverCount, siteCount, deploymentCount, upt
                             ) : (
                                 recentServers.map((server) => (
                                     <div key={server.id} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
-                                        <div className={`h-2 w-2 rounded-full ${server.status === 'online' ? 'bg-green-500' : 'bg-red-500'}`} />
+                                        <div className={`h-2 w-2 rounded-full ${server.status === 'active' || server.status === 'online' ? 'bg-green-500' : server.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'}`} />
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm font-medium font-mono">{server.name}</p>
                                             <p className="text-xs text-muted-foreground">
