@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class DatabaseBackup extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'database_id',
         'filename',
@@ -26,5 +29,10 @@ final class DatabaseBackup extends Model
     public function database(): BelongsTo
     {
         return $this->belongsTo(Database::class);
+    }
+
+    public function activityProperties(): array
+    {
+        return ['filename' => $this->filename, 'status' => $this->status];
     }
 }

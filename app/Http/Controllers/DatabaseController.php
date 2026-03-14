@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateDatabaseUser;
 use App\Actions\LinkDatabaseToSite;
+use App\Actions\LogActivity;
 use App\Actions\UnlinkDatabaseFromSite;
 use App\Http\Requests\StoreDatabaseRequest;
 use App\Jobs\BackupDatabase;
@@ -159,6 +160,8 @@ final class DatabaseController extends Controller
 
         $this->sshChangePassword($database, $databaseUser->username, $validated['password']);
 
+        LogActivity::log('database_user.password_reset', $databaseUser, ['username' => $databaseUser->username]);
+
         return back()->with('flash', ['message' => 'Password updated.']);
     }
 
@@ -181,12 +184,16 @@ final class DatabaseController extends Controller
 
         app(LinkDatabaseToSite::class)->handle($database, $site, $firstUser);
 
+        LogActivity::log('database.linked_to_site', $database, ['name' => $database->name, 'site' => $site->domain]);
+
         return back()->with('flash', ['message' => "Database linked to {$site->domain}."]);
     }
 
     public function unlinkSite(Project $project, Database $database): RedirectResponse
     {
         $this->authorize('update', $database);
+
+        LogActivity::log('database.unlinked_from_site', $database, ['name' => $database->name]);
 
         app(UnlinkDatabaseFromSite::class)->handle($database);
 
@@ -201,6 +208,8 @@ final class DatabaseController extends Controller
             'status' => 'pending',
         ]);
 
+        LogActivity::log('database.backup_started', $database, ['name' => $database->name]);
+
         BackupDatabase::dispatch($backup);
 
         return back()->with('flash', ['message' => 'Backup has been queued.']);
@@ -211,6 +220,8 @@ final class DatabaseController extends Controller
         $this->authorize('update', $database);
 
         abort_unless($databaseBackup->database_id === $database->id, 404);
+
+        LogActivity::log('database.restore_started', $database, ['name' => $database->name]);
 
         RestoreDatabase::dispatch($databaseBackup);
 

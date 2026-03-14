@@ -306,3 +306,42 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - Updated ProjectController to eager-load `linkedSite` on databases
 
 **Vite build:** Passes clean
+
+## 2026-03-15 — Phase 14: Comprehensive Activity Logging
+
+### Steps 14.1–14.2: LogsActivity trait + Observer + LogActivity update
+- Created `app/Concerns/LogsActivity.php` — trait with `bootLogsActivity()` (registers observer), abstract `activityProperties()`, and `activityActionPrefix()` (snake_case model name)
+- Created `app/Observers/ActivityLogObserver.php` — handles created/updated/deleted events, derives action key, skips when no auth or no dirty attributes
+- Updated `app/Actions/LogActivity.php` — added optional `?int $userId` parameter for job context
+- Created `tests/Feature/ActivityLogTest.php` — 8 tests covering observer events, skip conditions, explicit userId, activity page
+
+### Step 14.3: Added LogsActivity trait to 15 models
+- Project, Server, Site, Deployment, Database, DatabaseUser, DatabaseBackup, MailDomain, Mailbox, MailAlias, SourceProvider, ProviderCredential, EnvironmentVariable, SiteDomain, Service
+- Each model implements `activityProperties()` returning relevant attributes
+
+### Step 14.4: Removed duplicate manual CRUD logging
+- Removed `LogActivity::log()` calls for project.created, project.deleted from ProjectController
+- Removed server.created, server.deleted from ServerController
+- Removed site.created from SiteController
+- Kept site.deployed, site.rollback in DeployController (custom actions)
+
+### Step 14.5: Added manual logging for 17 custom actions
+- ServerController: connection_tested, bootstrap_started
+- SiteController: ssl_requested, provisioned
+- DatabaseController: backup_started, restore_started, linked_to_site, unlinked_from_site, password_reset
+- MailController: dns_verified, dkim_regenerated, mode_changed, spam_filtering_toggled, webmail_toggled (x2 for enable/disable)
+- SourceProviderController: connected
+
+### Step 14.6: Backend pagination + filtering
+- Updated ActivityController: paginate(25), resource_type filter (maps snake_case to FQCN), action filter (exact or suffix match), passes filter options to frontend
+
+### Step 14.7: Frontend activity page redesign
+- Extended actionConfig from 9 to 55+ entries covering all model CRUD + custom actions
+- Added filter toolbar: Resource type Select + Action type Select + Clear filters button
+- Added pagination controls: Previous/Next buttons + "Page X of Y"
+- Total count badge in card header
+- Empty state differentiates "no activity" vs "no matches for filters"
+
+### Verification
+- Vite build: passes
+- Pest: 95 tests, 431 assertions — all green

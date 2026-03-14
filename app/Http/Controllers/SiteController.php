@@ -58,8 +58,6 @@ final class SiteController extends Controller
 
         $site = $request->user()->sites()->create($validated);
 
-        LogActivity::log('site.created', $site, ['domain' => $site->domain, 'type' => $site->type]);
-
         (new SetupDefaultEnvVars)->execute($site);
 
         ProvisionSiteJob::dispatch($site);
@@ -219,6 +217,8 @@ final class SiteController extends Controller
 
         $site->update(['ssl_status' => 'pending']);
 
+        LogActivity::log('site.ssl_requested', $site, ['domain' => $site->domain]);
+
         RequestSslCertificate::dispatch($site);
 
         return back()->with('flash', ['message' => 'SSL certificate request started.']);
@@ -227,6 +227,8 @@ final class SiteController extends Controller
     public function provision(Project $project, Site $site): RedirectResponse
     {
         $this->authorize('update', $site);
+
+        LogActivity::log('site.provisioned', $site, ['domain' => $site->domain]);
 
         ProvisionSiteJob::dispatch($site);
 

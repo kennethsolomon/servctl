@@ -213,3 +213,77 @@ Plus framework-specific copy blocks:
 
 ### Open Questions
 - None — approach approved
+
+---
+
+## Phase 14: Comprehensive Activity Logging (2026-03-15)
+
+### Problem
+Activity logging only covers 7 out of 50+ user-facing operations (~14% coverage). Database, mail, provider, environment variable, site domain, and many site/server operations are completely unlogged. The activity page is also limited — no pagination, no filtering, hardcoded to 50 entries.
+
+### Current State
+**Logged (7 actions in 4 controllers):**
+- `project.created`, `project.deleted` (ProjectController)
+- `server.created`, `server.deleted` (ServerController)
+- `site.created` (SiteController)
+- `site.deployed`, `site.rollback` (DeployController)
+
+**Not logged (40+ operations):**
+- All database operations (create, delete, user create/delete, link/unlink, backup, restore)
+- All mail operations (domain CRUD, mailbox CRUD, alias CRUD, spam toggle, webmail toggle, DKIM regen)
+- Site deletion, settings update, SSL request, provisioning, worker/scheduler management
+- Provider credentials CRUD, source provider connect/disconnect
+- Environment variable changes, site domain changes
+
+**Frontend limitations:**
+- No pagination (last 50 entries only)
+- No filtering by resource type or action
+- Frontend has icon configs for `database.created`/`database.deleted` but they're never triggered
+
+### Chosen Approach: Observer for CRUD + Manual for Custom Actions (Approach B)
+
+**1. `LogsActivity` trait + Observer for automatic CRUD logging:**
+- Trait added to all models that should be tracked
+- Observer auto-logs `created`, `updated`, `deleted` model events
+- Action names derived from model: `database.created`, `server.deleted`, `mail_domain.updated`
+- Properties auto-captured from model attributes (configurable per model)
+
+**2. Manual `LogActivity::log()` for domain-specific actions:**
+- Deploy, rollback, backup, restore, link/unlink, toggle spam, enable/disable webmail, DKIM regeneration
+- These get semantic action names: `database.backup_started`, `mail.spam_filtering_enabled`, `site.ssl_requested`
+- Called explicitly in controllers/jobs where the action happens
+
+**3. Frontend: Pagination + Filtering:**
+- Cursor-based pagination (efficient for append-only logs)
+- Filter by resource type dropdown (Server, Site, Database, Mail, Provider, etc.)
+- Filter by action type (created, deleted, deployed, etc.)
+- Infinite scroll or "Load more" pattern
+
+### Models to Add `LogsActivity` Trait
+All relevant models: Project, Server, Site, Deployment, Database, DatabaseUser, MailDomain, Mailbox, MailAlias, SourceProvider, ProviderCredential, EnvironmentVariable, SiteDomain, Service, DatabaseBackup
+
+Exclude: ServerMetric (too noisy), ActivityLog (self-referential), ServerSshKey (internal)
+
+### Custom Actions to Log Manually
+| Action | Key | Where |
+|--------|-----|-------|
+| Deploy | `site.deployed` | DeployController (existing) |
+| Rollback | `site.rollback` | DeployController (existing) |
+| Test connection | `server.connection_tested` | ServerController |
+| Bootstrap | `server.bootstrap_started` | ServerController |
+| SSL request | `site.ssl_requested` | SiteController |
+| Site provisioning | `site.provisioned` | SiteController |
+| Database backup | `database.backup_started` | DatabaseController |
+| Database restore | `database.restore_started` | DatabaseController |
+| Database link | `database.linked_to_site` | DatabaseController |
+| Database unlink | `database.unlinked_from_site` | DatabaseController |
+| Password reset | `database_user.password_reset` | DatabaseController |
+| DNS verify | `mail_domain.dns_verified` | MailController |
+| DKIM regenerate | `mail_domain.dkim_regenerated` | MailController |
+| Mail mode change | `mail_domain.mode_changed` | MailController |
+| Spam toggle | `mail_domain.spam_filtering_toggled` | MailController |
+| Webmail toggle | `mail_domain.webmail_toggled` | MailController |
+| GitHub connect | `source_provider.connected` | SourceProviderController |
+
+### Phase 14 Open Questions
+- None — approach approved

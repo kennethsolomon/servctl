@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use Database\Factories\SourceProviderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,7 @@ final class SourceProvider extends Model
 {
     /** @use HasFactory<SourceProviderFactory> */
     use HasFactory;
+    use LogsActivity;
 
     protected $fillable = [
         'user_id',
@@ -44,5 +46,10 @@ final class SourceProvider extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function activityProperties(): array
+    {
+        return ['provider' => $this->provider, 'name' => $this->name];
     }
 }

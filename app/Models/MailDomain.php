@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use App\Enums\MailMode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 final class MailDomain extends Model
 {
     use HasFactory;
+    use LogsActivity;
 
     protected $fillable = [
         'server_id',
@@ -62,5 +64,10 @@ final class MailDomain extends Model
     public function mailAliases(): HasMany
     {
         return $this->hasMany(MailAlias::class);
+    }
+
+    public function activityProperties(): array
+    {
+        return ['domain' => $this->domain, 'mail_mode' => $this->mail_mode?->value ?? 'none'];
     }
 }
