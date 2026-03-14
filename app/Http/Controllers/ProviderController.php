@@ -10,6 +10,7 @@ use App\Models\ProviderCredential;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,6 +43,8 @@ final class ProviderController extends Controller
 
     public function destroy(ProviderCredential $providerCredential): RedirectResponse
     {
+        $this->authorize('delete', $providerCredential);
+
         $providerCredential->delete();
 
         return back();
@@ -50,13 +53,13 @@ final class ProviderController extends Controller
     public function createServer(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'provider_credential_id' => ['required', 'exists:provider_credentials,id'],
+            'provider_credential_id' => ['required', Rule::exists('provider_credentials', 'id')->where('user_id', $request->user()->id)],
             'region' => ['required', 'string'],
             'plan' => ['required', 'string'],
             'name' => ['required', 'string', 'max:255'],
         ]);
 
-        $credential = ProviderCredential::findOrFail($validated['provider_credential_id']);
+        $credential = $request->user()->providerCredentials()->findOrFail($validated['provider_credential_id']);
 
         ProvisionServer::dispatch(
             $request->user()->id,

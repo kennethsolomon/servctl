@@ -23,15 +23,15 @@ Route::inertia('/', 'welcome', [
     'canRegister' => Features::enabled(Features::registration()),
 ])->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('servers', [ServerController::class, 'index'])->name('servers.index');
     Route::get('servers/create', [ServerController::class, 'create'])->name('servers.create');
     Route::post('servers', [ServerController::class, 'store'])->name('servers.store');
     Route::get('servers/{server}', [ServerController::class, 'show'])->name('servers.show');
-    Route::post('servers/{server}/test-connection', [ServerController::class, 'testConnection'])->name('servers.test-connection');
-    Route::post('servers/{server}/bootstrap', [ServerController::class, 'bootstrap'])->name('servers.bootstrap');
+    Route::post('servers/{server}/test-connection', [ServerController::class, 'testConnection'])->middleware('throttle:10,1')->name('servers.test-connection');
+    Route::post('servers/{server}/bootstrap', [ServerController::class, 'bootstrap'])->middleware('throttle:5,1')->name('servers.bootstrap');
     Route::post('servers/{server}/refresh-services', [ServerController::class, 'refreshServices'])->name('servers.refresh-services');
     Route::delete('servers/{server}', [ServerController::class, 'destroy'])->name('servers.destroy');
 
@@ -41,7 +41,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('sites/{site}', [SiteController::class, 'show'])->name('sites.show');
     Route::delete('sites/{site}', [SiteController::class, 'destroy'])->name('sites.destroy');
 
-    Route::post('sites/{site}/deploy', [DeployController::class, 'deploy'])->name('sites.deploy');
+    Route::post('sites/{site}/deploy', [DeployController::class, 'deploy'])->middleware('throttle:30,1')->name('sites.deploy');
     Route::get('sites/{site}/deployments/{deployment}', [DeployController::class, 'show'])->name('deployments.show');
     Route::post('sites/{site}/deployments/{deployment}/rollback', [DeployController::class, 'rollback'])->name('deployments.rollback');
 
@@ -84,7 +84,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
     Route::post('providers', [ProviderController::class, 'store'])->name('providers.store');
     Route::delete('providers/{providerCredential}', [ProviderController::class, 'destroy'])->name('providers.destroy');
-    Route::post('providers/create-server', [ProviderController::class, 'createServer'])->name('providers.create-server');
+    Route::post('providers/create-server', [ProviderController::class, 'createServer'])->middleware('throttle:5,1')->name('providers.create-server');
 
     Route::get('activity', [ActivityController::class, 'index'])->name('activity.index');
     Route::get('ssh-keys', [SshKeyController::class, 'index'])->name('ssh-keys.index');
@@ -110,6 +110,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::post('api/webhooks/github/{site}', [WebhookController::class, 'github'])
     ->withoutMiddleware(VerifyCsrfToken::class)
+    ->middleware('throttle:60,1')
     ->name('webhooks.github');
 
 require __DIR__.'/settings.php';

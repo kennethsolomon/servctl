@@ -8,6 +8,7 @@ use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
 use App\Actions\SetupDefaultEnvVars;
 use App\Http\Requests\StoreSiteRequest;
+use App\Rules\ValidDomain;
 use App\Jobs\DeploySite;
 use App\Jobs\ProvisionSiteJob;
 use App\Models\Site;
@@ -58,6 +59,8 @@ final class SiteController extends Controller
 
     public function show(Site $site): Response
     {
+        $this->authorize('view', $site);
+
         return Inertia::render('sites/show', [
             'site' => $site->load(['server', 'deployments' => fn ($q) => $q->latest()->limit(10)]),
         ]);
@@ -65,6 +68,8 @@ final class SiteController extends Controller
 
     public function destroy(Site $site): RedirectResponse
     {
+        $this->authorize('delete', $site);
+
         $site->delete();
 
         return to_route('sites.index');
@@ -72,6 +77,8 @@ final class SiteController extends Controller
 
     public function startWorker(Site $site, ManageWorker $manageWorker): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $manageWorker->start($site);
 
         return back()->with('flash', ['message' => 'Queue worker started.']);
@@ -79,6 +86,8 @@ final class SiteController extends Controller
 
     public function stopWorker(Site $site, ManageWorker $manageWorker): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $manageWorker->stop($site);
 
         return back()->with('flash', ['message' => 'Queue worker stopped.']);
@@ -86,6 +95,8 @@ final class SiteController extends Controller
 
     public function enableScheduler(Site $site, ManageScheduler $manageScheduler): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $manageScheduler->enable($site);
 
         return back()->with('flash', ['message' => 'Scheduler enabled.']);
@@ -93,6 +104,8 @@ final class SiteController extends Controller
 
     public function disableScheduler(Site $site, ManageScheduler $manageScheduler): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $manageScheduler->disable($site);
 
         return back()->with('flash', ['message' => 'Scheduler disabled.']);
@@ -100,6 +113,8 @@ final class SiteController extends Controller
 
     public function provision(Site $site): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         ProvisionSiteJob::dispatch($site);
 
         return back()->with('flash', ['message' => 'Site provisioning started.']);
@@ -107,6 +122,8 @@ final class SiteController extends Controller
 
     public function settings(Site $site): Response
     {
+        $this->authorize('update', $site);
+
         return Inertia::render('sites/settings', [
             'site' => $site->load('server'),
         ]);
@@ -114,8 +131,10 @@ final class SiteController extends Controller
 
     public function updateSettings(Request $request, Site $site): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $validated = $request->validate([
-            'domain' => ['required', 'string', 'max:255'],
+            'domain' => ['required', 'string', 'max:255', new ValidDomain],
             'type' => ['required', 'string', 'in:laravel,nodejs,static'],
             'php_version' => ['nullable', 'string', 'max:10'],
             'web_root' => ['nullable', 'string', 'max:255'],
@@ -129,6 +148,8 @@ final class SiteController extends Controller
 
     public function updateRepository(Request $request, Site $site): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $validated = $request->validate([
             'repository' => ['required', 'string', 'url', 'max:255'],
             'branch' => ['required', 'string', 'max:255'],

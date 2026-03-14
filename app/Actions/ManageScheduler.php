@@ -21,9 +21,12 @@ final class ManageScheduler
         }
 
         $domain = $site->domain;
+        $safeDomain = escapeshellarg($domain);
         $cronLine = "* * * * * cd /home/deploy/{$domain}/current && php artisan schedule:run >> /dev/null 2>&1";
+        $safeCronLine = escapeshellarg($cronLine);
+        $safeGrepPattern = escapeshellarg("{$domain}.*schedule:run");
 
-        $ssh->exec("(crontab -l 2>/dev/null | grep -v '{$domain}.*schedule:run'; echo '{$cronLine}') | crontab -");
+        $ssh->exec("(crontab -l 2>/dev/null | grep -v {$safeGrepPattern}; echo {$safeCronLine}) | crontab -");
         $ssh->disconnect();
 
         $site->update(['scheduler_enabled' => true]);
@@ -38,8 +41,9 @@ final class ManageScheduler
         }
 
         $domain = $site->domain;
+        $safeGrepPattern = escapeshellarg("{$domain}.*schedule:run");
 
-        $ssh->exec("crontab -l 2>/dev/null | grep -v '{$domain}.*schedule:run' | crontab -");
+        $ssh->exec("crontab -l 2>/dev/null | grep -v {$safeGrepPattern} | crontab -");
         $ssh->disconnect();
 
         $site->update(['scheduler_enabled' => false]);

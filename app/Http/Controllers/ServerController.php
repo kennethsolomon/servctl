@@ -41,6 +41,8 @@ final class ServerController extends Controller
 
     public function show(Server $server): Response
     {
+        $this->authorize('view', $server);
+
         $latestMetric = $server->metrics()->latest('recorded_at')->first();
 
         $serverData = $server->load(['sites', 'services', 'sshKey']);
@@ -58,6 +60,8 @@ final class ServerController extends Controller
 
     public function testConnection(Server $server, TestServerConnection $testServerConnection): JsonResponse
     {
+        $this->authorize('view', $server);
+
         $result = $testServerConnection->handle($server);
 
         return response()->json($result);
@@ -65,6 +69,8 @@ final class ServerController extends Controller
 
     public function bootstrap(Server $server): RedirectResponse
     {
+        $this->authorize('update', $server);
+
         BootstrapServer::dispatch($server);
 
         return back()->with('flash', ['message' => 'Server bootstrap has been queued.']);
@@ -72,6 +78,8 @@ final class ServerController extends Controller
 
     public function metrics(Server $server): JsonResponse
     {
+        $this->authorize('view', $server);
+
         $metrics = $server->metrics()
             ->latest('recorded_at')
             ->limit(60)
@@ -82,6 +90,8 @@ final class ServerController extends Controller
 
     public function refreshServices(Server $server, CheckServiceStatus $checkServiceStatus): RedirectResponse
     {
+        $this->authorize('update', $server);
+
         $checkServiceStatus->handle($server);
 
         return back()->with('flash', ['message' => 'Service statuses refreshed.']);
@@ -89,6 +99,8 @@ final class ServerController extends Controller
 
     public function destroy(Server $server): RedirectResponse
     {
+        $this->authorize('delete', $server);
+
         $server->delete();
 
         return to_route('servers.index');

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 final class ProviderCredential extends Model
 {
     protected $fillable = [
+        'user_id',
         'provider',
         'api_key_encrypted',
         'label',

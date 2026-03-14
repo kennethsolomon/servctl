@@ -15,21 +15,25 @@ final class DeploySettingsController extends Controller
 {
     public function show(Site $site): Response
     {
+        $this->authorize('update', $site);
+
         return Inertia::render('sites/deploy-settings', [
             'site' => $site->load('server'),
             'webhookUrl' => url("/api/webhooks/github/{$site->id}"),
-            'webhookSecret' => $site->webhook_secret,
+            'webhookSecret' => $site->webhook_secret ? '********' : null,
         ]);
     }
 
     public function update(Request $request, Site $site): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $validated = $request->validate([
             'deploy_script' => ['nullable', 'string', 'max:10000'],
             'linked_dirs' => ['nullable', 'array'],
-            'linked_dirs.*' => ['string', 'max:255'],
+            'linked_dirs.*' => ['string', 'max:255', 'regex:/^[a-zA-Z0-9_\-\/]+$/', 'not_regex:/\.\./'],
             'linked_files' => ['nullable', 'array'],
-            'linked_files.*' => ['string', 'max:255'],
+            'linked_files.*' => ['string', 'max:255', 'regex:/^[a-zA-Z0-9_\-\/\.]+$/', 'not_regex:/\.\./'],
         ]);
 
         $site->update($validated);
@@ -39,10 +43,14 @@ final class DeploySettingsController extends Controller
 
     public function regenerateWebhookSecret(Site $site): RedirectResponse
     {
+        $this->authorize('update', $site);
+
+        $newSecret = Str::random(40);
+
         $site->update([
-            'webhook_secret' => Str::random(40),
+            'webhook_secret' => $newSecret,
         ]);
 
-        return back()->with('flash', ['message' => 'Webhook secret regenerated.']);
+        return back()->with('flash', ['message' => 'Webhook secret regenerated.', 'webhookSecret' => $newSecret]);
     }
 }

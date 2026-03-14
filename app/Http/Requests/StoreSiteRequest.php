@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Rules\ValidDomain;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 final class StoreSiteRequest extends FormRequest
 {
@@ -20,8 +22,8 @@ final class StoreSiteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'server_id' => ['required', 'exists:servers,id'],
-            'domain' => ['required', 'string', 'max:255'],
+            'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $this->user()->id)],
+            'domain' => ['required', 'string', 'max:255', new ValidDomain],
             'type' => ['required', 'in:laravel,nodejs,static'],
             'php_version' => ['nullable', 'string'],
             'repository' => ['nullable', 'url'],

@@ -12,6 +12,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
@@ -30,6 +31,8 @@ final class RestoreDatabase implements ShouldQueue
         $sshKey = $server->sshKey;
 
         if (! $sshKey) {
+            $this->backup->update(['status' => 'failed']);
+
             return;
         }
 
@@ -42,21 +45,33 @@ final class RestoreDatabase implements ShouldQueue
             $ssh->setTimeout(300);
 
             if (! $ssh->login($server->ssh_user, $privateKey)) {
+                $this->backup->update(['status' => 'failed']);
+
                 return;
             }
 
             $name = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
+            $safeName = escapeshellarg($name);
+
             $filename = $this->backup->filename;
+            if (! preg_match('/^[a-zA-Z0-9_]+_\d{4}_\d{2}_\d{2}_\d{6}\.sql\.gz$/', (string) $filename)) {
+                $this->backup->update(['status' => 'failed']);
+                $ssh->disconnect();
+
+                return;
+            }
+            $safeFilename = escapeshellarg($filename);
 
             if ($database->type === 'mysql') {
-                $ssh->exec("gunzip -c /home/backups/{$filename} | mysql {$name}");
+                $ssh->exec("gunzip -c /home/backups/{$safeFilename} | mysql {$safeName}");
             } else {
-                $ssh->exec("gunzip -c /home/backups/{$filename} | sudo -u postgres psql {$name}");
+                $ssh->exec("gunzip -c /home/backups/{$safeFilename} | sudo -u postgres psql {$safeName}");
             }
 
             $ssh->disconnect();
-        } catch (Throwable) {
-            // Restore failed silently
+        } catch (Throwable $e) {
+            Log::error('Database restore failed', ['backup_id' => $this->backup->id, 'error' => $e->getMessage()]);
+            $this->backup->update(['status' => 'failed']);
         }
     }
 }

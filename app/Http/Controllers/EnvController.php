@@ -16,6 +16,8 @@ final class EnvController extends Controller
 {
     public function index(Site $site): Response
     {
+        $this->authorize('update', $site);
+
         $envVars = $site->environmentVariables->map(fn (EnvironmentVariable $var) => [
             'id' => $var->id,
             'key' => $var->key,
@@ -30,6 +32,8 @@ final class EnvController extends Controller
 
     public function store(Request $request, Site $site): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $validated = $request->validate([
             'key' => ['required', 'string', 'max:255'],
             'value' => ['required', 'string'],
@@ -45,6 +49,10 @@ final class EnvController extends Controller
 
     public function update(Request $request, Site $site, EnvironmentVariable $environmentVariable): RedirectResponse
     {
+        $this->authorize('update', $site);
+
+        abort_unless($environmentVariable->site_id === $site->id, 404);
+
         $validated = $request->validate([
             'value' => ['required', 'string'],
         ]);
@@ -58,6 +66,10 @@ final class EnvController extends Controller
 
     public function destroy(Site $site, EnvironmentVariable $environmentVariable): RedirectResponse
     {
+        $this->authorize('update', $site);
+
+        abort_unless($environmentVariable->site_id === $site->id, 404);
+
         $environmentVariable->delete();
 
         return back()->with('flash', ['message' => 'Environment variable deleted.']);
@@ -65,6 +77,8 @@ final class EnvController extends Controller
 
     public function bulkStore(Request $request, Site $site): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $validated = $request->validate([
             'content' => ['required', 'string'],
         ]);

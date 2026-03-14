@@ -7,6 +7,7 @@ namespace App\Actions;
 use Throwable;
 use App\Models\Server;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
@@ -39,7 +40,9 @@ final class TestServerConnection
 
             return ['success' => true, 'message' => 'Connection successful.'];
         } catch (Throwable $e) {
-            return ['success' => false, 'message' => 'Connection failed: '.$e->getMessage()];
+            Log::error('SSH connection failed', ['server_id' => $server->id, 'error' => $e->getMessage()]);
+
+            return ['success' => false, 'message' => 'Connection failed. Check your server IP, port, and SSH key configuration.'];
         }
     }
 }

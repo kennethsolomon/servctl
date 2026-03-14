@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Site;
 use App\Models\SiteDomain;
+use App\Rules\ValidDomain;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,6 +16,8 @@ final class DomainController extends Controller
 {
     public function index(Site $site): Response
     {
+        $this->authorize('update', $site);
+
         return Inertia::render('sites/domains', [
             'site' => $site,
             'domains' => $site->domains()->latest()->get(),
@@ -23,8 +26,10 @@ final class DomainController extends Controller
 
     public function store(Request $request, Site $site): RedirectResponse
     {
+        $this->authorize('update', $site);
+
         $validated = $request->validate([
-            'domain' => ['required', 'string', 'max:255', 'unique:site_domains,domain'],
+            'domain' => ['required', 'string', 'max:255', 'unique:site_domains,domain', new ValidDomain],
         ]);
 
         $site->domains()->create($validated);
@@ -34,6 +39,10 @@ final class DomainController extends Controller
 
     public function update(Request $request, Site $site, SiteDomain $siteDomain): RedirectResponse
     {
+        $this->authorize('update', $site);
+
+        abort_unless($siteDomain->site_id === $site->id, 404);
+
         $validated = $request->validate([
             'force_https' => ['sometimes', 'boolean'],
             'www_redirect' => ['sometimes', 'boolean'],
@@ -51,6 +60,10 @@ final class DomainController extends Controller
 
     public function destroy(Site $site, SiteDomain $siteDomain): RedirectResponse
     {
+        $this->authorize('update', $site);
+
+        abort_unless($siteDomain->site_id === $site->id, 404);
+
         $siteDomain->delete();
 
         return back()->with('flash', ['message' => 'Domain deleted.']);

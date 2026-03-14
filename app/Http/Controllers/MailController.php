@@ -9,6 +9,7 @@ use App\Models\Mailbox;
 use App\Models\MailDomain;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +38,7 @@ final class MailController extends Controller
     {
         $validated = $request->validate([
             'domain' => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z0-9][a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}$/'],
-            'server_id' => ['required', 'exists:servers,id'],
+            'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $request->user()->id)],
         ]);
 
         $mailDomain = $request->user()->mailDomains()->create($validated);
@@ -47,6 +48,8 @@ final class MailController extends Controller
 
     public function showDomain(MailDomain $mailDomain): Response
     {
+        $this->authorize('view', $mailDomain);
+
         return Inertia::render('mail/show-domain', [
             'mailDomain' => $mailDomain->load(['server', 'mailboxes', 'mailAliases']),
         ]);
@@ -54,6 +57,8 @@ final class MailController extends Controller
 
     public function destroyDomain(MailDomain $mailDomain): RedirectResponse
     {
+        $this->authorize('delete', $mailDomain);
+
         $mailDomain->delete();
 
         return to_route('mail.index');
@@ -61,6 +66,8 @@ final class MailController extends Controller
 
     public function verifyDns(MailDomain $mailDomain): RedirectResponse
     {
+        $this->authorize('update', $mailDomain);
+
         $domain = $mailDomain->domain;
         $results = [];
         $allPassed = true;
@@ -116,6 +123,8 @@ final class MailController extends Controller
 
     public function storeMailbox(Request $request, MailDomain $mailDomain): RedirectResponse
     {
+        $this->authorize('update', $mailDomain);
+
         $validated = $request->validate([
             'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'min:8'],
@@ -135,6 +144,10 @@ final class MailController extends Controller
 
     public function destroyMailbox(MailDomain $mailDomain, Mailbox $mailbox): RedirectResponse
     {
+        $this->authorize('update', $mailDomain);
+
+        abort_unless($mailbox->mail_domain_id === $mailDomain->id, 404);
+
         $mailbox->delete();
 
         return back()->with('flash', ['message' => 'Mailbox deleted.']);
@@ -142,6 +155,8 @@ final class MailController extends Controller
 
     public function storeAlias(Request $request, MailDomain $mailDomain): RedirectResponse
     {
+        $this->authorize('update', $mailDomain);
+
         $validated = $request->validate([
             'source' => ['required', 'string', 'max:255'],
             'destination' => ['required', 'string', 'max:255', 'email'],
@@ -154,6 +169,10 @@ final class MailController extends Controller
 
     public function destroyAlias(MailDomain $mailDomain, MailAlias $mailAlias): RedirectResponse
     {
+        $this->authorize('update', $mailDomain);
+
+        abort_unless($mailAlias->mail_domain_id === $mailDomain->id, 404);
+
         $mailAlias->delete();
 
         return back()->with('flash', ['message' => 'Alias deleted.']);

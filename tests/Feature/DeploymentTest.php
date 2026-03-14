@@ -97,7 +97,7 @@ final class DeploymentTest extends TestCase
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
             ->component('deployments/index')
-            ->has('deployments', 2)
+            ->has('deployments.data', 2)
         );
     }
 }

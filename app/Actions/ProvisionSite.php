@@ -38,15 +38,15 @@ final class ProvisionSite
             }
 
             $domain = $site->domain;
+            $safeDomain = escapeshellarg($domain);
 
-            $ssh->exec("mkdir -p /home/deploy/{$domain}/{current,releases,shared}");
-            $ssh->exec("mkdir -p /home/deploy/{$domain}/shared/{storage,bootstrap/cache}");
+            $ssh->exec("mkdir -p /home/deploy/{$safeDomain}/{current,releases,shared}");
+            $ssh->exec("mkdir -p /home/deploy/{$safeDomain}/shared/{storage,bootstrap/cache}");
 
             $nginxConfig = $this->generateNginxConfig($site);
-            $escapedConfig = str_replace("'", "'\\''", $nginxConfig);
-            $ssh->exec("echo '{$escapedConfig}' | sudo tee /etc/nginx/sites-available/{$domain}");
+            $ssh->exec("echo " . escapeshellarg($nginxConfig) . " | sudo tee /etc/nginx/sites-available/{$safeDomain}");
 
-            $ssh->exec("sudo ln -sf /etc/nginx/sites-available/{$domain} /etc/nginx/sites-enabled/");
+            $ssh->exec("sudo ln -sf /etc/nginx/sites-available/{$safeDomain} /etc/nginx/sites-enabled/");
 
             $testResult = trim($ssh->exec('sudo nginx -t 2>&1'));
             if (str_contains($testResult, 'failed')) {
@@ -57,7 +57,7 @@ final class ProvisionSite
             }
 
             $ssh->exec('sudo systemctl reload nginx');
-            $ssh->exec("sudo certbot --nginx -d {$domain} --non-interactive --agree-tos --email admin@{$domain} 2>&1");
+            $ssh->exec("sudo certbot --nginx -d {$safeDomain} --non-interactive --agree-tos --email admin@{$safeDomain} 2>&1");
 
             $ssh->disconnect();
 

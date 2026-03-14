@@ -14,6 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
@@ -71,17 +72,25 @@ final class DeploySite implements ShouldQueue
             $repository = $site->repository;
             $deploymentId = $this->deployment->id;
             $basePath = config('servctl.deploy_path', '/home/deploy');
+
+            $safeDomain = escapeshellarg($domain);
+            $safeBranch = escapeshellarg($branch);
+            $safeRepository = escapeshellarg($repository);
+            $safeBasePath = escapeshellarg($basePath);
+
             $releaseDir = "{$basePath}/{$domain}/releases/{$deploymentId}";
             $sharedDir = "{$basePath}/{$domain}/shared";
+            $safeReleaseDir = escapeshellarg($releaseDir);
+            $safeSharedDir = escapeshellarg($sharedDir);
 
             if ($site->deploy_script) {
                 $commands = array_filter(array_map(trim(...), explode("\n", (string) $site->deploy_script)));
             } else {
                 $commands = [
-                    "mkdir -p {$releaseDir}",
-                    "git clone -b {$branch} {$repository} {$releaseDir}",
-                    "cd {$releaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
-                    "cd {$releaseDir} && cp .env.example .env 2>/dev/null || true",
+                    "mkdir -p {$safeReleaseDir}",
+                    "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                    "cd {$safeReleaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
+                    "cd {$safeReleaseDir} && cp .env.example .env 2>/dev/null || true",
                 ];
             }
 
@@ -89,26 +98,29 @@ final class DeploySite implements ShouldQueue
             $linkedFiles = $site->linked_files ?? [];
 
             if ($linkedDirs !== [] || $linkedFiles !== []) {
-                $commands[] = "mkdir -p {$sharedDir}";
+                $commands[] = "mkdir -p {$safeSharedDir}";
 
                 foreach ($linkedDirs as $dir) {
-                    $commands[] = "mkdir -p {$sharedDir}/{$dir}";
-                    $commands[] = "rm -rf {$releaseDir}/{$dir}";
-                    $commands[] = "ln -sfn {$sharedDir}/{$dir} {$releaseDir}/{$dir}";
+                    $safeDir = escapeshellarg($dir);
+                    $commands[] = "mkdir -p {$safeSharedDir}/{$safeDir}";
+                    $commands[] = "rm -rf {$safeReleaseDir}/{$safeDir}";
+                    $commands[] = "ln -sfn {$safeSharedDir}/{$safeDir} {$safeReleaseDir}/{$safeDir}";
                 }
 
                 foreach ($linkedFiles as $file) {
+                    $safeFile = escapeshellarg($file);
                     $fileDir = dirname((string) $file);
                     if ($fileDir !== '.') {
-                        $commands[] = "mkdir -p {$sharedDir}/{$fileDir}";
+                        $safeFileDir = escapeshellarg($fileDir);
+                        $commands[] = "mkdir -p {$safeSharedDir}/{$safeFileDir}";
                     }
-                    $commands[] = "test -f {$sharedDir}/{$file} || touch {$sharedDir}/{$file}";
-                    $commands[] = "ln -sfn {$sharedDir}/{$file} {$releaseDir}/{$file}";
+                    $commands[] = "test -f {$safeSharedDir}/{$safeFile} || touch {$safeSharedDir}/{$safeFile}";
+                    $commands[] = "ln -sfn {$safeSharedDir}/{$safeFile} {$safeReleaseDir}/{$safeFile}";
                 }
             }
 
             // Symlink current release
-            $commands[] = "ln -sfn {$releaseDir} {$basePath}/{$domain}/current";
+            $commands[] = "ln -sfn {$safeReleaseDir} " . escapeshellarg("{$basePath}/{$domain}/current");
 
             foreach ($commands as $command) {
                 $logLine = "$ {$command}";
@@ -134,8 +146,7 @@ final class DeploySite implements ShouldQueue
                     $value = Crypt::decryptString($var->value_encrypted);
                     $envContent .= "{$var->key}={$value}\n";
                 }
-                $escapedContent = str_replace("'", "'\\''", $envContent);
-                $envCommand = "echo '{$escapedContent}' > {$basePath}/{$domain}/current/.env";
+                $envCommand = "echo " . escapeshellarg($envContent) . " > " . escapeshellarg("{$basePath}/{$domain}/current/.env");
 
                 $logLine = '$ [writing .env from servctl environment variables]';
                 $log .= $logLine."\n";
@@ -151,12 +162,13 @@ final class DeploySite implements ShouldQueue
             }
 
             // Post-deploy Laravel commands
+            $safeCurrentDir = escapeshellarg("{$basePath}/{$domain}/current");
             $postDeployCommands = [
-                "cd {$basePath}/{$domain}/current && php artisan key:generate --force 2>&1 || true",
-                "cd {$basePath}/{$domain}/current && php artisan migrate --force 2>&1 || true",
-                "cd {$basePath}/{$domain}/current && php artisan storage:link 2>&1 || true",
-                "cd {$basePath}/{$domain}/current && php artisan config:cache 2>&1 || true",
-                "cd {$basePath}/{$domain}/current && php artisan route:cache 2>&1 || true",
+                "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
+                "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
+                "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
+                "cd {$safeCurrentDir} && php artisan config:cache 2>&1 || true",
+                "cd {$safeCurrentDir} && php artisan route:cache 2>&1 || true",
             ];
 
             foreach ($postDeployCommands as $command) {
@@ -185,14 +197,15 @@ final class DeploySite implements ShouldQueue
             ]);
             $this->broadcastLog('Deploy complete.', 'success');
         } catch (Throwable $e) {
-            $log .= "\nError: {$e->getMessage()}\n";
+            Log::error('Deploy failed', ['deployment_id' => $this->deployment->id, 'error' => $e->getMessage()]);
+            $log .= "\nDeployment failed. Check server connectivity and configuration.\n";
 
             $this->deployment->update([
                 'status' => 'failed',
                 'log' => $log,
                 'duration' => $startTime->diffInSeconds(Carbon::now()),
             ]);
-            $this->broadcastLog("Error: {$e->getMessage()}", 'failed');
+            $this->broadcastLog('Deployment failed. Check server connectivity and configuration.', 'failed');
         }
     }
 

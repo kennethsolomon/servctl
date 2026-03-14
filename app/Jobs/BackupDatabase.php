@@ -50,18 +50,20 @@ final class BackupDatabase implements ShouldQueue
             }
 
             $name = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
+            $safeName = escapeshellarg($name);
             $timestamp = now()->format('Y_m_d_His');
             $filename = "{$name}_{$timestamp}.sql.gz";
+            $safeFilename = escapeshellarg($filename);
 
             $ssh->exec('mkdir -p /home/backups');
 
             if ($database->type === 'mysql') {
-                $ssh->exec("mysqldump {$name} | gzip > /home/backups/{$filename}");
+                $ssh->exec("mysqldump {$safeName} | gzip > /home/backups/{$safeFilename}");
             } else {
-                $ssh->exec("sudo -u postgres pg_dump {$name} | gzip > /home/backups/{$filename}");
+                $ssh->exec("sudo -u postgres pg_dump {$safeName} | gzip > /home/backups/{$safeFilename}");
             }
 
-            $sizeOutput = trim($ssh->exec("stat -c%s /home/backups/{$filename} 2>/dev/null || stat -f%z /home/backups/{$filename} 2>/dev/null"));
+            $sizeOutput = trim($ssh->exec("stat -c%s /home/backups/{$safeFilename} 2>/dev/null || stat -f%z /home/backups/{$safeFilename} 2>/dev/null"));
             $size = is_numeric($sizeOutput) ? (int) $sizeOutput : null;
 
             $ssh->disconnect();

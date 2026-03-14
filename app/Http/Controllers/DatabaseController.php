@@ -49,6 +49,8 @@ final class DatabaseController extends Controller
 
     public function show(Database $database): Response
     {
+        $this->authorize('view', $database);
+
         return Inertia::render('databases/show', [
             'database' => $database->load(['server', 'databaseUsers', 'backups']),
             'sites' => $database->user->sites()->get(['id', 'domain']),
@@ -57,6 +59,8 @@ final class DatabaseController extends Controller
 
     public function destroy(Database $database): RedirectResponse
     {
+        $this->authorize('delete', $database);
+
         $database->delete();
 
         return to_route('databases.index');
@@ -64,6 +68,8 @@ final class DatabaseController extends Controller
 
     public function storeUser(Request $request, Database $database): RedirectResponse
     {
+        $this->authorize('update', $database);
+
         $validated = $request->validate([
             'username' => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z][a-zA-Z0-9_]*$/'],
             'password' => ['required', 'string', 'min:8'],
@@ -81,6 +87,10 @@ final class DatabaseController extends Controller
 
     public function destroyUser(Database $database, DatabaseUser $databaseUser): RedirectResponse
     {
+        $this->authorize('update', $database);
+
+        abort_unless($databaseUser->database_id === $database->id, 404);
+
         $this->sshDropUser($database, $databaseUser->username);
 
         $databaseUser->delete();
@@ -90,6 +100,10 @@ final class DatabaseController extends Controller
 
     public function resetPassword(Request $request, Database $database, DatabaseUser $databaseUser): RedirectResponse
     {
+        $this->authorize('update', $database);
+
+        abort_unless($databaseUser->database_id === $database->id, 404);
+
         $validated = $request->validate([
             'password' => ['required', 'string', 'min:8'],
         ]);
@@ -105,6 +119,8 @@ final class DatabaseController extends Controller
 
     public function linkSite(Request $request, Database $database): RedirectResponse
     {
+        $this->authorize('update', $database);
+
         $validated = $request->validate([
             'site_id' => ['required', 'exists:sites,id'],
         ]);
@@ -134,6 +150,8 @@ final class DatabaseController extends Controller
 
     public function backup(Database $database): RedirectResponse
     {
+        $this->authorize('update', $database);
+
         $backup = $database->backups()->create([
             'status' => 'pending',
         ]);
@@ -145,6 +163,10 @@ final class DatabaseController extends Controller
 
     public function restore(Database $database, DatabaseBackup $databaseBackup): RedirectResponse
     {
+        $this->authorize('update', $database);
+
+        abort_unless($databaseBackup->database_id === $database->id, 404);
+
         RestoreDatabase::dispatch($databaseBackup);
 
         return back()->with('flash', ['message' => 'Restore has been queued.']);
@@ -187,15 +209,14 @@ final class DatabaseController extends Controller
 
         $name = preg_replace('/[^a-zA-Z0-9_]/', '', $database->name);
         $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);
-        $safePass = addslashes($password);
 
         if ($database->type === 'mysql') {
-            $ssh->exec("mysql -e \"CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$safePass}'\"");
-            $ssh->exec("mysql -e \"GRANT ALL PRIVILEGES ON \`{$name}\`.* TO '{$safeUser}'@'%'\"");
+            $ssh->exec("MYSQL_PWD=" . escapeshellarg($password) . " mysql -e " . escapeshellarg("CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$password}'"));
+            $ssh->exec("mysql -e " . escapeshellarg("GRANT ALL PRIVILEGES ON \`{$name}\`.* TO '{$safeUser}'@'%'"));
             $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
         } else {
-            $ssh->exec("sudo -u postgres psql -c \"CREATE USER {$safeUser} WITH PASSWORD '{$safePass}'\"");
-            $ssh->exec("sudo -u postgres psql -c \"GRANT ALL PRIVILEGES ON DATABASE {$name} TO {$safeUser}\"");
+            $ssh->exec("PGPASSWORD=" . escapeshellarg($password) . " sudo -u postgres psql -c " . escapeshellarg("CREATE USER {$safeUser} WITH PASSWORD '{$password}'"));
+            $ssh->exec("sudo -u postgres psql -c " . escapeshellarg("GRANT ALL PRIVILEGES ON DATABASE {$name} TO {$safeUser}"));
         }
 
         $ssh->disconnect();
@@ -212,9 +233,9 @@ final class DatabaseController extends Controller
         $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);
 
         if ($database->type === 'mysql') {
-            $ssh->exec("mysql -e \"DROP USER IF EXISTS '{$safeUser}'@'%'\"");
+            $ssh->exec("mysql -e " . escapeshellarg("DROP USER IF EXISTS '{$safeUser}'@'%'"));
         } else {
-            $ssh->exec("sudo -u postgres psql -c \"DROP USER IF EXISTS {$safeUser}\"");
+            $ssh->exec("sudo -u postgres psql -c " . escapeshellarg("DROP USER IF EXISTS {$safeUser}"));
         }
 
         $ssh->disconnect();
@@ -229,12 +250,11 @@ final class DatabaseController extends Controller
         }
 
         $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);
-        $safePass = addslashes($password);
 
         if ($database->type === 'mysql') {
-            $ssh->exec("mysql -e \"ALTER USER '{$safeUser}'@'%' IDENTIFIED BY '{$safePass}'\"");
+            $ssh->exec("MYSQL_PWD=" . escapeshellarg($password) . " mysql -e " . escapeshellarg("ALTER USER '{$safeUser}'@'%' IDENTIFIED BY '{$password}'"));
         } else {
-            $ssh->exec("sudo -u postgres psql -c \"ALTER USER {$safeUser} WITH PASSWORD '{$safePass}'\"");
+            $ssh->exec("PGPASSWORD=" . escapeshellarg($password) . " sudo -u postgres psql -c " . escapeshellarg("ALTER USER {$safeUser} WITH PASSWORD '{$password}'"));
         }
 
         $ssh->disconnect();

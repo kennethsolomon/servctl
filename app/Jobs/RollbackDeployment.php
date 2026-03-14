@@ -12,6 +12,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 
@@ -30,6 +31,8 @@ final class RollbackDeployment implements ShouldQueue
         $sshKey = $server->sshKey;
 
         if (! $sshKey) {
+            $this->deployment->update(['status' => 'failed']);
+
             return;
         }
 
@@ -42,16 +45,19 @@ final class RollbackDeployment implements ShouldQueue
             $ssh->setTimeout(60);
 
             if (! $ssh->login($server->ssh_user, $privateKey)) {
+                $this->deployment->update(['status' => 'failed']);
+
                 return;
             }
 
-            $domain = $site->domain;
-            $deploymentId = $this->deployment->id;
+            $safeDomain = escapeshellarg($site->domain);
+            $deploymentId = (int) $this->deployment->id;
 
-            $ssh->exec("ln -sfn /home/deploy/{$domain}/releases/{$deploymentId} /home/deploy/{$domain}/current");
+            $ssh->exec("ln -sfn /home/deploy/{$safeDomain}/releases/{$deploymentId} /home/deploy/{$safeDomain}/current");
             $ssh->disconnect();
-        } catch (Throwable) {
-            // Rollback failed silently
+        } catch (Throwable $e) {
+            Log::error('Rollback failed', ['deployment_id' => $this->deployment->id, 'error' => $e->getMessage()]);
+            $this->deployment->update(['status' => 'failed']);
         }
     }
 }
