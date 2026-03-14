@@ -24,6 +24,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - DkimKeyPair DTO for type-safe DKIM key handling
 - Rate limiting on all mail provisioning and mutation endpoints
 
+### Fixed
+- SSH key injection in ServerController — public key now escaped with `escapeshellarg()`
+- Supervisor config path traversal in DeploySite — file paths and program names escaped
+- Dovecot TLS cert using self-signed instead of Let's Encrypt — now updates `dovecot.conf` directly
+- Dovecot bcrypt `$2y$` prefix rejected — replaced with `$2a$` for BLF-CRYPT compatibility
+- Mailbox stuck on "provisioning" forever — `password_encrypted` column now nullable
+- TLS certificate auto-requested on DNS verification pass
+- Step-by-step provisioning progress for mailboxes (Connecting → Creating IMAP account → etc.)
+- Auto-polling UI (5s refresh) while domain or mailbox is provisioning
+- Client connection info now shows server/port/encryption as separate rows (Apple Mail compatible)
+
+### Added
+- Custom error pages for 404/403/500/503 (Inertia, dark theme)
+- Reusable `LoadingButton` component with spinner animation
+- Loading spinners on 7 key submit forms (servers, projects, sites, databases, mail, login)
+
 ### Security
 - 3 security audit passes: 26 findings found and fixed across Critical, High, Medium, Low
 - All SSH commands use escapeshellarg() with defense-in-depth domain validation
