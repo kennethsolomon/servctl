@@ -7,4 +7,50 @@
   - Dashboard, Server List, Server Detail, Add Server, Site List, Deploy Log, Database List, Login
   - Design system: Dark + Zinc + Blue shadcn theme, JetBrains Mono for data, Inter for UI
 - Plan updated with design references and mockup specs
-- Awaiting final plan approval before implementation
+- Plan approved, execution started
+
+### Step 1.1 — Scaffold Laravel app
+- Ran `laravel new servctl --react --pest --no-interaction` in `/Users/kennethsolomon/Herd/`
+- Laravel 12.54.1, React + Inertia + TypeScript, Pest
+- Moved `tasks/` files from `cpanel/` to `servctl/`
+- npm install completed (0 vulnerabilities)
+- Git initialized, initial commit created
+- Note: `laravel new --react` flag requires `--no-interaction` to avoid infinite loop in v5.23
+- Project path: `/Users/kennethsolomon/Herd/servctl` (servctl.test via Herd)
+
+### Step 1.2 — Dev tooling
+- Installed larastan/larastan:^3.0, rector/rector:^2.0
+- Created phpstan.neon (level 9 + baseline for starter kit errors), rector.php, pint.json
+- Configured strict models via `Model::shouldBeStrict()` in AppServiceProvider
+- Installed pestphp/pest:^3.8 + pest-plugin-laravel (required -W for phpunit compat)
+- PHPStan L9 passes, Pest 40/40 green
+
+### Step 1.3 — shadcn/ui
+- Already included in React starter kit (25 components)
+- Added table, progress, tabs via `npx shadcn@latest add`
+
+### Step 1.4 — Reverb + Echo
+- Installed laravel/reverb:^1.8 + laravel-echo + pusher-js
+- Ran `php artisan reverb:install`
+
+### Step 1.5 — Base layout
+- Updated app-logo.tsx: blue "S" square + "servctl" in JetBrains Mono
+- Updated app-sidebar.tsx: Platform nav (Dashboard, Servers, Sites, Databases, Deployments, Activity) + Settings nav (SSH Keys, Settings)
+- Updated app.css: Zinc dark theme with Blue accent (oklch values), Inter + JetBrains Mono fonts
+- Updated app.blade.php: Inter + JetBrains Mono from fonts.bunny.net
+
+### Step 1.6 — Database schema
+- Created 8 migrations: servers, server_ssh_keys, sites, deployments, databases, database_users, services, activity_logs
+- All 12 migrations pass with migrate:fresh
+
+### Step 1.7 — Eloquent models
+- Created 8 models with HasFactory, fillable, casts, relationships
+- Updated User model with hasMany Servers/Sites/Databases/ActivityLogs
+- PHPStan baseline regenerated for HasFactory generic warnings
+
+### Step 1.8 — Verification
+- migrate:fresh: all 12 migrations DONE
+- PHPStan L9: 0 errors
+- Pest: 40 passed (146 assertions)
+- Vite build: success
+- **Phase 1 complete**

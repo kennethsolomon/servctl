@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Server extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'name',
+        'ip',
+        'ssh_port',
+        'ssh_user',
+        'status',
+        'os',
+        'cpu',
+        'ram',
+        'disk',
+        'type',
+        'provider',
+        'provider_id',
+        'region',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'ssh_port' => 'integer',
+            'cpu' => 'integer',
+            'ram' => 'integer',
+            'disk' => 'integer',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function sshKey(): HasOne
+    {
+        return $this->hasOne(ServerSshKey::class);
+    }
+
+    public function sites(): HasMany
+    {
+        return $this->hasMany(Site::class);
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class);
+    }
+
+    public function databases(): HasMany
+    {
+        return $this->hasMany(Database::class);
+    }
+}

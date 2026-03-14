@@ -43,14 +43,14 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 ---
 
 ## Phase 1: Project Foundation
-- [ ] 1.1 Scaffold Laravel app with Inertia + React + TypeScript via `/laravel-new servctl`
-- [ ] 1.2 Run `/laravel-init` to configure dev tooling (Larastan, Pest, Pint, Rector)
-- [ ] 1.3 Install and configure shadcn/ui (replace default Breeze/starter kit UI components)
-- [ ] 1.4 Install Laravel Reverb and Echo for real-time features
-- [ ] 1.5 Set up base layout matching mockups: 256px sidebar, dark Zinc theme, JetBrains Mono via Google Fonts
+- [x] 1.1 Scaffold Laravel app with Inertia + React + TypeScript via `/laravel-new servctl`
+- [x] 1.2 Run `/laravel-init` to configure dev tooling (Larastan, Pest, Pint, Rector)
+- [x] 1.3 Install and configure shadcn/ui (replace default Breeze/starter kit UI components)
+- [x] 1.4 Install Laravel Reverb and Echo for real-time features
+- [x] 1.5 Set up base layout matching mockups: 256px sidebar, dark Zinc theme, JetBrains Mono via Google Fonts
   - Sidebar: blue "S" logo, "servctl" in JetBrains Mono, Platform + Settings nav sections, user footer
   - Content area: fluid width, 32/40px padding, Inter for headings
-- [ ] 1.6 Design and migrate core database schema:
+- [x] 1.6 Design and migrate core database schema:
   - `users` (extended with team/org support if needed)
   - `servers` (name, ip, ssh_port, ssh_user, status, os, cpu, ram, disk, type, provider, region)
   - `server_ssh_keys` (public_key, private_key_encrypted, fingerprint)
@@ -60,8 +60,8 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
   - `database_users` (database_id, username, password_encrypted)
   - `services` (server_id, name, type, status — nginx, mysql, redis, etc.)
   - `activity_logs` (auditable actions across all resources)
-- [ ] 1.7 Create Eloquent models with strict mode, factories, and relationships
-- [ ] 1.8 Verify: `php artisan migrate:fresh` runs clean, `/laravel-lint` passes, `/laravel-test` passes
+- [x] 1.7 Create Eloquent models with strict mode, factories, and relationships
+- [x] 1.8 Verify: `php artisan migrate:fresh` runs clean, `/laravel-lint` passes, `/laravel-test` passes
 
 ## Phase 2: Auth & Dashboard
 - [ ] 2.1 Build Login page matching mockup: centered card, logo, email/password inputs, "Forgot password?" link, blue "Sign In" button, "or" divider, "Continue with GitHub" outline button, sign up link
