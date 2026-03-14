@@ -37,9 +37,12 @@ final class ProvisionMailbox
             $safeUser = escapeshellarg($user);
 
             // Generate bcrypt password hash locally (avoids exposing password in server process list)
+            // Dovecot BLF-CRYPT requires $2a$ prefix — PHP password_hash uses $2y$ which is
+            // algorithmically identical but not recognized by all Dovecot versions
             $this->updateStatus($mailbox, 'Generating password hash...');
             $password = decrypt($mailbox->password_encrypted);
             $bcryptHash = password_hash($password, PASSWORD_BCRYPT);
+            $bcryptHash = str_replace('$2y$', '$2a$', (string) $bcryptHash);
             $hash = '{BLF-CRYPT}'.$bcryptHash;
             unset($password);
 
