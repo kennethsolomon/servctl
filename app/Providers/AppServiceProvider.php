@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Model::shouldBeStrict(! app()->isProduction());
+        Model::unguard();
 
         Date::use(CarbonImmutable::class);
 
