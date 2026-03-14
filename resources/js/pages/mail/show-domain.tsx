@@ -296,15 +296,35 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                                 Use these settings in Apple Mail, Thunderbird, or any email client.
                             </p>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="rounded-md border border-border bg-muted p-3">
+                                <div className="rounded-md border border-border bg-muted p-3 space-y-1.5">
                                     <div className="text-xs font-medium text-muted-foreground">IMAP Server (Incoming)</div>
-                                    <code className="text-sm font-mono">mail.{mailDomain.domain}:993</code>
-                                    <div className="mt-1 text-xs text-muted-foreground">Encryption: SSL/TLS</div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-muted-foreground">Server</span>
+                                        <code className="text-sm font-mono">mail.{mailDomain.domain}</code>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-muted-foreground">Port</span>
+                                        <code className="text-sm font-mono">993</code>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-muted-foreground">Encryption</span>
+                                        <span className="text-sm">SSL/TLS</span>
+                                    </div>
                                 </div>
-                                <div className="rounded-md border border-border bg-muted p-3">
+                                <div className="rounded-md border border-border bg-muted p-3 space-y-1.5">
                                     <div className="text-xs font-medium text-muted-foreground">SMTP Server (Outgoing)</div>
-                                    <code className="text-sm font-mono">mail.{mailDomain.domain}:587</code>
-                                    <div className="mt-1 text-xs text-muted-foreground">Encryption: STARTTLS</div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-muted-foreground">Server</span>
+                                        <code className="text-sm font-mono">mail.{mailDomain.domain}</code>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-muted-foreground">Port</span>
+                                        <code className="text-sm font-mono">587</code>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-muted-foreground">Encryption</span>
+                                        <span className="text-sm">STARTTLS</span>
+                                    </div>
                                 </div>
                             </div>
                             <p className="mt-3 text-xs text-muted-foreground">
