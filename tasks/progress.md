@@ -70,3 +70,12 @@
 - Vite build: success
 - Pest: 40 passed (146 assertions)
 - **Phase 2 complete**
+
+### Steps 3.1, 3.5, 3.7 — Server management pages + routes + controller
+- Created ServerController with index/create/store/show/destroy
+- Created StoreServerRequest form request with validation
+- Added 5 routes: GET/POST /servers, GET /servers/create, GET/DELETE /servers/{server}
+- Built servers/index.tsx: table with status dots, mono fonts, amber RAM warning
+- Built servers/create.tsx: form with name, IP, port+user side-by-side, provider select
+- Built servers/show.tsx: resource progress bars, Server Info panel, Sites list
+- Vite build: success, Pest: 40/40 green

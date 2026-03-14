@@ -71,7 +71,7 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 2.5 Verify: user can register, login, see dashboard, logout
 
 ## Phase 3: Server Management (Bring Your Own VPS)
-- [ ] 3.1 Build "Add Server" page matching mockup: breadcrumb, card form with Server Name, IP Address, SSH Port + SSH User (side by side), Provider select, Cancel + "Add Server" buttons
+- [x] 3.1 Build "Add Server" page matching mockup: breadcrumb, card form with Server Name, IP Address, SSH Port + SSH User (side by side), Provider select, Cancel + "Add Server" buttons
 - [ ] 3.2 Generate SSH key pair per server (store private key encrypted via `Crypt`, display public key for user to copy)
 - [ ] 3.3 "Test Connection" action — verify SSH connectivity with the generated key
 - [ ] 3.4 Server bootstrap action via SSH (queued job):
@@ -80,9 +80,9 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
   - Install Docker if not present
   - Install required packages (nginx, certbot, etc.)
   - Save detected specs to `servers` table
-- [ ] 3.5 Build Server Detail page matching mockup: breadcrumb, server name + green status dot + Reboot/Delete buttons, 3 resource cards (CPU/Memory/Disk with progress bars + color coding), two-column bottom (Server Info key-value panel + Sites on this server list)
+- [x] 3.5 Build Server Detail page matching mockup: breadcrumb, server name + green status dot + Reboot/Delete buttons, 3 resource cards (CPU/Memory/Disk with progress bars + color coding), two-column bottom (Server Info key-value panel + Sites on this server list)
 - [ ] 3.6 Server settings: edit name, SSH port, delete server (with confirmation)
-- [ ] 3.7 Build Server List page matching mockup: table with columns Status (green/red dot), Name (JetBrains Mono), IP Address, Region, Specs, CPU%, RAM% (amber if >70%)
+- [x] 3.7 Build Server List page matching mockup: table with columns Status (green/red dot), Name (JetBrains Mono), IP Address, Region, Specs, CPU%, RAM% (amber if >70%)
 - [ ] 3.8 Verify: full add-server flow works against a test VPS, specs detected correctly
 
 ## Phase 4: Site Management
