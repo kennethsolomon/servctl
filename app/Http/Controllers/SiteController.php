@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
+use App\Actions\SetupDefaultEnvVars;
 use App\Http\Requests\StoreSiteRequest;
+use App\Jobs\DeploySite;
 use App\Jobs\ProvisionSiteJob;
 use App\Models\Site;
 use Illuminate\Http\RedirectResponse;
@@ -32,9 +34,24 @@ class SiteController extends Controller
     {
         $site = $request->user()->sites()->create($request->validated());
 
+        (new SetupDefaultEnvVars)->execute($site);
+
         ProvisionSiteJob::dispatch($site);
 
-        return to_route('sites.show', $site);
+        if ($site->repository) {
+            $deployment = $site->deployments()->create([
+                'branch' => $site->branch ?? 'main',
+                'status' => 'pending',
+            ]);
+
+            DeploySite::dispatch($deployment);
+
+            return to_route('deployments.show', [$site, $deployment])
+                ->with('flash', ['message' => 'Site created and first deployment started!']);
+        }
+
+        return to_route('sites.show', $site)
+            ->with('flash', ['message' => 'Site created. Add a repository and deploy when ready.']);
     }
 
     public function show(Site $site): Response

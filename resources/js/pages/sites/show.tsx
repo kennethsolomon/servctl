@@ -1,5 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Clock, GitBranch, KeyRound, Play, Rocket, Settings, Square, Trash2, Wrench } from 'lucide-react';
+import { CheckCircle2, Circle, Clock, GitBranch, KeyRound, Play, Rocket, Settings, Square, Trash2, Wrench } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
@@ -179,6 +179,51 @@ export default function SiteShow({ site }: { site: Site }) {
                     <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         {flash.message}
                     </div>
+                )}
+
+                {site.deployments.length === 0 && (
+                    <Card className="border-blue-500/30 bg-blue-500/5">
+                        <CardHeader>
+                            <CardTitle className="text-base font-semibold">Getting Started</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            <div className="flex items-center gap-3 text-sm">
+                                <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
+                                <span>Site created</span>
+                            </div>
+                            <div className="flex items-center gap-3 text-sm">
+                                {site.repository ? (
+                                    <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
+                                ) : (
+                                    <Circle className="h-5 w-5 text-yellow-500 shrink-0" />
+                                )}
+                                <span>
+                                    {site.repository ? 'Repository connected' : 'Connect a repository below'}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-3 text-sm">
+                                <Circle className="h-5 w-5 text-muted-foreground shrink-0" />
+                                <span>
+                                    Configure environment variables
+                                    <a href={`/sites/${site.id}/env`} className="ml-1 text-blue-600 hover:underline dark:text-blue-400">
+                                        Edit
+                                    </a>
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-3 text-sm">
+                                <Circle className="h-5 w-5 text-muted-foreground shrink-0" />
+                                <span>Deploy your code</span>
+                            </div>
+                            {site.repository && (
+                                <div className="pt-2">
+                                    <Button size="sm" onClick={handleDeploy}>
+                                        <Rocket className="mr-2 h-4 w-4" />
+                                        Deploy Now
+                                    </Button>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
                 )}
 
                 <Card>

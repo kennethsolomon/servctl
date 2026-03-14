@@ -127,6 +127,12 @@ export default function SiteEnv({ site, envVars }: { site: Site; envVars: EnvVar
                     </div>
                 )}
 
+                {envVars.length > 0 && envVars.some((v) => v.key === 'APP_ENV' && v.value === 'production') && envVars.some((v) => v.key === 'DB_CONNECTION') && (
+                    <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+                        Default Laravel environment variables have been set. Update DB_* settings if you're using a database, then deploy.
+                    </div>
+                )}
+
                 {showAddForm && (
                     <Card>
                         <CardHeader>

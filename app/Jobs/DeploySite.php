@@ -78,7 +78,7 @@ class DeploySite implements ShouldQueue
                     "mkdir -p {$releaseDir}",
                     "git clone -b {$branch} {$repository} {$releaseDir}",
                     "cd {$releaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
-                    "ln -sfn {$releaseDir} {$basePath}/{$domain}/current",
+                    "cd {$releaseDir} && cp .env.example .env 2>/dev/null || true",
                 ];
             }
 
@@ -104,7 +104,59 @@ class DeploySite implements ShouldQueue
                 }
             }
 
+            // Symlink current release
+            $commands[] = "ln -sfn {$releaseDir} {$basePath}/{$domain}/current";
+
             foreach ($commands as $command) {
+                $logLine = "$ {$command}";
+                $log .= $logLine."\n";
+                $this->broadcastLog($logLine, 'running');
+
+                $this->deployment->update(['log' => $log]);
+
+                $output = $ssh->exec($command);
+                $log .= $output."\n";
+
+                if ($output !== '') {
+                    $this->broadcastLog($output, 'running');
+                    $this->deployment->update(['log' => $log]);
+                }
+            }
+
+            // Write environment variables from DB to .env on server
+            $envVars = $site->environmentVariables()->get();
+            if ($envVars->isNotEmpty()) {
+                $envContent = '';
+                foreach ($envVars as $var) {
+                    $value = Crypt::decryptString($var->value_encrypted);
+                    $envContent .= "{$var->key}={$value}\n";
+                }
+                $escapedContent = str_replace("'", "'\\''", $envContent);
+                $envCommand = "echo '{$escapedContent}' > {$basePath}/{$domain}/current/.env";
+
+                $logLine = '$ [writing .env from servctl environment variables]';
+                $log .= $logLine."\n";
+                $this->broadcastLog($logLine, 'running');
+                $this->deployment->update(['log' => $log]);
+
+                $output = $ssh->exec($envCommand);
+                if ($output !== '') {
+                    $log .= $output."\n";
+                    $this->broadcastLog($output, 'running');
+                    $this->deployment->update(['log' => $log]);
+                }
+            }
+
+            // Post-deploy Laravel commands
+            $postDeployCommands = [
+                "cd {$basePath}/{$domain}/current && php artisan key:generate --force 2>&1 || true",
+                "cd {$basePath}/{$domain}/current && php artisan migrate --force 2>&1 || true",
+                "cd {$basePath}/{$domain}/current && php artisan storage:link 2>&1 || true",
+                "cd {$basePath}/{$domain}/current && php artisan config:cache 2>&1 || true",
+                "cd {$basePath}/{$domain}/current && php artisan route:cache 2>&1 || true",
+            ];
+
+            foreach ($postDeployCommands as $command) {
                 $logLine = "$ {$command}";
                 $log .= $logLine."\n";
                 $this->broadcastLog($logLine, 'running');
