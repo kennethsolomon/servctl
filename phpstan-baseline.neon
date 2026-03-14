@@ -1,6 +1,192 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Cannot call method toString\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Actions/GenerateSshKeyPair.php
+
+		-
+			message: '#^Method App\\Actions\\GenerateSshKeyPair\:\:handle\(\) should return App\\Models\\ServerSshKey but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Actions/GenerateSshKeyPair.php
+
+		-
+			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ManageScheduler.php
+
+		-
+			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ManageScheduler.php
+
+		-
+			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ManageScheduler.php
+
+		-
+			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ManageScheduler.php
+
+		-
+			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ManageWorker.php
+
+		-
+			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ManageWorker.php
+
+		-
+			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ManageWorker.php
+
+		-
+			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Actions/ManageWorker.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Actions/ManageWorker.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/TestServerConnection.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Events/ServerMetricsUpdated.php
+
+		-
+			message: '#^Method App\\Events\\ServerMetricsUpdated\:\:broadcastWith\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Events/ServerMetricsUpdated.php
+
+		-
+			message: '#^Cannot call method databases\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
+			message: '#^Parameter \#1 \$deployment of job class App\\Jobs\\DeploySite constructor expects App\\Models\\Deployment in App\\Jobs\\DeploySite\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/DeployController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$api_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProviderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$masked_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProviderController.php
+
+		-
+			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/ProviderController.php
+
+		-
+			message: '#^Cannot call method providerCredentials\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/ProviderController.php
+
+		-
+			message: '#^Parameter \#1 \$value of static method Illuminate\\Support\\Facades\\Crypt\:\:encryptString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ProviderController.php
+
+		-
+			message: '#^Parameter \#2 \$credential of job class App\\Jobs\\ProvisionServer constructor expects App\\Models\\ProviderCredential in App\\Jobs\\ProvisionServer\:\:dispatch\(\), App\\Models\\ProviderCredential\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\ProviderCredential\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ProviderController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Server\:\:\$cpu_usage\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Server\:\:\$disk_usage\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Server\:\:\$ram_usage\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$cpu_percent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$disk_percent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ram_percent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/ServerController.php
+
+		-
+			message: '#^Parameter \#1 \$server of method App\\Actions\\GenerateSshKeyPair\:\:handle\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
 			message: '#^Cannot access property \$email_verified_at on App\\Models\\User\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -43,10 +229,238 @@ parameters:
 			path: app/Http/Controllers/Settings/SecurityController.php
 
 		-
+			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Cannot call method sites\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/SiteController.php
+
+		-
 			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
 			identifier: property.nonObject
 			count: 1
 			path: app/Http/Requests/Settings/ProfileUpdateRequest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/BootstrapServer.php
+
+		-
+			message: '#^Parameter \#1 \$osRelease of method App\\Jobs\\BootstrapServer\:\:parseOs\(\) expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/BootstrapServer.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 3
+			path: app/Jobs/BootstrapServer.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/CollectServerMetrics.php
+
+		-
+			message: '#^Parameter \#1 \$metric of event class App\\Events\\ServerMetricsUpdated constructor expects App\\Models\\ServerMetric in App\\Events\\ServerMetricsUpdated\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/CollectServerMetrics.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
+			identifier: argument.type
+			count: 4
+			path: app/Jobs/CollectServerMetrics.php
+
+		-
+			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Cannot access property \$repository on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Cannot access offset ''droplet'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''instance'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''ip'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''ip_address'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''ipv4'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''main_ip'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''networks'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''public_net'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''server'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 4
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''status'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset ''v4'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 2
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Method App\\Jobs\\ProvisionServer\:\:checkDigitalOcean\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Method App\\Jobs\\ProvisionServer\:\:checkHetzner\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Method App\\Jobs\\ProvisionServer\:\:checkVultr\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Method App\\Jobs\\ProvisionServer\:\:createDigitalOceanDroplet\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Method App\\Jobs\\ProvisionServer\:\:createHetznerServer\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Method App\\Jobs\\ProvisionServer\:\:createVultrInstance\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Parameter \#1 \$value of function collect expects Illuminate\\Contracts\\Support\\Arrayable\<\(int\|string\), mixed\>\|iterable\<\(int\|string\), mixed\>\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Parameter \#4 \$server of method App\\Jobs\\ProvisionServer\:\:pollUntilReady\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Jobs/ProvisionServer.php
+
+		-
+			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RollbackDeployment.php
+
+		-
+			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/RollbackDeployment.php
 
 		-
 			message: '#^Class App\\Models\\ActivityLog uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
@@ -115,6 +529,12 @@ parameters:
 			path: app/Models/Deployment.php
 
 		-
+			message: '#^Method App\\Models\\ProviderCredential\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ProviderCredential.php
+
+		-
 			message: '#^Class App\\Models\\Server uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
 			identifier: missingType.generics
 			count: 1
@@ -122,6 +542,12 @@ parameters:
 
 		-
 			message: '#^Method App\\Models\\Server\:\:databases\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Server.php
+
+		-
+			message: '#^Method App\\Models\\Server\:\:metrics\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/Server.php
@@ -149,6 +575,18 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/Server.php
+
+		-
+			message: '#^Class App\\Models\\ServerMetric uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ServerMetric.php
+
+		-
+			message: '#^Method App\\Models\\ServerMetric\:\:server\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ServerMetric.php
 
 		-
 			message: '#^Class App\\Models\\ServerSshKey uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
@@ -206,6 +644,12 @@ parameters:
 
 		-
 			message: '#^Method App\\Models\\User\:\:databases\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Method App\\Models\\User\:\:providerCredentials\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/User.php
