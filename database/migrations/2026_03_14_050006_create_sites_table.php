@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('domain');
             $table->string('type')->default('laravel');
-            $table->string('php_version')->default('8.4');
+            $table->string('php_version')->nullable()->default('8.4');
             $table->string('web_root')->default('/public');
             $table->string('status')->default('pending');
             $table->string('repository')->nullable();

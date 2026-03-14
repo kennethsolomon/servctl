@@ -67,8 +67,9 @@ class DeploySite implements ShouldQueue
             $branch = $site->branch ?? 'main';
             $repository = $site->repository;
             $deploymentId = $this->deployment->id;
-            $releaseDir = "/home/deploy/{$domain}/releases/{$deploymentId}";
-            $sharedDir = "/home/deploy/{$domain}/shared";
+            $basePath = config('servctl.deploy_path', '/home/deploy');
+            $releaseDir = "{$basePath}/{$domain}/releases/{$deploymentId}";
+            $sharedDir = "{$basePath}/{$domain}/shared";
 
             if ($site->deploy_script) {
                 $commands = array_filter(array_map('trim', explode("\n", $site->deploy_script)));
@@ -77,7 +78,7 @@ class DeploySite implements ShouldQueue
                     "mkdir -p {$releaseDir}",
                     "git clone -b {$branch} {$repository} {$releaseDir}",
                     "cd {$releaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
-                    "ln -sfn {$releaseDir} /home/deploy/{$domain}/current",
+                    "ln -sfn {$releaseDir} {$basePath}/{$domain}/current",
                 ];
             }
 
