@@ -153,7 +153,7 @@ final class DatabaseController extends Controller
 
         $site = $database->user->sites()->findOrFail($validated['site_id']);
 
-        /** @var \App\Models\DatabaseUser|null $firstUser */
+        /** @var DatabaseUser|null $firstUser */
         $firstUser = $database->databaseUsers()->first();
 
         if (! $firstUser) {

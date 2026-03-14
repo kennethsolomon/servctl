@@ -8,6 +8,7 @@ use App\Models\Database;
 use App\Models\DatabaseUser;
 use App\Models\Server;
 use Illuminate\Support\Facades\Crypt;
+use phpseclib3\Crypt\Common\PrivateKey;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 use Throwable;
@@ -50,7 +51,7 @@ final class CreateDatabaseUser
             $ssh = new SSH2($server->ip, (int) $server->ssh_port);
             $ssh->setTimeout(30);
 
-            /** @var \phpseclib3\Crypt\Common\PrivateKey $privateKey */
+            /** @var PrivateKey $privateKey */
             if (! $ssh->login($server->ssh_user, $privateKey)) {
                 return;
             }
@@ -59,12 +60,12 @@ final class CreateDatabaseUser
             $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);
 
             if ($database->type === 'mysql') {
-                $ssh->exec('MYSQL_PWD=' . escapeshellarg($password) . ' mysql -e ' . escapeshellarg("CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$password}'"));
-                $ssh->exec('mysql -e ' . escapeshellarg("GRANT ALL PRIVILEGES ON \`{$name}\`.* TO '{$safeUser}'@'%'"));
+                $ssh->exec('MYSQL_PWD='.escapeshellarg($password).' mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$password}'"));
+                $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$name}\`.* TO '{$safeUser}'@'%'"));
                 $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
             } else {
-                $ssh->exec('PGPASSWORD=' . escapeshellarg($password) . ' sudo -u postgres psql -c ' . escapeshellarg("CREATE USER {$safeUser} WITH PASSWORD '{$password}'"));
-                $ssh->exec('sudo -u postgres psql -c ' . escapeshellarg("GRANT ALL PRIVILEGES ON DATABASE {$name} TO {$safeUser}"));
+                $ssh->exec('PGPASSWORD='.escapeshellarg($password).' sudo -u postgres psql -c '.escapeshellarg("CREATE USER {$safeUser} WITH PASSWORD '{$password}'"));
+                $ssh->exec('sudo -u postgres psql -c '.escapeshellarg("GRANT ALL PRIVILEGES ON DATABASE {$name} TO {$safeUser}"));
             }
 
             $ssh->disconnect();

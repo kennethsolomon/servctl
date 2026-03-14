@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Actions\LinkDatabaseToSite;
 use App\Models\Database;
+use App\Models\DatabaseUser;
 use App\Models\Site;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,7 +37,7 @@ final class LinkDatabaseToSiteJob implements ShouldQueue
             return;
         }
 
-        /** @var \App\Models\DatabaseUser $firstUser */
+        /** @var DatabaseUser $firstUser */
         $linkAction->handle($this->database, $this->site, $firstUser);
     }
 }

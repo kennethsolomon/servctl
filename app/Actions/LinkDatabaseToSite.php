@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Database;
 use App\Models\DatabaseUser;
+use App\Models\Server;
 use App\Models\Site;
 use Illuminate\Support\Facades\Crypt;
 
@@ -18,7 +19,7 @@ final class LinkDatabaseToSite
     {
         $database->update(['linked_site_id' => $site->id]);
 
-        /** @var \App\Models\Server|null $server */
+        /** @var Server|null $server */
         $server = $database->server()->first();
         $host = $server->ip ?? '127.0.0.1';
         $port = $database->type === 'mysql' ? '3306' : '5432';

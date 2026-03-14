@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\Database;
+use App\Models\Site;
 
 final class UnlinkDatabaseFromSite
 {
@@ -20,7 +21,7 @@ final class UnlinkDatabaseFromSite
 
     public function handle(Database $database): void
     {
-        /** @var \App\Models\Site|null $site */
+        /** @var Site|null $site */
         $site = $database->linkedSite()->first();
 
         if (! $site) {
