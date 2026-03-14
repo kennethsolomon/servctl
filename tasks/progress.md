@@ -233,3 +233,17 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 **Tests:**
 - 10 mail tests (up from 5): none mode creation, standard mode creation (with DKIM verification), mailbox CRUD (with mocked provisioning), alias CRUD, none mode blocking, delete with cleanup, DKIM regeneration, mode switching
 - All 88 tests pass, PHPStan L9 clean (baseline updated), Vite build succeeds
+
+### Post-deploy debugging (real VPS: servctl.com on Vultr)
+
+**Bugs found and fixed during live testing:**
+1. **Mailbox stuck on "provisioning"** — `password_encrypted` NOT NULL constraint blocked the security fix that nulls the password after hashing. Fix: migration to make column nullable.
+2. **Dovecot TLS using self-signed cert** — `RequestMailCertificate` wrote to `conf.d/` file but `dovecot.conf` had `ssl_cert` set directly, overriding it. Fix: update `dovecot.conf` directly via sed + restart (not reload).
+3. **TLS cert not auto-requested** — `RequestMailCertificate` was never called. Fix: auto-dispatch `RequestMailCertificateJob` when DNS verification passes.
+4. **Dovecot auth failure (bcrypt prefix)** — PHP `password_hash()` outputs `$2y$` prefix, Dovecot BLF-CRYPT expects `$2a$`. Fix: `str_replace('$2y$', '$2a$', ...)`.
+5. **Apple Mail "Unable to verify" with host:port** — Apple Mail auto-detects ports; `mail.servctl.com:993` format confused it. Fix: separate server/port/encryption in Connection Info card.
+6. **No provisioning feedback** — mailbox stuck showing "provisioning" with no info. Fix: added `status_message` column, step-by-step progress updates in `ProvisionMailbox`, auto-polling UI every 5s.
+
+**End result:** Apple Mail connected successfully to `contact@servctl.com` via IMAP (993) + SMTP (587) with Let's Encrypt TLS.
+
+**Phase 10 complete.**
