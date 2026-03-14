@@ -228,7 +228,7 @@ final class MailController extends Controller
 
         LogActivity::log('mail_domain.mode_changed', $mailDomain, [
             'domain' => $mailDomain->domain,
-            'from' => $oldMode->value,
+            'from' => $oldMode instanceof MailMode ? $oldMode->value : (string) $oldMode,
             'to' => $newMode->value,
         ]);
 

@@ -37,6 +37,7 @@ final class ActivityLogTest extends TestCase
 
         $log = ActivityLog::where('action', 'project.created')->first();
         $this->assertNotNull($log);
+        $this->assertIsArray($log->properties);
         $this->assertEquals('Test Project', $log->properties['name']);
     }
 

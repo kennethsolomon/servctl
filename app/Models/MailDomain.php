@@ -68,6 +68,8 @@ final class MailDomain extends Model
 
     public function activityProperties(): array
     {
-        return ['domain' => $this->domain, 'mail_mode' => $this->mail_mode?->value ?? 'none'];
+        $mode = $this->mail_mode;
+
+        return ['domain' => $this->domain, 'mail_mode' => $mode instanceof MailMode ? $mode->value : 'none'];
     }
 }

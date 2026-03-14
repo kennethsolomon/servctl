@@ -10,9 +10,9 @@
 | 6 | Branch | done | feat/comprehensive-activity-logging |
 | 7 | Migrate (/schema-migrate) | skipped | No schema changes needed — activity_logs table unchanged |
 | 8 | Implement | done | Steps 14.1–14.7 all complete. 15 models, 17 custom actions, 55+ frontend configs |
-| 9 | Commit (/smart-commit) | >> next << | |
-| 10 | Lint (/laravel-lint) | | |
-| 11 | Commit (/smart-commit) | | |
+| 9 | Commit (/smart-commit) | done | 87dd575 — 31 files, +999/-39 |
+| 10 | Lint (/laravel-lint) | done | Clean on attempt 2: fixed 12 PHPStan + 2 Rector issues |
+| 11 | Commit (/smart-commit) | >> next << | |
 | 12 | Test (/laravel-test) | | |
 | 13 | Commit (/smart-commit) | | |
 | 14 | Debug (/debug) | | |

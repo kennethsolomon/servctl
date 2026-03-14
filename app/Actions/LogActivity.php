@@ -15,7 +15,7 @@ final class LogActivity
      */
     public static function log(string $action, ?Model $subject = null, array $properties = [], ?int $userId = null): ?ActivityLog
     {
-        $userId = $userId ?? Auth::id();
+        $userId ??= Auth::id();
 
         if (! $userId) {
             return null;

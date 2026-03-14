@@ -8,6 +8,7 @@ use App\Actions\LogActivity;
 use App\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 
+/** @phpstan-type LoggableModel Model&LogsActivity */
 final class ActivityLogObserver
 {
     public function created(Model $model): void
@@ -16,7 +17,9 @@ final class ActivityLogObserver
             return;
         }
 
-        /** @var Model&LogsActivity $model */
+        assert(method_exists($model, 'activityActionPrefix'));
+        assert(method_exists($model, 'activityProperties'));
+
         LogActivity::log(
             $model->activityActionPrefix().'.created',
             $model,
@@ -30,12 +33,13 @@ final class ActivityLogObserver
             return;
         }
 
-        // Skip if no meaningful attributes changed
         if ($model->getDirty() === []) {
             return;
         }
 
-        /** @var Model&LogsActivity $model */
+        assert(method_exists($model, 'activityActionPrefix'));
+        assert(method_exists($model, 'activityProperties'));
+
         LogActivity::log(
             $model->activityActionPrefix().'.updated',
             $model,
@@ -49,7 +53,9 @@ final class ActivityLogObserver
             return;
         }
 
-        /** @var Model&LogsActivity $model */
+        assert(method_exists($model, 'activityActionPrefix'));
+        assert(method_exists($model, 'activityProperties'));
+
         LogActivity::log(
             $model->activityActionPrefix().'.deleted',
             $model,
@@ -57,9 +63,6 @@ final class ActivityLogObserver
         );
     }
 
-    /**
-     * @param  Model&LogsActivity  $model
-     */
     private function shouldLog(Model $model): bool
     {
         return in_array(LogsActivity::class, class_uses_recursive($model));

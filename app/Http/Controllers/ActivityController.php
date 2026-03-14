@@ -4,6 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Database;
+use App\Models\DatabaseBackup;
+use App\Models\DatabaseUser;
+use App\Models\Deployment;
+use App\Models\EnvironmentVariable;
+use App\Models\MailAlias;
+use App\Models\Mailbox;
+use App\Models\MailDomain;
+use App\Models\Project;
+use App\Models\ProviderCredential;
+use App\Models\Server;
+use App\Models\Service;
+use App\Models\Site;
+use App\Models\SiteDomain;
+use App\Models\SourceProvider;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -13,24 +28,24 @@ final class ActivityController extends Controller
     /**
      * Map of filter-friendly resource names to morph class names.
      *
-     * @var array<string, string>
+     * @var array<string, class-string>
      */
     private const array RESOURCE_TYPE_MAP = [
-        'project' => 'App\Models\Project',
-        'server' => 'App\Models\Server',
-        'site' => 'App\Models\Site',
-        'deployment' => 'App\Models\Deployment',
-        'database' => 'App\Models\Database',
-        'database_user' => 'App\Models\DatabaseUser',
-        'database_backup' => 'App\Models\DatabaseBackup',
-        'mail_domain' => 'App\Models\MailDomain',
-        'mailbox' => 'App\Models\Mailbox',
-        'mail_alias' => 'App\Models\MailAlias',
-        'source_provider' => 'App\Models\SourceProvider',
-        'provider_credential' => 'App\Models\ProviderCredential',
-        'environment_variable' => 'App\Models\EnvironmentVariable',
-        'site_domain' => 'App\Models\SiteDomain',
-        'service' => 'App\Models\Service',
+        'project' => Project::class,
+        'server' => Server::class,
+        'site' => Site::class,
+        'deployment' => Deployment::class,
+        'database' => Database::class,
+        'database_user' => DatabaseUser::class,
+        'database_backup' => DatabaseBackup::class,
+        'mail_domain' => MailDomain::class,
+        'mailbox' => Mailbox::class,
+        'mail_alias' => MailAlias::class,
+        'source_provider' => SourceProvider::class,
+        'provider_credential' => ProviderCredential::class,
+        'environment_variable' => EnvironmentVariable::class,
+        'site_domain' => SiteDomain::class,
+        'service' => Service::class,
     ];
 
     public function index(Request $request): Response
