@@ -75,6 +75,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('projects/{project}/sites/{site}/logs', [SiteController::class, 'logs'])->name('projects.sites.logs');
     Route::get('projects/{project}/sites/{site}/logs/tail', [SiteController::class, 'tailLog'])->name('projects.sites.logs.tail');
     Route::put('projects/{project}/sites/{site}/repository', [SiteController::class, 'updateRepository'])->name('projects.sites.repository.update');
+    Route::post('projects/{project}/sites/{site}/database', [SiteController::class, 'createDatabase'])->name('projects.sites.database.create');
 
     Route::get('projects/{project}/sites/{site}/deploy-settings', [DeploySettingsController::class, 'show'])->name('projects.sites.deploy-settings');
     Route::put('projects/{project}/sites/{site}/deploy-settings', [DeploySettingsController::class, 'update'])->name('projects.sites.deploy-settings.update');
@@ -89,6 +90,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::delete('projects/{project}/databases/{database}/users/{databaseUser}', [DatabaseController::class, 'destroyUser'])->name('projects.databases.users.destroy');
     Route::post('projects/{project}/databases/{database}/users/{databaseUser}/reset-password', [DatabaseController::class, 'resetPassword'])->name('projects.databases.users.reset-password');
     Route::post('projects/{project}/databases/{database}/link-site', [DatabaseController::class, 'linkSite'])->name('projects.databases.link-site');
+    Route::delete('projects/{project}/databases/{database}/unlink-site', [DatabaseController::class, 'unlinkSite'])->name('projects.databases.unlink-site');
     Route::post('projects/{project}/databases/{database}/backup', [DatabaseController::class, 'backup'])->name('projects.databases.backup');
     Route::post('projects/{project}/databases/{database}/backups/{databaseBackup}/restore', [DatabaseController::class, 'restore'])->name('projects.databases.backups.restore');
 

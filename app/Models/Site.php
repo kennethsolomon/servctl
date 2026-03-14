@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 final class Site extends Model
 {
@@ -103,5 +104,11 @@ final class Site extends Model
     public function domains(): HasMany
     {
         return $this->hasMany(SiteDomain::class);
+    }
+
+    /** @return HasOne<Database, $this> */
+    public function linkedDatabase(): HasOne
+    {
+        return $this->hasOne(Database::class, 'linked_site_id');
     }
 }

@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Circle, Clock, GitBranch, Globe, Lock, Play, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Circle, Clock, Copy, Database, Eye, EyeOff, GitBranch, Globe, Link2, Lock, Play, Plus, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
@@ -7,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -59,6 +62,36 @@ type Project = {
     name: string;
 };
 
+type LinkedDatabase = {
+    id: number;
+    name: string;
+    type: string;
+    status: string;
+};
+
+type ConnectionInfo = {
+    host: string;
+    port: string;
+    database: string;
+    username: string;
+    password: string;
+    connection_string: string;
+};
+
+function CopyButton({ text }: { text: string }) {
+    const [copied, setCopied] = useState(false);
+    function handleCopy() {
+        navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    }
+    return (
+        <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={handleCopy}>
+            {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+        </Button>
+    );
+}
+
 function isIpAddress(value: string): boolean {
     return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value);
 }
@@ -96,14 +129,41 @@ function formatDate(dateString: string | null): string {
     });
 }
 
-export default function SiteShow({ project, site }: { project: Project; site: Site }) {
+export default function SiteShow({
+    project,
+    site,
+    linkedDatabase,
+    connectionInfo,
+}: {
+    project: Project;
+    site: Site;
+    linkedDatabase: LinkedDatabase | null;
+    connectionInfo: ConnectionInfo | null;
+}) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const p = `/projects/${project.id}/sites/${site.id}`;
+    const [addDbOpen, setAddDbOpen] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const repoForm = useForm({
         repository: site.repository ?? '',
         branch: site.branch ?? 'main',
     });
+
+    const dbForm = useForm({
+        name: site.domain.replace(/[^a-zA-Z0-9]/g, '_').replace(/^_+|_+$/g, '').slice(0, 32),
+        type: 'mysql',
+    });
+
+    function handleCreateDatabase(e: FormEvent) {
+        e.preventDefault();
+        dbForm.post(`${p}/database`, {
+            onSuccess: () => {
+                dbForm.reset();
+                setAddDbOpen(false);
+            },
+        });
+    }
 
     const hasCustomDomain = site.domain && !isIpAddress(site.domain);
     const siteLabel = hasCustomDomain ? site.domain : `${site.server.ip} (IP)`;
@@ -367,6 +427,94 @@ export default function SiteShow({ project, site }: { project: Project; site: Si
                     </CardContent>
                 </Card>
 
+                {/* Database */}
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle className="text-base font-semibold flex items-center gap-2">
+                            <Database className="h-4 w-4" />
+                            Database
+                        </CardTitle>
+                        {linkedDatabase && (
+                            <a href={`/projects/${project.id}/databases/${linkedDatabase.id}`}>
+                                <Button variant="outline" size="sm">
+                                    <Link2 className="mr-2 h-4 w-4" />
+                                    View Database
+                                </Button>
+                            </a>
+                        )}
+                    </CardHeader>
+                    <CardContent>
+                        {linkedDatabase ? (
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <span className="font-mono font-medium">{linkedDatabase.name}</span>
+                                    <Badge variant="outline">{linkedDatabase.type}</Badge>
+                                    <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${linkedDatabase.status === 'active' ? 'border-green-500/30 bg-green-500/10 text-green-400' : linkedDatabase.status === 'pending' ? 'border-yellow-500/30 bg-yellow-500/10 text-yellow-400' : 'border-red-500/30 bg-red-500/10 text-red-400'}`}>
+                                        {linkedDatabase.status}
+                                    </span>
+                                </div>
+                                {connectionInfo && (
+                                    <div className="space-y-3">
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2">
+                                                <div>
+                                                    <span className="text-xs text-muted-foreground">Host</span>
+                                                    <p className="font-mono text-sm">{connectionInfo.host}</p>
+                                                </div>
+                                                <CopyButton text={connectionInfo.host} />
+                                            </div>
+                                            <div className="flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2">
+                                                <div>
+                                                    <span className="text-xs text-muted-foreground">Port</span>
+                                                    <p className="font-mono text-sm">{connectionInfo.port}</p>
+                                                </div>
+                                                <CopyButton text={connectionInfo.port} />
+                                            </div>
+                                            <div className="flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2">
+                                                <div>
+                                                    <span className="text-xs text-muted-foreground">Username</span>
+                                                    <p className="font-mono text-sm">{connectionInfo.username}</p>
+                                                </div>
+                                                <CopyButton text={connectionInfo.username} />
+                                            </div>
+                                            <div className="flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2">
+                                                <div>
+                                                    <span className="text-xs text-muted-foreground">Password</span>
+                                                    <p className="font-mono text-sm">
+                                                        {showPassword ? connectionInfo.password : '\u2022'.repeat(12)}
+                                                    </p>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setShowPassword(!showPassword)}>
+                                                        {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                                    </Button>
+                                                    <CopyButton text={connectionInfo.password} />
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center justify-between rounded-md border border-border bg-zinc-950 px-3 py-2">
+                                            <div className="min-w-0 flex-1">
+                                                <span className="text-xs text-muted-foreground">Connection String</span>
+                                                <p className="font-mono text-xs text-zinc-300 truncate">{connectionInfo.connection_string}</p>
+                                            </div>
+                                            <CopyButton text={connectionInfo.connection_string} />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="flex flex-col items-center justify-center py-8 text-center">
+                                <Database className="h-8 w-8 text-muted-foreground mb-3" />
+                                <p className="text-sm text-muted-foreground mb-4">No database linked to this site.</p>
+                                <Button variant="outline" size="sm" onClick={() => setAddDbOpen(true)}>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Add Database
+                                </Button>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
                 {/* Workers & Schedulers */}
                 <Card>
                     <CardHeader>
@@ -413,6 +561,51 @@ export default function SiteShow({ project, site }: { project: Project; site: Si
                     </CardContent>
                 </Card>
             </div>
+            {/* Add Database Dialog */}
+            <Dialog open={addDbOpen} onOpenChange={setAddDbOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Add Database</DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleCreateDatabase}>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid gap-2">
+                                <Label htmlFor="db-name">Database Name</Label>
+                                <Input
+                                    id="db-name"
+                                    value={dbForm.data.name}
+                                    onChange={(e) => dbForm.setData('name', e.target.value)}
+                                    placeholder="my_database"
+                                    required
+                                />
+                                <InputError message={dbForm.errors.name} />
+                                <p className="text-xs text-muted-foreground">A user and password will be auto-generated.</p>
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="db-type">Type</Label>
+                                <Select value={dbForm.data.type} onValueChange={(value) => dbForm.setData('type', value)}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="mysql">MySQL</SelectItem>
+                                        <SelectItem value="postgresql">PostgreSQL</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={dbForm.errors.type} />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setAddDbOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={dbForm.processing}>
+                                Create & Link
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

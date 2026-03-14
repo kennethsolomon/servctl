@@ -1,5 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Download, KeyRound, Link2, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, Copy, Download, Eye, EyeOff, KeyRound, Link2, Unlink, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     Table,
     TableBody,
@@ -45,6 +46,11 @@ type Backup = {
     created_at: string;
 };
 
+type LinkedSite = {
+    id: number;
+    domain: string;
+};
+
 type Database = {
     id: number;
     name: string;
@@ -53,6 +59,18 @@ type Database = {
     server: Server;
     database_users: DbUser[];
     backups: Backup[];
+    linked_site: LinkedSite | null;
+};
+
+type ConnectionInfo = {
+    host: string;
+    port: string;
+    database: string;
+    username: string;
+    password: string;
+    connection_string: string;
+    laravel_env: string;
+    database_url: string;
 };
 
 type Site = {
@@ -85,10 +103,37 @@ const statusColor: Record<string, string> = {
     completed: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
 };
 
-export default function DatabaseShow({ project, database, sites }: { project: Project; database: Database; sites: Site[] }) {
+function CopyButton({ text }: { text: string }) {
+    const [copied, setCopied] = useState(false);
+
+    function handleCopy() {
+        navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    }
+
+    return (
+        <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={handleCopy}>
+            {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+        </Button>
+    );
+}
+
+export default function DatabaseShow({
+    project,
+    database,
+    connectionInfo,
+    sites,
+}: {
+    project: Project;
+    database: Database;
+    connectionInfo: ConnectionInfo | null;
+    sites: Site[];
+}) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [resetUserId, setResetUserId] = useState<number | null>(null);
     const [linkSiteOpen, setLinkSiteOpen] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const p = `/projects/${project.id}/databases/${database.id}`;
 
@@ -161,6 +206,12 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
         });
     }
 
+    function handleUnlinkSite() {
+        if (confirm('Unlink this database? The environment variables will be removed from the site.')) {
+            router.delete(`${p}/unlink-site`);
+        }
+    }
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={database.name} />
@@ -172,12 +223,25 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
                         <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusColor[database.status] ?? ''}`}>
                             {database.status}
                         </span>
+                        {database.linked_site && (
+                            <Badge variant="secondary" className="gap-1">
+                                <Link2 className="h-3 w-3" />
+                                {database.linked_site.domain}
+                            </Badge>
+                        )}
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setLinkSiteOpen(true)}>
-                            <Link2 className="mr-2 h-4 w-4" />
-                            Link to Site
-                        </Button>
+                        {database.linked_site ? (
+                            <Button variant="outline" size="sm" onClick={handleUnlinkSite}>
+                                <Unlink className="mr-2 h-4 w-4" />
+                                Unlink Site
+                            </Button>
+                        ) : (
+                            <Button variant="outline" size="sm" onClick={() => setLinkSiteOpen(true)}>
+                                <Link2 className="mr-2 h-4 w-4" />
+                                Link to Site
+                            </Button>
+                        )}
                         <Button variant="outline" size="sm" onClick={handleBackup}>
                             <Download className="mr-2 h-4 w-4" />
                             Backup
@@ -195,6 +259,76 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
                     </div>
                 )}
 
+                {/* Connection Details Card */}
+                {connectionInfo && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base font-semibold">Connection Details</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <ConnField label="Host" value={connectionInfo.host} />
+                                <ConnField label="Port" value={connectionInfo.port} />
+                                <ConnField label="Database" value={connectionInfo.database} />
+                                <ConnField label="Username" value={connectionInfo.username} />
+                            </div>
+                            <div className="flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2">
+                                <div>
+                                    <span className="text-xs text-muted-foreground">Password</span>
+                                    <p className="font-mono text-sm">
+                                        {showPassword ? connectionInfo.password : '\u2022'.repeat(16)}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setShowPassword(!showPassword)}>
+                                        {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                    </Button>
+                                    <CopyButton text={connectionInfo.password} />
+                                </div>
+                            </div>
+
+                            <Tabs defaultValue="laravel" className="mt-4">
+                                <TabsList>
+                                    <TabsTrigger value="laravel">Laravel .env</TabsTrigger>
+                                    <TabsTrigger value="url">DATABASE_URL</TabsTrigger>
+                                    <TabsTrigger value="string">Connection String</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="laravel">
+                                    <div className="relative">
+                                        <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
+                                            {connectionInfo.laravel_env}
+                                        </pre>
+                                        <div className="absolute right-2 top-2">
+                                            <CopyButton text={connectionInfo.laravel_env} />
+                                        </div>
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="url">
+                                    <div className="relative">
+                                        <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
+                                            DATABASE_URL={connectionInfo.database_url}
+                                        </pre>
+                                        <div className="absolute right-2 top-2">
+                                            <CopyButton text={`DATABASE_URL=${connectionInfo.database_url}`} />
+                                        </div>
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="string">
+                                    <div className="relative">
+                                        <pre className="rounded-md border border-border bg-zinc-950 p-4 text-xs font-mono text-zinc-300 overflow-x-auto">
+                                            {connectionInfo.connection_string}
+                                        </pre>
+                                        <div className="absolute right-2 top-2">
+                                            <CopyButton text={connectionInfo.connection_string} />
+                                        </div>
+                                    </div>
+                                </TabsContent>
+                            </Tabs>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Database Info Card */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base font-semibold">Database Info</CardTitle>
@@ -207,6 +341,7 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
                     </CardContent>
                 </Card>
 
+                {/* Users Card */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base font-semibold">Users</CardTitle>
@@ -232,19 +367,11 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
                                         <TableCell className="font-mono font-medium">{user.username}</TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex items-center justify-end gap-1">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => setResetUserId(user.id)}
-                                                >
+                                                <Button variant="ghost" size="sm" onClick={() => setResetUserId(user.id)}>
                                                     <KeyRound className="mr-1 h-4 w-4" />
                                                     Reset Password
                                                 </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleDeleteUser(user.id)}
-                                                >
+                                                <Button variant="ghost" size="sm" onClick={() => handleDeleteUser(user.id)}>
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
                                             </div>
@@ -290,6 +417,7 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
                     </CardContent>
                 </Card>
 
+                {/* Backups Card */}
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle className="text-base font-semibold">Backups</CardTitle>
@@ -329,11 +457,7 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
                                         <TableCell className="text-muted-foreground">{formatDate(backup.created_at)}</TableCell>
                                         <TableCell className="text-right">
                                             {backup.status === 'completed' && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleRestore(backup.id)}
-                                                >
+                                                <Button variant="ghost" size="sm" onClick={() => handleRestore(backup.id)}>
                                                     <RotateCcw className="mr-1 h-4 w-4" />
                                                     Restore
                                                 </Button>
@@ -347,6 +471,7 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
                 </Card>
             </div>
 
+            {/* Reset Password Dialog */}
             <Dialog open={resetUserId !== null} onOpenChange={() => setResetUserId(null)}>
                 <DialogContent>
                     <DialogHeader>
@@ -379,6 +504,7 @@ export default function DatabaseShow({ project, database, sites }: { project: Pr
                 </DialogContent>
             </Dialog>
 
+            {/* Link to Site Dialog */}
             <Dialog open={linkSiteOpen} onOpenChange={setLinkSiteOpen}>
                 <DialogContent>
                     <DialogHeader>
@@ -426,6 +552,18 @@ function InfoRow({ label, value, mono }: { label: string; value: string; mono?: 
         <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{label}</span>
             <span className={mono ? 'font-mono' : ''}>{value}</span>
+        </div>
+    );
+}
+
+function ConnField({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2">
+            <div>
+                <span className="text-xs text-muted-foreground">{label}</span>
+                <p className="font-mono text-sm">{value}</p>
+            </div>
+            <CopyButton text={value} />
         </div>
     );
 }

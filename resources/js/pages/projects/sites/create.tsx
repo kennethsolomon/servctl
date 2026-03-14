@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { Github } from 'lucide-react';
+import { Database, Github } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import InputError from '@/components/input-error';
 import LoadingButton from '@/components/loading-button';
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,9 @@ export default function CreateSite({
         php_version: '',
         repository: '',
         branch: 'main',
+        create_database: false,
+        database_name: '',
+        database_type: 'mysql',
     });
 
     const [selectedProviderId, setSelectedProviderId] = useState('');
@@ -270,6 +274,58 @@ export default function CreateSite({
                                     />
                                     <InputError message={errors.branch} />
                                 </div>
+                            </div>
+
+                            {/* Database */}
+                            <div className="rounded-md border p-4 space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <Database className="h-4 w-4 text-muted-foreground" />
+                                        <Label className="text-base font-medium">Database</Label>
+                                    </div>
+                                    <Switch
+                                        checked={data.create_database}
+                                        onCheckedChange={(checked) => {
+                                            setData((prev) => ({
+                                                ...prev,
+                                                create_database: checked,
+                                                database_name: checked && !prev.database_name
+                                                    ? prev.domain.replace(/[^a-zA-Z0-9]/g, '_').replace(/^_+|_+$/g, '').slice(0, 32) || 'app_db'
+                                                    : prev.database_name,
+                                            }));
+                                        }}
+                                    />
+                                </div>
+                                <p className="text-xs text-muted-foreground">Create a database and link it to this site. A user and password will be auto-generated.</p>
+
+                                {data.create_database && (
+                                    <>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="database_name">Database Name</Label>
+                                            <Input
+                                                id="database_name"
+                                                value={data.database_name}
+                                                onChange={(e) => setData('database_name', e.target.value)}
+                                                placeholder="my_database"
+                                            />
+                                            <InputError message={errors.database_name} />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="database_type">Database Type</Label>
+                                            <Select value={data.database_type} onValueChange={(value) => setData('database_type', value)}>
+                                                <SelectTrigger className="w-full">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="mysql">MySQL</SelectItem>
+                                                    <SelectItem value="postgresql">PostgreSQL</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError message={errors.database_type} />
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             <div className="flex items-center gap-3 pt-2">

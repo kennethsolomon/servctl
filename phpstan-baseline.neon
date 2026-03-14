@@ -73,6 +73,12 @@ parameters:
 			path: app/Actions/CreateDatabase.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Actions/CreateDatabaseUser.php
+
+		-
 			message: '#^Cannot access offset ''node'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
@@ -571,6 +577,12 @@ parameters:
 			path: app/Http/Controllers/DashboardController.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DatabaseController.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$password_encrypted\.$#'
 			identifier: property.notFound
 			count: 1
@@ -579,13 +591,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$username\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 4
 			path: app/Http/Controllers/DatabaseController.php
 
 		-
 			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
-			count: 2
+			count: 1
 			path: app/Http/Controllers/DatabaseController.php
 
 		-
@@ -639,12 +651,6 @@ parameters:
 		-
 			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/DatabaseController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>username" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/DatabaseController.php
 
@@ -1033,6 +1039,18 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$password_encrypted\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$repository\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1042,6 +1060,12 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
 			identifier: property.notFound
 			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$username\.$#'
+			identifier: property.notFound
+			count: 2
 			path: app/Http/Controllers/SiteController.php
 
 		-
@@ -1075,6 +1099,12 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
+			message: '#^Cannot call method databases\(\) on App\\Models\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/SiteController.php
+
+		-
 			message: '#^Cannot call method servers\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -1100,6 +1130,12 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$site of method App\\Actions\\SetupDefaultEnvVars\:\:execute\(\) expects App\\Models\\Site, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Parameter \#2 \$site of class App\\Jobs\\LinkDatabaseToSiteJob constructor expects App\\Models\\Site, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/SiteController.php
@@ -2095,25 +2131,19 @@ parameters:
 			path: tests/Feature/Settings/SecurityTest.php
 
 		-
-			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_does_not_require_password_confirmation_when_disabled\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: tests/Feature/Settings/SecurityTest.php
-
-		-
 			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_is_displayed\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: tests/Feature/Settings/SecurityTest.php
 
 		-
-			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_renders_without_two_factor_when_feature_is_disabled\(\) has no return type specified\.$#'
+			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_loads_without_password_confirmation\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: tests/Feature/Settings/SecurityTest.php
 
 		-
-			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_requires_password_confirmation_when_enabled\(\) has no return type specified\.$#'
+			message: '#^Method Tests\\Feature\\Settings\\SecurityTest\:\:test_security_page_renders_without_two_factor_when_feature_is_disabled\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: tests/Feature/Settings/SecurityTest.php

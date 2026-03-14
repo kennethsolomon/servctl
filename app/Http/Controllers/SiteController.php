@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\LinkDatabaseToSite;
 use App\Actions\LogActivity;
 use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
 use App\Actions\SetupDefaultEnvVars;
 use App\Http\Requests\StoreSiteRequest;
+use App\Jobs\CreateDatabaseJob;
 use App\Jobs\DeploySite;
+use App\Jobs\LinkDatabaseToSiteJob;
 use App\Jobs\ProvisionSiteJob;
 use App\Jobs\RequestSslCertificate;
+use App\Models\Database;
 use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
@@ -19,6 +23,7 @@ use App\Rules\ValidDomain;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -59,6 +64,23 @@ final class SiteController extends Controller
 
         ProvisionSiteJob::dispatch($site);
 
+        // Optional: create and link a database
+        if (! empty($validated['create_database'])) {
+            /** @var Database $database */
+            $database = $request->user()->databases()->create([
+                'server_id' => $validated['server_id'],
+                'project_id' => $project->id,
+                'name' => $validated['database_name'],
+                'type' => $validated['database_type'],
+                'status' => 'pending',
+            ]);
+
+            Bus::chain([
+                new CreateDatabaseJob($database),
+                new LinkDatabaseToSiteJob($database, $site),
+            ])->dispatch();
+        }
+
         if ($site->repository) {
             $deployment = $site->deployments()->create([
                 'branch' => $site->branch ?? 'main',
@@ -79,9 +101,36 @@ final class SiteController extends Controller
     {
         $this->authorize('view', $site);
 
+        $site->load(['server', 'deployments' => fn ($q) => $q->latest()->limit(10), 'linkedDatabase.server', 'linkedDatabase.databaseUsers']);
+
+        $connectionInfo = null;
+        $linkedDb = $site->linkedDatabase;
+
+        if ($linkedDb) {
+            $firstUser = $linkedDb->databaseUsers->first();
+
+            if ($firstUser && $linkedDb->server) {
+                $host = $linkedDb->server->ip;
+                $port = $linkedDb->type === 'mysql' ? '3306' : '5432';
+                $password = Crypt::decryptString($firstUser->password_encrypted);
+                $driver = $linkedDb->type === 'mysql' ? 'mysql' : 'postgresql';
+
+                $connectionInfo = [
+                    'host' => $host,
+                    'port' => $port,
+                    'database' => $linkedDb->name,
+                    'username' => $firstUser->username,
+                    'password' => $password,
+                    'connection_string' => "{$driver}://{$firstUser->username}:{$password}@{$host}:{$port}/{$linkedDb->name}",
+                ];
+            }
+        }
+
         return Inertia::render('projects/sites/show', [
             'project' => $project,
-            'site' => $site->load(['server', 'deployments' => fn ($q) => $q->latest()->limit(10)]),
+            'site' => $site,
+            'linkedDatabase' => $linkedDb,
+            'connectionInfo' => $connectionInfo,
         ]);
     }
 
@@ -288,6 +337,32 @@ final class SiteController extends Controller
         } catch (Throwable $e) {
             return response()->json(['output' => "Error: {$e->getMessage()}", 'lines' => []]);
         }
+    }
+
+    public function createDatabase(Request $request, Project $project, Site $site): RedirectResponse
+    {
+        $this->authorize('update', $site);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z][a-zA-Z0-9_]*$/'],
+            'type' => ['required', 'string', 'in:mysql,postgresql'],
+        ]);
+
+        /** @var Database $database */
+        $database = $request->user()->databases()->create([
+            'server_id' => $site->server_id,
+            'project_id' => $project->id,
+            'name' => $validated['name'],
+            'type' => $validated['type'],
+            'status' => 'pending',
+        ]);
+
+        Bus::chain([
+            new CreateDatabaseJob($database),
+            new LinkDatabaseToSiteJob($database, $site),
+        ])->dispatch();
+
+        return back()->with('flash', ['message' => 'Database creation started. Credentials will be available shortly.']);
     }
 
     public function updateRepository(Request $request, Project $project, Site $site): RedirectResponse
