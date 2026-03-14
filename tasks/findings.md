@@ -137,3 +137,79 @@ Clicking "Security" in the settings sidebar redirects to Fortify's standalone "C
 
 ### Open Questions
 - None — approach approved
+
+---
+
+## Seamless Database Experience (2026-03-15)
+
+### Problem
+Creating a database and connecting it to a deployed app requires 5+ manual steps: create database, create database user, link to site, redeploy. Credentials are hard to find after creation (encrypted, never shown again). Env var format is hardcoded to Laravel conventions — Node/Nuxt apps use `DATABASE_URL` connection strings instead.
+
+### Current State
+- **Database creation:** Creates only the DB — no user auto-generated
+- **User creation:** Manual step with username + password input
+- **Link to site:** Separate action that writes 6 Laravel-specific env vars (`DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`)
+- **Credential visibility:** Password encrypted and never shown again after creation
+- **Framework support:** Only Laravel env var format — no `DATABASE_URL` connection string
+- **Site creation:** No option to create a database inline
+- **Site detail:** No database section — must navigate to databases separately
+
+### Chosen Approach: "Seamless Database" (Approach B with 2a + 2b)
+
+Make database creation a one-step operation that auto-generates credentials, shows them clearly, and links to sites with framework-aware env var formats.
+
+#### 1. Auto-generate database user on database creation
+- When a database is created, auto-generate a user: `{dbname}_user` + random 32-char password
+- No separate "create user" step needed (manual user creation still available for advanced use)
+- Show credentials immediately after creation in a "Connection Details" card
+
+#### 2a. "Database" card on Site Detail page (existing sites)
+- Site detail page gets a "Database" section
+- **No database linked:** Shows "Add Database" button
+  - Click → modal with: database name (pre-filled from domain, e.g., `myapp_prod`), type (MySQL/PostgreSQL)
+  - One action → creates DB + user + links env vars + shows credentials
+- **Database already linked:** Shows connection info with reveal/copy buttons, option to unlink
+
+#### 2b. "Link to Site" on Database Create page (database-centric flow)
+- Database creation form gets an optional "Link to Site" dropdown
+- Select a site → after DB + user creation, auto-links env vars
+- Credentials shown on the database detail page
+
+#### 3. Framework-aware env var linking
+When linking a database to a site, write env vars based on site type:
+- **Laravel sites:** `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+- **Node/Nuxt/Next sites:** `DATABASE_URL=mysql://user:pass@host:port/dbname`
+- **Both formats** written regardless of type (primary format + secondary)
+
+#### 4. Connection Details card on Database Detail page
+Permanent card on the database show page:
+
+| Field | Example |
+|-------|---------|
+| Host | `192.168.1.10` |
+| Port | `3306` |
+| Database | `myapp_prod` |
+| Username | `myapp_prod_user` |
+| Password | `••••••••` (reveal + copy) |
+| Connection String | `mysql://user:pass@host:3306/db` (copy) |
+
+Plus framework-specific copy blocks:
+- Laravel `.env` block
+- Node `DATABASE_URL` one-liner
+
+#### 5. Site creation form — optional database toggle (new sites)
+- Collapsible "Database" section in the create site form
+- Toggle: "Create a database for this site"
+- Auto-fills: database name from domain, type auto-detected or selectable
+- Shows generated credentials before submitting
+- `SiteController::store()` chains: create site → create DB → create user → link env vars → provision → deploy
+
+### Key Decisions
+- Auto-generated username format: `{dbname}_user` (predictable, readable)
+- Password: 32-char random (Str::random(32))
+- Both env var formats written (Laravel + DATABASE_URL) so users can use either
+- Existing manual user creation preserved for advanced use cases
+- Credentials always viewable via reveal button on database detail page (decrypted from `password_encrypted`)
+
+### Open Questions
+- None — approach approved
