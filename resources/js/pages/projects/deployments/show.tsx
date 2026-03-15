@@ -1,9 +1,9 @@
 import { Head, router } from '@inertiajs/react';
 import Echo from 'laravel-echo';
 import { Loader2, RotateCcw } from 'lucide-react';
-import { ConfirmModal } from '@/components/confirm-modal';
 import Pusher from 'pusher-js';
 import { useEffect, useRef, useState } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -55,10 +55,17 @@ const statusBadgeClass: Record<string, string> = {
 };
 
 function formatDuration(seconds: number | null): string {
-    if (seconds == null) return '-';
-    if (seconds < 60) return `${seconds}s`;
+    if (seconds == null) {
+return '-';
+}
+
+    if (seconds < 60) {
+return `${seconds}s`;
+}
+
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
+
     return `${minutes}m ${remaining}s`;
 }
 
@@ -97,6 +104,7 @@ export default function DeploymentShow({ project, site, deployment }: { project:
             if (event.log_line) {
                 setStreamedLines((prev) => [...prev, event.log_line]);
             }
+
             setCurrentStatus(event.status);
 
             if (event.status === 'success' || event.status === 'failed') {

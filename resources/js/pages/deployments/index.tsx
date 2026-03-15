@@ -46,16 +46,27 @@ const statusColors: Record<string, string> = {
 };
 
 function formatDuration(seconds: number | null): string {
-    if (seconds == null) return '-';
-    if (seconds < 60) return `${seconds}s`;
+    if (seconds == null) {
+return '-';
+}
+
+    if (seconds < 60) {
+return `${seconds}s`;
+}
+
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
+
     return `${minutes}m ${remaining}s`;
 }
 
 function formatDate(dateString: string | null): string {
-    if (!dateString) return '-';
+    if (!dateString) {
+return '-';
+}
+
     const date = new Date(dateString);
+
     return date.toLocaleString();
 }
 
@@ -63,6 +74,7 @@ function deploymentUrl(deployment: Deployment): string {
     if (deployment.site.project_id) {
         return `/projects/${deployment.site.project_id}/sites/${deployment.site.id}/deployments/${deployment.id}`;
     }
+
     return '#';
 }
 

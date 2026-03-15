@@ -48,6 +48,7 @@ export function ConfirmModal({
         if (!next) {
             setInputValue('');
         }
+
         setOpen(next);
     }
 

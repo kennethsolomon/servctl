@@ -73,6 +73,7 @@ export default function ProjectDeploySettings({
 
     function addDir() {
         const trimmed = newDir.trim();
+
         if (trimmed && !form.data.linked_dirs.includes(trimmed)) {
             form.setData('linked_dirs', [...form.data.linked_dirs, trimmed]);
             setNewDir('');
@@ -85,6 +86,7 @@ export default function ProjectDeploySettings({
 
     function addFile() {
         const trimmed = newFile.trim();
+
         if (trimmed && !form.data.linked_files.includes(trimmed)) {
             form.setData('linked_files', [...form.data.linked_files, trimmed]);
             setNewFile('');

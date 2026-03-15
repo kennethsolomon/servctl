@@ -1,9 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
 import { Github } from 'lucide-react';
 import InputError from '@/components/input-error';
+import LoadingButton from '@/components/loading-button';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
-import LoadingButton from '@/components/loading-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';

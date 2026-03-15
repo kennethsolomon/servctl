@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     Table,
     TableBody,
@@ -20,6 +19,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -83,15 +83,28 @@ type Site = {
 };
 
 function formatBytes(bytes: number | null): string {
-    if (bytes == null) return '-';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes == null) {
+return '-';
+}
+
+    if (bytes < 1024) {
+return `${bytes} B`;
+}
+
+    if (bytes < 1024 * 1024) {
+return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatDate(dateString: string | null): string {
-    if (!dateString) return '-';
+    if (!dateString) {
+return '-';
+}
+
     const date = new Date(dateString);
+
     return date.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
@@ -144,11 +157,15 @@ export default function DatabaseShow({
     async function revealCredentials() {
         if (credentials) {
             setShowPassword(!showPassword);
+
             return;
         }
+
         setLoadingCredentials(true);
+
         try {
             const res = await fetch(`${p}/credentials`);
+
             if (res.ok) {
                 const data = await res.json();
                 setCredentials(data);
@@ -189,7 +206,11 @@ export default function DatabaseShow({
 
     function handleResetPassword(e: FormEvent) {
         e.preventDefault();
-        if (resetUserId == null) return;
+
+        if (resetUserId == null) {
+return;
+}
+
         resetForm.post(`${p}/users/${resetUserId}/reset-password`, {
             onSuccess: () => {
                 resetForm.reset();

@@ -11,9 +11,9 @@
 | 7 | Migrate | `/schema-migrate` | skipped | No schema changes — status field and nullOnDelete FK already correct |
 | 8 | Write Tests | `/write-tests` | done | 10 new tests in DeleteSiteTest.php + 4 updated in SiteTest.php — 12 failing (red) |
 | 9 | Implement | `/execute-plan` | done | All 12 tasks complete — 0 confirm() calls remain |
-| 10 | Commit | `/smart-commit` | >> next << | |
-| 11 | Lint | `/lint` | not yet | |
-| 12 | Commit | `/smart-commit` | not yet | |
+| 10 | Commit | `/smart-commit` | done | edbc6e7 + 249dca4 |
+| 11 | Lint | `/lint` | done | clean on attempt 1 — PHPStan fix + Rector (string) cast in DeleteSite.php |
+| 12 | Commit | `/smart-commit` | >> next << | lint required fixes |
 | 13 | Verify Tests | `/test` | not yet | |
 | 14 | Commit | `/smart-commit` | not yet | |
 | 15 | Security | `/security-check` | not yet | |

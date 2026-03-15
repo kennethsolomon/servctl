@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\Database;
+use App\Models\DatabaseUser;
+use App\Models\Server;
 use App\Models\Site;
 use App\Services\SshService;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +24,18 @@ final readonly class DeleteSite
             return;
         }
 
+        /** @var Server|null $server */
         $server = $site->server;
+
+        if (! $server instanceof Server) {
+            Log::warning('DeleteSite: server not found', [
+                'site_id' => $site->id,
+                'domain' => $site->domain,
+            ]);
+            $site->delete();
+
+            return;
+        }
 
         try {
             $ssh = $this->sshService->connectToServer($server);
@@ -44,7 +57,8 @@ final readonly class DeleteSite
                 $ssh->exec('sudo nginx -t 2>/dev/null && sudo systemctl reload nginx');
 
                 // Remove site files
-                $ssh->exec("sudo rm -rf {$deployPath}/{$site->domain}");
+                $deployPathStr = is_string($deployPath) ? $deployPath : '/home/deploy';
+                $ssh->exec("sudo rm -rf {$deployPathStr}/{$site->domain}");
 
                 $ssh->disconnect();
             }
@@ -65,8 +79,9 @@ final readonly class DeleteSite
                     $ssh2 = $this->sshService->connectToServer($server);
 
                     if ($ssh2 !== null) {
+                        /** @var DatabaseUser $dbUser */
                         foreach ($database->databaseUsers as $dbUser) {
-                            $safeUsername = escapeshellarg($dbUser->username);
+                            $safeUsername = escapeshellarg((string) $dbUser->username);
 
                             if ($database->type === 'mysql') {
                                 $ssh2->exec("mysql -e \"DROP USER IF EXISTS {$safeUsername}@'%'; FLUSH PRIVILEGES;\"");
@@ -75,7 +90,7 @@ final readonly class DeleteSite
                             }
                         }
 
-                        $safeDbName = escapeshellarg($database->name);
+                        $safeDbName = escapeshellarg((string) $database->name);
 
                         if ($database->type === 'mysql') {
                             $ssh2->exec("mysql -e \"DROP DATABASE IF EXISTS \`{$database->name}\`\"");

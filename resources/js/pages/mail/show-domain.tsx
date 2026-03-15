@@ -4,8 +4,8 @@ import { useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import LoadingButton from '@/components/loading-button';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -98,10 +98,14 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
 
     // Auto-refresh every 5s while provisioning
     useEffect(() => {
-        if (!needsPolling) return;
+        if (!needsPolling) {
+return;
+}
+
         const interval = setInterval(() => {
             router.reload({ only: ['mailDomain'] });
         }, 5000);
+
         return () => clearInterval(interval);
     }, [needsPolling]);
 

@@ -57,7 +57,10 @@ export default function Guide() {
 
         for (const section of sections) {
             const el = document.getElementById(section.id);
-            if (el) observer.observe(el);
+
+            if (el) {
+observer.observe(el);
+}
         }
 
         return () => observer.disconnect();

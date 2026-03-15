@@ -1,9 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import Echo from 'laravel-echo';
 import { Check, Copy, Cpu, HardDrive, Loader2, MemoryStick, RefreshCw, RotateCw, Terminal, Trash2, Wifi, Play } from 'lucide-react';
-import { ConfirmModal } from '@/components/confirm-modal';
 import Pusher from 'pusher-js';
 import React, { useEffect, useRef, useState } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

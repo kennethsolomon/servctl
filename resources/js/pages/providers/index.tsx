@@ -1,6 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
 import { Cloud, Trash2 } from 'lucide-react';
+import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';

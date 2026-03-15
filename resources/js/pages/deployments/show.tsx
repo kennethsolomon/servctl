@@ -1,9 +1,9 @@
 import { Head, router } from '@inertiajs/react';
 import Echo from 'laravel-echo';
 import { Loader2, RotateCcw } from 'lucide-react';
-import { ConfirmModal } from '@/components/confirm-modal';
 import Pusher from 'pusher-js';
 import { useEffect, useRef, useState } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { DiagnosticCard } from '@/components/diagnostic-card';
 import type { DiagnosticResult } from '@/components/diagnostic-card';
 import { HealthCheckBanner } from '@/components/health-check-banner';

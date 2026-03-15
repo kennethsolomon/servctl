@@ -59,15 +59,28 @@ type Database = {
 };
 
 function formatBytes(bytes: number | null): string {
-    if (bytes == null) return '-';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes == null) {
+return '-';
+}
+
+    if (bytes < 1024) {
+return `${bytes} B`;
+}
+
+    if (bytes < 1024 * 1024) {
+return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatDate(dateString: string | null): string {
-    if (!dateString) return '-';
+    if (!dateString) {
+return '-';
+}
+
     const date = new Date(dateString);
+
     return date.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
@@ -123,7 +136,11 @@ export default function DatabaseShow({ database, sites }: { database: Database; 
 
     function handleResetPassword(e: FormEvent) {
         e.preventDefault();
-        if (resetUserId == null) return;
+
+        if (resetUserId == null) {
+return;
+}
+
         resetForm.post(`/databases/${database.id}/users/${resetUserId}/reset-password`, {
             onSuccess: () => {
                 resetForm.reset();

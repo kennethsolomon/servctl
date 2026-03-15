@@ -2,13 +2,14 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { AlertTriangle, Check, CheckCircle2, Circle, Clock, Copy, Database, Eye, EyeOff, GitBranch, Globe, Link2, Lock, Play, Plus, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
     Table,
@@ -19,7 +20,6 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { ConfirmModal } from '@/components/confirm-modal';
 import type { BreadcrumbItem } from '@/types';
 
 type Deployment = {
@@ -87,6 +87,7 @@ function CopyButton({ text }: { text: string }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     }
+
     return (
         <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={handleCopy}>
             {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
@@ -113,16 +114,27 @@ const statusBadgeVariant: Record<string, string> = {
 };
 
 function formatDuration(seconds: number | null): string {
-    if (seconds == null) return '-';
-    if (seconds < 60) return `${seconds}s`;
+    if (seconds == null) {
+return '-';
+}
+
+    if (seconds < 60) {
+return `${seconds}s`;
+}
+
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
+
     return `${minutes}m ${remaining}s`;
 }
 
 function formatDate(dateString: string | null): string {
-    if (!dateString) return '-';
+    if (!dateString) {
+return '-';
+}
+
     const date = new Date(dateString);
+
     return date.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
@@ -153,12 +165,19 @@ export default function SiteShow({
     async function revealSiteCredentials() {
         if (siteCredentials) {
             setShowPassword(!showPassword);
+
             return;
         }
-        if (!linkedDatabase) return;
+
+        if (!linkedDatabase) {
+return;
+}
+
         setLoadingSiteCredentials(true);
+
         try {
             const res = await fetch(`/projects/${project.id}/databases/${linkedDatabase.id}/credentials`);
+
             if (res.ok) {
                 const data = await res.json();
                 setSiteCredentials(data);
@@ -385,7 +404,9 @@ export default function SiteShow({
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={(e: FormEvent) => { e.preventDefault(); repoForm.put(`${p}/repository`); }} className="space-y-4">
+                        <form onSubmit={(e: FormEvent) => {
+ e.preventDefault(); repoForm.put(`${p}/repository`); 
+}} className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="grid gap-2">
                                     <Label htmlFor="repository">Repository URL</Label>
@@ -658,6 +679,7 @@ function WorkersCard({ site, basePath }: { site: Site; basePath: string }) {
 
     function handleSaveSettings(e: FormEvent) {
         e.preventDefault();
+
         if (isLaravel) {
             laravelForm.put(`${basePath}/worker/settings`);
         } else {
