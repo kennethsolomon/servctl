@@ -3,7 +3,8 @@ import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LayoutGrid, Github, Upload } from 'lucide-react';
-import { route } from '@/wayfinder';
+import * as sitesRoutes from '@/routes/projects/sites';
+import * as templatesRoutes from '@/routes/projects/templates';
 
 interface Project {
     id: number;
@@ -29,7 +30,7 @@ export default function NewSitePage({ project }: Props) {
                 <div className="grid gap-4 sm:grid-cols-3">
                     <Card
                         className="cursor-pointer transition-colors hover:border-primary/50"
-                        onClick={() => router.visit(route('projects.templates.index', { project: project.id }))}
+                        onClick={() => router.visit(templatesRoutes.index.url(project.id))}
                     >
                         <CardHeader className="pb-2">
                             <LayoutGrid className="mb-2 h-8 w-8 text-blue-500" />
@@ -44,7 +45,7 @@ export default function NewSitePage({ project }: Props) {
 
                     <Card
                         className="cursor-pointer transition-colors hover:border-primary/50"
-                        onClick={() => router.visit(route('projects.sites.github', { project: project.id }))}
+                        onClick={() => router.visit(sitesRoutes.github.url(project.id))}
                     >
                         <CardHeader className="pb-2">
                             <Github className="mb-2 h-8 w-8" />
@@ -59,7 +60,7 @@ export default function NewSitePage({ project }: Props) {
 
                     <Card
                         className="cursor-pointer transition-colors hover:border-primary/50"
-                        onClick={() => router.visit(route('projects.sites.upload', { project: project.id }))}
+                        onClick={() => router.visit(sitesRoutes.upload.url(project.id))}
                     >
                         <CardHeader className="pb-2">
                             <Upload className="mb-2 h-8 w-8 text-green-500" />
@@ -77,7 +78,7 @@ export default function NewSitePage({ project }: Props) {
                     <Button
                         variant="link"
                         className="text-muted-foreground text-sm"
-                        onClick={() => router.visit(route('projects.sites.create', { project: project.id }))}
+                        onClick={() => router.visit(sitesRoutes.create.url(project.id))}
                     >
                         Advanced setup (manual configuration)
                     </Button>

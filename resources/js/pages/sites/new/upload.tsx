@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UploadCloud, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { route } from '@/wayfinder';
+import * as sitesRoutes from '@/routes/projects/sites';
+import * as uploadRoutes from '@/routes/projects/sites/upload';
 
 interface Server {
     id: number;
@@ -55,7 +56,7 @@ export default function UploadPage({ project, servers }: Props) {
         formData.append('domain', domain);
         formData.append('file', file);
 
-        router.post(route('projects.sites.upload.scan', { project: project.id }), formData as unknown as Record<string, unknown>);
+        router.post(uploadRoutes.scan.url(project.id), formData as unknown as Record<string, unknown>);
     }
 
     const formatSize = (bytes: number) => {
@@ -154,7 +155,7 @@ export default function UploadPage({ project, servers }: Props) {
                         <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => router.visit(route('projects.sites.new', { project: project.id }))}
+                            onClick={() => router.visit(sitesRoutes.newMethod.url(project.id))}
                         >
                             Back
                         </Button>

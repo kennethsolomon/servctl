@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CheckCircle2, AlertTriangle, XCircle, Server, Globe } from 'lucide-react';
-import { route } from '@/wayfinder';
+import * as sitesRoutes from '@/routes/projects/sites';
 
 interface ActionItem {
     type: string;
@@ -69,7 +69,7 @@ export default function PlanPage({ project, plan, source }: Props) {
 
     function handleDeploy(e: React.FormEvent) {
         e.preventDefault();
-        post(route('projects.sites.deploy-from-plan', { project: project.id }));
+        post(sitesRoutes.deployFromPlan.url(project.id));
     }
 
     return (

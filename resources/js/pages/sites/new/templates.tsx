@@ -6,7 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useState } from 'react';
-import { route } from '@/wayfinder';
+import * as sitesRoutes from '@/routes/projects/sites';
+import * as templatesRoutes from '@/routes/projects/templates';
 
 interface Template {
     slug: string;
@@ -50,7 +51,7 @@ export default function TemplatesPage({ project, servers, templates }: Props) {
 
     function handleScan(e: React.FormEvent) {
         e.preventDefault();
-        post(route('projects.templates.scan', { project: project.id }));
+        post(templatesRoutes.scan.url(project.id));
     }
 
     return (
@@ -125,7 +126,7 @@ export default function TemplatesPage({ project, servers, templates }: Props) {
                         <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => router.visit(route('projects.sites.new', { project: project.id }))}
+                            onClick={() => router.visit(sitesRoutes.newMethod.url(project.id))}
                         >
                             Back
                         </Button>

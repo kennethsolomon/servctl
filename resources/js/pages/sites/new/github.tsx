@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { route } from '@/wayfinder';
+import * as sitesRoutes from '@/routes/projects/sites';
+import * as githubRoutes from '@/routes/projects/sites/github';
 
 interface Server {
     id: number;
@@ -34,7 +35,7 @@ export default function GithubPage({ project, servers, sourceProviders = [] }: P
 
     function handleScan(e: React.FormEvent) {
         e.preventDefault();
-        post(route('projects.sites.github.scan', { project: project.id }));
+        post(githubRoutes.scan.url(project.id));
     }
 
     return (
@@ -103,7 +104,7 @@ export default function GithubPage({ project, servers, sourceProviders = [] }: P
                         <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => router.visit(route('projects.sites.new', { project: project.id }))}
+                            onClick={() => router.visit(sitesRoutes.newMethod.url(project.id))}
                         >
                             Back
                         </Button>
