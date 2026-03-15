@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { DiagnosticCard } from '@/components/diagnostic-card';
+import { HealthCheckBanner } from '@/components/health-check-banner';
+import type { DiagnosticResult } from '@/components/diagnostic-card';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -35,6 +38,7 @@ type Deployment = {
     duration: number | null;
     deployed_at: string | null;
     log: string | null;
+    diagnostics: DiagnosticResult[] | null;
 };
 
 type DeployLogEvent = {
@@ -209,6 +213,34 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
                         {currentStatus === 'failed' && (
                             <div className="mt-4 text-red-500">Deploy failed.</div>
                         )}
+                    </div>
+                )}
+
+                {/* Health check banner */}
+                {(currentStatus === 'success' || currentStatus === 'failed') && deployment.diagnostics && deployment.diagnostics.length > 0 && (
+                    <div className="space-y-3">
+                        <HealthCheckBanner
+                            healthy={false}
+                            diagnostic={deployment.diagnostics[0]}
+                            siteUrl={`http://${site.domain}`}
+                        />
+                    </div>
+                )}
+
+                {currentStatus === 'success' && (!deployment.diagnostics || deployment.diagnostics.length === 0) && (
+                    <HealthCheckBanner
+                        healthy={true}
+                        url={`http://${site.domain}`}
+                    />
+                )}
+
+                {/* Diagnostic cards */}
+                {deployment.diagnostics && deployment.diagnostics.length > 0 && (
+                    <div className="space-y-3">
+                        <h3 className="text-sm font-medium">Diagnostics</h3>
+                        {deployment.diagnostics.map((d, i) => (
+                            <DiagnosticCard key={i} diagnostic={d} />
+                        ))}
                     </div>
                 )}
             </div>

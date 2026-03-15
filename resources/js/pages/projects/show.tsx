@@ -160,7 +160,7 @@ export default function ProjectShow({
                             Sites
                         </CardTitle>
                         <Button size="sm" asChild>
-                            <Link href={`/projects/${project.id}/sites/create`}>
+                            <Link href={`/projects/${project.id}/sites/new`}>
                                 <Plus className="mr-2 h-4 w-4" />
                                 Add Site
                             </Link>

@@ -1,0 +1,204 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { CheckCircle2, AlertTriangle, XCircle, Server, Globe } from 'lucide-react';
+import { route } from '@/wayfinder';
+
+interface ActionItem {
+    type: string;
+    title: string;
+    description: string;
+    suggestion: string;
+    blocking: boolean;
+    resolved: boolean;
+    value?: string;
+}
+
+interface Plan {
+    framework: string;
+    siteType: string;
+    phpVersion?: string | null;
+    nodeVersion?: string | null;
+    phpExtensions?: string[];
+    services?: string[];
+    actionItems: ActionItem[];
+    buildCommands: string[];
+    warnings?: string[];
+}
+
+interface Source {
+    type: string;
+    server_id: string | number;
+    domain?: string | null;
+    template_slug?: string | null;
+    repository?: string | null;
+    branch?: string | null;
+}
+
+interface Project {
+    id: number;
+    name: string;
+}
+
+interface Props {
+    project: Project;
+    plan: Plan;
+    source: Source;
+}
+
+export default function PlanPage({ project, plan, source }: Props) {
+    const { data, setData, post, processing } = useForm({
+        server_id: String(source.server_id),
+        domain: source.domain ?? '',
+        type: plan.siteType,
+        source_type: source.type,
+        template_slug: source.template_slug ?? '',
+        repository: source.repository ?? '',
+        branch: source.branch ?? 'main',
+        env_vars: {} as Record<string, string>,
+    });
+
+    const pendingItems = plan.actionItems.filter((item) => item.blocking && !item.resolved);
+    const canDeploy = pendingItems.length === 0;
+
+    function setEnvVar(key: string, value: string) {
+        setData('env_vars', { ...data.env_vars, [key]: value });
+    }
+
+    function handleDeploy(e: React.FormEvent) {
+        e.preventDefault();
+        post(route('projects.sites.deploy-from-plan', { project: project.id }));
+    }
+
+    return (
+        <AppLayout>
+            <Head title="Deployment Plan" />
+            <div className="mx-auto max-w-3xl space-y-6 p-6">
+                <div>
+                    <h1 className="text-2xl font-bold">Deployment Plan</h1>
+                    <p className="text-muted-foreground mt-1 text-sm">
+                        Review the detected configuration before deploying.
+                    </p>
+                </div>
+
+                {/* Detection summary */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">Detected Configuration</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <div className="flex items-center gap-2">
+                            <Server className="text-muted-foreground h-4 w-4" />
+                            <span className="font-medium">{plan.framework}</span>
+                            {plan.phpVersion && (
+                                <span className="bg-muted rounded px-2 py-0.5 text-xs">PHP {plan.phpVersion}</span>
+                            )}
+                            {plan.nodeVersion && (
+                                <span className="bg-muted rounded px-2 py-0.5 text-xs">Node {plan.nodeVersion}</span>
+                            )}
+                        </div>
+                        {source.domain && (
+                            <div className="flex items-center gap-2">
+                                <Globe className="text-muted-foreground h-4 w-4" />
+                                <span className="text-sm">{source.domain}</span>
+                            </div>
+                        )}
+                        <div className="flex flex-wrap gap-1">
+                            {plan.phpExtensions?.map((ext) => (
+                                <span key={ext} className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs">
+                                    ext-{ext}
+                                </span>
+                            ))}
+                            {plan.services?.map((svc) => (
+                                <span key={svc} className="bg-blue-500/10 text-blue-500 rounded px-2 py-0.5 text-xs">
+                                    {svc}
+                                </span>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {/* Action items */}
+                {plan.actionItems.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">
+                                Action Items{' '}
+                                {pendingItems.length > 0 && (
+                                    <span className="text-amber-500 text-sm font-normal">
+                                        ({pendingItems.length} remaining)
+                                    </span>
+                                )}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {plan.actionItems.map((item, i) => (
+                                <div
+                                    key={i}
+                                    className={`flex items-start gap-3 rounded-lg p-3 ${
+                                        item.resolved
+                                            ? 'bg-muted/50'
+                                            : item.blocking
+                                            ? 'border-l-2 border-amber-500 pl-4'
+                                            : ''
+                                    }`}
+                                >
+                                    {item.resolved ? (
+                                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
+                                    ) : item.type === 'error' ? (
+                                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                                    ) : (
+                                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-sm font-medium">{item.title}</p>
+                                        <p className="text-muted-foreground text-xs">{item.description}</p>
+                                        {!item.resolved && item.type === 'env' && (
+                                            <Input
+                                                className="mt-2 h-7 text-xs"
+                                                placeholder={`Enter ${item.title}`}
+                                                onChange={(e) => setEnvVar(item.title, e.target.value)}
+                                            />
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Build commands */}
+                {plan.buildCommands.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Build Commands</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="bg-muted rounded-lg p-3">
+                                {plan.buildCommands.map((cmd, i) => (
+                                    <div key={i} className="font-mono text-xs">
+                                        <span className="text-muted-foreground">$ </span>
+                                        {cmd}
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                <form onSubmit={handleDeploy}>
+                    <div className="flex justify-between">
+                        <Button type="button" variant="ghost" onClick={() => router.back()}>
+                            Back
+                        </Button>
+                        <Button type="submit" disabled={!canDeploy || processing}>
+                            {canDeploy ? 'Deploy Now' : `${pendingItems.length} items remaining`}
+                        </Button>
+                    </div>
+                </form>
+            </div>
+        </AppLayout>
+    );
+}

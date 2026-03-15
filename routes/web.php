@@ -17,6 +17,8 @@ use App\Http\Controllers\ServerController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SourceProviderController;
 use App\Http\Controllers\SshKeyController;
+use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\UploadController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +40,16 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
     Route::put('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
     Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    // ── Project > Sites (New Site flow) ─────────────────────────
+    Route::get('projects/{project}/sites/new', [SiteController::class, 'showNew'])->name('projects.sites.new');
+    Route::get('projects/{project}/sites/new/templates', [TemplateController::class, 'index'])->name('projects.templates.index');
+    Route::post('projects/{project}/sites/new/templates/scan', [TemplateController::class, 'scan'])->name('projects.templates.scan');
+    Route::get('projects/{project}/sites/new/github', [SiteController::class, 'showGithub'])->name('projects.sites.github');
+    Route::post('projects/{project}/sites/new/github/scan', [SiteController::class, 'scanGithub'])->name('projects.sites.github.scan');
+    Route::get('projects/{project}/sites/new/upload', [UploadController::class, 'show'])->name('projects.sites.upload');
+    Route::post('projects/{project}/sites/new/upload/scan', [UploadController::class, 'scan'])->name('projects.sites.upload.scan');
+    Route::post('projects/{project}/sites/new/deploy', [SiteController::class, 'deployFromPlan'])->name('projects.sites.deploy-from-plan');
 
     // ── Project > Sites ─────────────────────────────────────────
     Route::get('projects/{project}/sites/create', [SiteController::class, 'create'])->name('projects.sites.create');

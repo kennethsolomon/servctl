@@ -1,0 +1,143 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useState } from 'react';
+import { route } from '@/wayfinder';
+
+interface Template {
+    slug: string;
+    name: string;
+    description: string;
+    version: string;
+    siteType: string;
+    requirements: string[];
+    icon: string;
+}
+
+interface Server {
+    id: number;
+    name: string;
+    ip: string;
+}
+
+interface Project {
+    id: number;
+    name: string;
+}
+
+interface Props {
+    project: Project;
+    servers: Server[];
+    templates: Template[];
+}
+
+export default function TemplatesPage({ project, servers, templates }: Props) {
+    const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+    const { data, setData, post, processing } = useForm({
+        server_id: '',
+        template_slug: '',
+        domain: '',
+    });
+
+    function selectTemplate(slug: string) {
+        setSelectedSlug(slug);
+        setData('template_slug', slug);
+    }
+
+    function handleScan(e: React.FormEvent) {
+        e.preventDefault();
+        post(route('projects.templates.scan', { project: project.id }));
+    }
+
+    return (
+        <AppLayout>
+            <Head title="Choose a Template" />
+            <div className="mx-auto max-w-5xl space-y-6 p-6">
+                <div>
+                    <h1 className="text-2xl font-bold">App Templates</h1>
+                    <p className="text-muted-foreground mt-1 text-sm">
+                        Choose a template to get started quickly.
+                    </p>
+                </div>
+
+                <form onSubmit={handleScan} className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                            <Label>Server</Label>
+                            <Select value={data.server_id} onValueChange={(v) => setData('server_id', v)}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a server" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {servers.map((s) => (
+                                        <SelectItem key={s.id} value={String(s.id)}>
+                                            {s.name} ({s.ip})
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Domain (optional)</Label>
+                            <Input
+                                placeholder="myapp.com"
+                                value={data.domain}
+                                onChange={(e) => setData('domain', e.target.value)}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {templates.map((template) => (
+                            <Card
+                                key={template.slug}
+                                className={`cursor-pointer transition-colors hover:border-primary/50 ${
+                                    selectedSlug === template.slug ? 'border-primary ring-2 ring-primary/20' : ''
+                                }`}
+                                onClick={() => selectTemplate(template.slug)}
+                            >
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-base">{template.name}</CardTitle>
+                                    <span className="text-muted-foreground text-xs">{template.version}</span>
+                                </CardHeader>
+                                <CardContent>
+                                    <CardDescription>{template.description}</CardDescription>
+                                    <div className="mt-3 flex flex-wrap gap-1">
+                                        {template.requirements.map((req) => (
+                                            <span
+                                                key={req}
+                                                className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-xs"
+                                            >
+                                                {req}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+
+                    <div className="flex justify-between">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => router.visit(route('projects.sites.new', { project: project.id }))}
+                        >
+                            Back
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={!data.server_id || !selectedSlug || processing}
+                        >
+                            Scan &amp; Continue
+                        </Button>
+                    </div>
+                </form>
+            </div>
+        </AppLayout>
+    );
+}

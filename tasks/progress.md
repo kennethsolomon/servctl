@@ -1,5 +1,52 @@
 # servctl — Progress Log
 
+## 2026-03-15
+
+### Phase 16 — Step 9: Implement (execute-plan)
+
+**Batch 1 (16.1–16.3): DTOs, Templates, Migration**
+- Created `app/DTOs/DiagnosticResult.php` — readonly DTO with severity, title, description, suggestion, steps, docsUrl
+- Created `app/DTOs/DeploymentPlan.php` — readonly DTO with all scanner + controller fields
+- Created `app/Templates/AppTemplate.php` — abstract base class with slug/name/siteType/sourceType/sourceUrl/linkedDirs/toArray
+- Created `app/Templates/{WordPress,Laravel,NextJs,NuxtJs,Static}Template.php` — 5 concrete templates
+- Created `app/Templates/TemplateRegistry.php` — static all() + find()
+- Created migration `2026_03_15_200000_add_template_fields_to_sites_and_deployments.php`
+- Updated `Site` model: source_type, template_slug in $fillable
+- Updated `Deployment` model: diagnostics in $fillable + array cast
+
+**Batch 2 (16.4–16.7): Actions**
+- Created `app/Actions/ScanProject.php` — scans temp dir, detects framework/PHP/Node/extensions/services/env vars, deletes dir via try/finally
+- Created `app/Actions/DiagnoseDeployment.php` — 8 error patterns + fallback diagnostic
+- Created `app/Actions/CheckSiteHealth.php` — HTTP GET, returns DiagnosticResult for 502/500/404/timeout/blank-page
+- Created `app/Actions/DownloadWordPress.php` — SSH: wget + unzip wordpress.org/latest.zip
+- Created `app/Actions/GenerateWpConfig.php` — SSH: replace DB placeholders, fetch salts from api.wordpress.org
+
+**Batch 3 (16.8–16.12): Backend (requests, controllers, job, routes)**
+- Created `app/Http/Requests/DeployFromPlanRequest.php` — validates source_type/template_slug/repository/branch/env_vars
+- Updated `app/Http/Requests/StoreSiteRequest.php` — added 'wordpress' to type enum
+- Created `app/Http/Controllers/TemplateController.php` — index() + scan()
+- Created `app/Http/Controllers/UploadController.php` — show() + scan()
+- Updated `app/Http/Controllers/SiteController.php` — added showNew/showGithub/scanGithub/deployFromPlan
+- Updated `app/Providers/AppServiceProvider.php` — provision nginx wordpress config
+- Created `app/Jobs/DeployWordPress.php` — full SSH deploy for WordPress sites
+- Updated `routes/web.php` — 9 new routes for template/github/upload/plan flows
+
+**Batch 4 (16.13–16.18): Frontend + DeploySite integration**
+- Created `resources/js/pages/sites/new/index.tsx` — source selector (Template/GitHub/ZIP)
+- Created `resources/js/pages/sites/new/templates.tsx` — template gallery with server select
+- Created `resources/js/pages/sites/new/github.tsx` — GitHub repo form
+- Created `resources/js/pages/sites/new/upload.tsx` — ZIP upload with drag-and-drop
+- Created `resources/js/pages/sites/new/plan.tsx` — deployment plan + deploy button
+- Created `resources/js/components/diagnostic-card.tsx` — severity-based card with icon/title/description/steps
+- Created `resources/js/components/health-check-banner.tsx` — success/unhealthy banner
+- Updated `resources/js/pages/deployments/show.tsx` — render DiagnosticCard + HealthCheckBanner
+- Updated `app/Jobs/DeploySite.php` — post-deploy health check + error diagnosis on failure
+- Updated `resources/js/pages/projects/show.tsx` — "Add Site" → `/projects/{project}/sites/new`
+- Ran `php artisan wayfinder:generate` for new routes
+- Added `<ini name="memory_limit" value="512M"/>` to phpunit.xml (OOM fix for 200+ tests)
+
+**Result:** 1018 tests pass (3113 assertions)
+
 ## 2026-03-14
 - Brainstorm complete: app name (servctl), tech stack, architecture decisions recorded
 - Implementation plan written to `tasks/todo.md` (9 phases, 56 steps)

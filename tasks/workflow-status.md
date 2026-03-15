@@ -7,11 +7,11 @@
 | 3 | Explore | `/brainstorm` | done | Config-based templates + ProjectScanner + 3-layer error handling |
 | 4 | Design | `/frontend-design` | done | 5 screens: source selector, template gallery, GitHub/ZIP inputs, deployment plan, diagnostics |
 | 5 | Plan | `/write-plan` | done | 18 steps (16.1–16.18), 56 checkboxes |
-| 6 | Branch | `/branch` | >> next << | |
-| 7 | Migrate | `/schema-migrate` | not yet | |
-| 8 | Write Tests | `/laravel-write-tests` | not yet | |
-| 9 | Implement | `/execute-plan` | not yet | |
-| 10 | Commit | `/smart-commit` | not yet | |
+| 6 | Branch | `/branch` | done | feat/one-click-app-templates |
+| 7 | Migrate | `/schema-migrate` | done | 3 safe additive nullable columns (source_type, template_slug, diagnostics), no breaking changes |
+| 8 | Write Tests | `/laravel-write-tests` | done | 6 test files: TemplateSystemTest (37), ProjectScannerTest (24), DiagnosticsTest (25), TemplateControllerTest (7), UploadControllerTest (6), DeployFromPlanTest (18) — 86 tests, all failing (TDD red phase) |
+| 9 | Implement | `/execute-plan` | done | 18 steps complete — 1018 tests pass (3113 assertions) |
+| 10 | Commit | `/smart-commit` | >> next << | |
 | 11 | Lint | `/laravel-lint` | not yet | |
 | 12 | Commit | `/smart-commit` | not yet | |
 | 13 | Verify Tests | `/laravel-test` | not yet | |

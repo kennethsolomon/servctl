@@ -7,10 +7,13 @@ namespace App\Http\Controllers;
 use App\Actions\LogActivity;
 use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
+use App\Actions\ScanProject;
 use App\Actions\SetupDefaultEnvVars;
+use App\Http\Requests\DeployFromPlanRequest;
 use App\Http\Requests\StoreSiteRequest;
 use App\Jobs\CreateDatabaseJob;
 use App\Jobs\DeploySite;
+use App\Jobs\DeployWordPress;
 use App\Jobs\LinkDatabaseToSiteJob;
 use App\Jobs\ProvisionSiteJob;
 use App\Jobs\RequestSslCertificate;
@@ -393,5 +396,113 @@ final class SiteController extends Controller
         $site->update($validated);
 
         return back()->with('flash', ['message' => 'Repository settings updated.']);
+    }
+
+    public function showNew(Request $request, Project $project): Response
+    {
+        $this->authorize('view', $project);
+
+        return Inertia::render('sites/new/index', [
+            'project' => $project,
+        ]);
+    }
+
+    public function showGithub(Request $request, Project $project): Response
+    {
+        $this->authorize('view', $project);
+
+        return Inertia::render('sites/new/github', [
+            'project' => $project,
+            'servers' => $request->user()->servers()->latest()->get(),
+            'sourceProviders' => $request->user()->sourceProviders()->latest()->get(),
+        ]);
+    }
+
+    public function scanGithub(Request $request, Project $project, ScanProject $scanProject): Response
+    {
+        $this->authorize('view', $project);
+
+        $validated = $request->validate([
+            'server_id' => ['required', 'exists:servers,id'],
+            'repository' => ['required', 'string', 'url'],
+            'branch' => ['nullable', 'string'],
+            'domain' => ['nullable', 'string'],
+        ]);
+
+        // Clone to temp dir and scan
+        $tempDir = sys_get_temp_dir() . '/servctl_github_' . uniqid();
+        mkdir($tempDir);
+
+        $branch = $validated['branch'] ?? 'main';
+        $safeBranch = escapeshellarg($branch);
+        $safeRepo = escapeshellarg($validated['repository']);
+        $safeTempDir = escapeshellarg($tempDir);
+
+        exec("git clone --depth=1 -b {$safeBranch} {$safeRepo} {$safeTempDir} 2>/dev/null");
+
+        $plan = $scanProject->execute($tempDir);
+
+        return Inertia::render('sites/new/plan', [
+            'project' => $project,
+            'plan' => $plan->toArray(),
+            'source' => [
+                'type' => 'github',
+                'repository' => $validated['repository'],
+                'branch' => $branch,
+                'server_id' => $validated['server_id'],
+                'domain' => $validated['domain'] ?? null,
+            ],
+        ]);
+    }
+
+    public function deployFromPlan(DeployFromPlanRequest $request, Project $project): \Illuminate\Http\RedirectResponse
+    {
+        $this->authorize('update', $project);
+
+        $validated = $request->validated();
+
+        $domain = $validated['domain'] ?? null;
+        if (empty($domain)) {
+            $server = Server::findOrFail($validated['server_id']);
+            $domain = $server->ip;
+        }
+
+        /** @var Site $site */
+        $site = $request->user()->sites()->create([
+            'server_id' => $validated['server_id'],
+            'project_id' => $project->id,
+            'domain' => $domain,
+            'type' => $validated['type'],
+            'repository' => $validated['repository'] ?? null,
+            'branch' => $validated['branch'] ?? 'main',
+            'source_type' => $validated['source_type'],
+            'template_slug' => $validated['template_slug'] ?? null,
+        ]);
+
+        // Store env vars from plan
+        if (! empty($validated['env_vars']) && is_array($validated['env_vars'])) {
+            foreach ($validated['env_vars'] as $key => $value) {
+                if (is_string($key) && $key !== '') {
+                    $site->environmentVariables()->create([
+                        'key' => $key,
+                        'value_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString((string) $value),
+                    ]);
+                }
+            }
+        }
+
+        $deployment = $site->deployments()->create([
+            'branch' => $site->branch ?? 'main',
+            'status' => 'pending',
+        ]);
+
+        if ($validated['type'] === 'wordpress') {
+            DeployWordPress::dispatch($deployment);
+        } else {
+            ProvisionSiteJob::dispatch($site);
+        }
+
+        return to_route('projects.deployments.show', [$project, $site, $deployment])
+            ->with('flash', ['message' => 'Deployment started!']);
     }
 }
