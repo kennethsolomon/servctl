@@ -1,89 +1,65 @@
-# SSH Service Extraction + Comprehensive Test Coverage (March 15, 2026)
+# Preset-Based Worker Configuration (March 15, 2026)
 
 ## Summary
 
-Extracted all SSH connection logic into a centralized `App\Services\SshService`, replacing duplicated boilerplate across 32 files. Added 788 tests to achieve 99.3% code coverage.
+Added two-track worker configuration: Laravel sites get structured queue worker settings (connection, queue, tries, timeout, sleep), Node sites get a generic command field running under pm2. Static sites hide the workers section entirely.
 
 ## Type of Architectural Change
 
-**Subsystem + Control Flow**
+**Data Flow + Control Flow**
 
 ## What Changed
 
-**New Subsystem:**
-- `app/Services/SshService.php` — centralized SSH key-based and password-based connections
+**Database/Schema Changes (1):**
+- `database/migrations/2026_03_15_073912_add_worker_settings_to_sites_table.php` — adds `worker_timeout`, `worker_sleep`, `worker_command` to `sites`
 
-**Refactored Files (32):**
-- 20 Actions in `app/Actions/` — now receive SshService via constructor DI
-- 7 Jobs in `app/Jobs/` — now receive SshService via handle() method DI
-- 4 Controllers — use SshService via method injection
-- 1 Model alias (`Database::databaseBackups()`, `Site::siteDomains()`) for scoped route binding
-
-**Test Infrastructure:**
-- `tests/bootstrap.php` — enables `dg/bypass-finals` for mocking final/readonly classes
-- `tests/Feature/DnsVerificationTest.php` — namespace function override for dns_get_record
-- 60+ new test files across Unit and Feature directories
+**API/Route Changes (1):**
+- `routes/web.php` — new `PUT /projects/{project}/sites/{site}/worker/settings` endpoint
 
 **Statistics:**
-- Lines added: 20,258
-- Lines removed: 1,390
-- Files modified: 165
+- Lines added: 682
+- Lines removed: 85
+- Files modified: 10
 
 ## Impact
 
-- All SSH-dependent code is now testable via mocking SshService
-- 18 action classes converted to `readonly class` (PHP 8.2)
-- No database schema changes
-- No API contract changes
+- Site model extended with 3 new nullable columns
+- ManageWorker action refactored from Laravel-only to two-track (Laravel artisan + Node pm2)
+- New controller endpoint for saving worker settings
 
 ## Detailed Changes
 
-SSH connections were previously created inline in every action, job, and controller that needed SSH access. Each file duplicated ~15 lines of boilerplate: load SSH key from encrypted storage, create SSH2 connection, authenticate, handle failures. This was extracted into `SshService::connectToServer()` and `SshService::connectWithPassword()`, reducing code by 374 lines and making all SSH-dependent code testable.
+The worker system was hardcoded to `php artisan queue:work` — useless for Node/Next.js/Nuxt.js sites. Refactored `ManageWorker` into a two-track system: Laravel sites build the artisan command from structured fields, Node sites run a user-defined command under pm2. The `start()` method now uses a `$started` flag to prevent setting `worker_enabled=true` when no process was actually started (e.g., Node site with empty command).
 
 ## Before & After
 
 **Before:**
-```php
-final class CreateDatabase {
-    public function handle(Database $database): void {
-        $sshKey = $server->sshKey;
-        if (!$sshKey) { return; }
-        $privateKey = PublicKeyLoader::load(Crypt::decryptString($sshKey->private_key_encrypted));
-        $ssh = new SSH2($server->ip, $server->ssh_port);
-        $ssh->setTimeout(30);
-        if (!$ssh->login($server->ssh_user, $privateKey)) { return; }
-        // ... actual work
-    }
-}
-```
+- Single `ManageWorker::start()` that always runs `php artisan queue:work`
+- No timeout or sleep configuration
+- No support for Node/Next/Nuxt sites
+- Frontend: start/stop buttons only, no settings form
 
 **After:**
-```php
-final readonly class CreateDatabase {
-    public function __construct(private SshService $sshService) {}
-
-    public function handle(Database $database): void {
-        $ssh = $this->sshService->connectToServer($server);
-        if (!$ssh) { return; }
-        // ... actual work
-    }
-}
-```
+- `ManageWorker` dispatches to `startLaravel()` or `startNode()` based on site type
+- Laravel: `--timeout` and `--sleep` flags added to artisan command
+- Node: `pm2 start {command} --name {domain}-worker` with auto-restart
+- Frontend: conditional form (Laravel structured fields vs Node command input)
+- Static sites: Workers card hidden entirely
 
 ## Affected Components
 
-- All 20 SSH-dependent Actions
-- All 7 SSH-dependent Jobs
-- ServerController, OnboardingController, DatabaseController, SiteController
-- Test bootstrap configuration (phpunit.xml)
+- `app/Actions/ManageWorker.php` — core refactor
+- `app/Http/Controllers/SiteController.php` — new `updateWorkerSettings()` method
+- `app/Models/Site.php` — 3 new fillable/cast fields
+- `resources/js/pages/projects/sites/show.tsx` — `WorkersCard` component extracted
 
 ## Migration/Compatibility
 
-Backward compatibility confirmed. No public API changes. SshService is resolved from the Laravel container via dependency injection — no manual instantiation required.
+Backward compatibility confirmed. All 3 new columns are nullable with safe defaults (timeout=90, sleep=3, command=null). Existing sites continue to work without changes. No breaking API changes.
 
 ## Verification
 
-- [x] All affected code paths tested (895 tests, 99.3% coverage)
+- [x] All affected code paths tested (908 tests, 2893 assertions)
 - [x] Related documentation updated (CHANGELOG.md)
 - [x] No breaking changes
-- [x] PHPStan level 9 passes, Pint clean, Rector clean
+- [x] Dependent systems verified (ManageScheduler unchanged)
