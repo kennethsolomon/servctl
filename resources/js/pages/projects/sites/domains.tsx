@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,9 +74,7 @@ export default function ProjectSiteDomains({ project, site, domains }: { project
     }
 
     function handleDelete(siteDomain: SiteDomain) {
-        if (confirm(`Delete domain "${siteDomain.domain}"?`)) {
-            router.delete(`${p}/domains/${siteDomain.id}`);
-        }
+        router.delete(`${p}/domains/${siteDomain.id}`);
     }
 
     return (
@@ -197,14 +196,21 @@ export default function ProjectSiteDomains({ project, site, domains }: { project
                                             </span>
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                                                onClick={() => handleDelete(siteDomain)}
-                                            >
-                                                <Trash2 className="h-3 w-3" />
-                                            </Button>
+                                            <ConfirmModal
+                                                title={`Delete domain "${siteDomain.domain}"?`}
+                                                variant="destructive"
+                                                confirmLabel="Delete"
+                                                onConfirm={() => handleDelete(siteDomain)}
+                                                trigger={
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                                                    >
+                                                        <Trash2 className="h-3 w-3" />
+                                                    </Button>
+                                                }
+                                            />
                                         </TableCell>
                                     </TableRow>
                                 ))}

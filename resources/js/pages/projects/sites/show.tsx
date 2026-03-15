@@ -19,6 +19,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { ConfirmModal } from '@/components/confirm-modal';
 import type { BreadcrumbItem } from '@/types';
 
 type Deployment = {
@@ -147,6 +148,7 @@ export default function SiteShow({
     const [showPassword, setShowPassword] = useState(false);
     const [siteCredentials, setSiteCredentials] = useState<{ password: string; connection_string: string } | null>(null);
     const [loadingSiteCredentials, setLoadingSiteCredentials] = useState(false);
+    const [deleteDatabase, setDeleteDatabase] = useState(false);
 
     async function revealSiteCredentials() {
         if (siteCredentials) {
@@ -232,12 +234,6 @@ export default function SiteShow({
                             <Button variant="outline" size="sm" onClick={() => router.post(`${p}/deploy`)}>
                                 <Rocket className="mr-2 h-4 w-4" />
                                 Deploy Now
-                            </Button>
-                            <Button variant="destructive" size="sm" onClick={() => {
-                                if (confirm('Are you sure you want to delete this site?')) router.delete(p);
-                            }}>
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete
                             </Button>
                         </div>
                     </div>
@@ -543,6 +539,53 @@ export default function SiteShow({
                 {site.type !== 'static' && (
                     <WorkersCard site={site} basePath={p} />
                 )}
+
+                {/* Danger Zone */}
+                <Card className="border-red-900/60 transition-colors hover:bg-red-950/20">
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold text-red-500">Danger Zone</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-medium">Delete site</p>
+                                <p className="text-xs text-muted-foreground">
+                                    Permanently removes files, nginx config, and all deployments.
+                                </p>
+                            </div>
+                            <ConfirmModal
+                                title="Delete site"
+                                description="This will stop the site, remove all server files and nginx configuration. This action cannot be undone."
+                                confirmText={site.domain || site.server.ip}
+                                confirmLabel="Delete site"
+                                trigger={
+                                    <Button variant="destructive" size="sm">
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        Delete
+                                    </Button>
+                                }
+                                onConfirm={() => router.delete(p, { data: { delete_database: deleteDatabase } })}
+                            >
+                                {linkedDatabase && (
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="checkbox"
+                                            id="delete-db-danger"
+                                            checked={deleteDatabase}
+                                            onChange={(e) => setDeleteDatabase(e.target.checked)}
+                                            className="h-4 w-4 rounded border-border"
+                                        />
+                                        <label htmlFor="delete-db-danger" className="text-sm cursor-pointer">
+                                            Also delete linked database{' '}
+                                            <span className="font-mono font-semibold">{linkedDatabase.name}</span>{' '}
+                                            ({linkedDatabase.type})
+                                        </label>
+                                    </div>
+                                )}
+                            </ConfirmModal>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
             {/* Add Database Dialog */}
             <Dialog open={addDbOpen} onOpenChange={setAddDbOpen}>

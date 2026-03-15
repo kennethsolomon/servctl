@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import Echo from 'laravel-echo';
 import { Loader2, RotateCcw } from 'lucide-react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import Pusher from 'pusher-js';
 import { useEffect, useRef, useState } from 'react';
 import { DiagnosticCard } from '@/components/diagnostic-card';
@@ -125,12 +126,6 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
         }
     }, [streamedLines]);
 
-    function handleRollback() {
-        if (confirm('Are you sure you want to rollback to this deployment?')) {
-            router.post(`/sites/${site.id}/deployments/${deployment.id}/rollback`);
-        }
-    }
-
     const isStreaming = currentStatus === 'pending' || currentStatus === 'running';
     const logLines = deployment.log ? deployment.log.split('\n') : [];
 
@@ -146,10 +141,19 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
                         </Badge>
                     </div>
                     {currentStatus === 'success' && (
-                        <Button variant="outline" size="sm" onClick={handleRollback}>
-                            <RotateCcw className="mr-2 h-4 w-4" />
-                            Rollback
-                        </Button>
+                        <ConfirmModal
+                            title="Rollback deployment"
+                            description="This will roll back the site to this deployment's state."
+                            confirmLabel="Rollback"
+                            variant="destructive"
+                            trigger={
+                                <Button variant="outline" size="sm">
+                                    <RotateCcw className="mr-2 h-4 w-4" />
+                                    Rollback
+                                </Button>
+                            }
+                            onConfirm={() => router.post(`/sites/${site.id}/deployments/${deployment.id}/rollback`)}
+                        />
                     )}
                 </div>
 

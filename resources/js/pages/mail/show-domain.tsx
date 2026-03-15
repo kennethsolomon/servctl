@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Globe, Key, Loader2, Mail, RefreshCw, Shield, ShieldOff, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FormEvent } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import LoadingButton from '@/components/loading-button';
@@ -108,18 +109,6 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
         router.post(`/mail/domains/${mailDomain.id}/verify-dns`);
     }
 
-    function handleDelete() {
-        if (confirm('Are you sure you want to delete this mail domain? All mailboxes and aliases will be removed.')) {
-            router.delete(`/mail/domains/${mailDomain.id}`);
-        }
-    }
-
-    function handleRegenerateDkim() {
-        if (confirm('Regenerate DKIM key? You will need to update your DNS records.')) {
-            router.post(`/mail/domains/${mailDomain.id}/regenerate-dkim`);
-        }
-    }
-
     function handleUpdateMode(e: FormEvent) {
         e.preventDefault();
         modeForm.put(`/mail/domains/${mailDomain.id}/mail-mode`);
@@ -133,9 +122,7 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
     }
 
     function handleDeleteMailbox(mailboxId: number) {
-        if (confirm('Are you sure you want to delete this mailbox?')) {
-            router.delete(`/mail/domains/${mailDomain.id}/mailboxes/${mailboxId}`);
-        }
+        router.delete(`/mail/domains/${mailDomain.id}/mailboxes/${mailboxId}`);
     }
 
     function handleAddAlias(e: FormEvent) {
@@ -146,9 +133,7 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
     }
 
     function handleDeleteAlias(aliasId: number) {
-        if (confirm('Are you sure you want to delete this alias?')) {
-            router.delete(`/mail/domains/${mailDomain.id}/aliases/${aliasId}`);
-        }
+        router.delete(`/mail/domains/${mailDomain.id}/aliases/${aliasId}`);
     }
 
     function handleToggleSpam() {
@@ -183,10 +168,19 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                             <RefreshCw className="mr-2 h-4 w-4" />
                             Verify DNS
                         </Button>
-                        <Button variant="destructive" size="sm" onClick={handleDelete}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                        </Button>
+                        <ConfirmModal
+                            title="Delete mail domain"
+                            description="All mailboxes and aliases will be permanently removed. This action cannot be undone."
+                            confirmLabel="Delete"
+                            variant="destructive"
+                            trigger={
+                                <Button variant="destructive" size="sm">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                </Button>
+                            }
+                            onConfirm={() => router.delete(`/mail/domains/${mailDomain.id}`)}
+                        />
                     </div>
                 </div>
 
@@ -268,10 +262,19 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                             {mailDomain.dkim_key && (
                                 <div className="space-y-2">
                                     <DnsRecord type="TXT" name="default._domainkey" value={mailDomain.dkim_key} />
-                                    <Button variant="ghost" size="sm" onClick={handleRegenerateDkim}>
-                                        <Key className="mr-2 h-3 w-3" />
-                                        Regenerate DKIM
-                                    </Button>
+                                    <ConfirmModal
+                                        title="Regenerate DKIM keys"
+                                        description="You will need to update your DNS records after regeneration. Mail signing will be disrupted until DNS propagates."
+                                        confirmLabel="Regenerate"
+                                        variant="default"
+                                        trigger={
+                                            <Button variant="ghost" size="sm">
+                                                <Key className="mr-2 h-3 w-3" />
+                                                Regenerate DKIM
+                                            </Button>
+                                        }
+                                        onConfirm={() => router.post(`/mail/domains/${mailDomain.id}/regenerate-dkim`)}
+                                    />
                                 </div>
                             )}
                             <DnsRecord
@@ -456,13 +459,18 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                                                 </div>
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleDeleteMailbox(mailbox.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
+                                                <ConfirmModal
+                                                    title="Delete mailbox"
+                                                    description={`${mailbox.email} will be permanently removed along with all its messages.`}
+                                                    confirmLabel="Delete"
+                                                    variant="destructive"
+                                                    trigger={
+                                                        <Button variant="ghost" size="sm">
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    }
+                                                    onConfirm={() => handleDeleteMailbox(mailbox.id)}
+                                                />
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -556,13 +564,18 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
                                             <TableCell className="font-mono font-medium">{alias.source}</TableCell>
                                             <TableCell className="font-mono text-muted-foreground">{alias.destination}</TableCell>
                                             <TableCell className="text-right">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleDeleteAlias(alias.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
+                                                <ConfirmModal
+                                                    title="Delete alias"
+                                                    description={`The alias ${alias.source} → ${alias.destination} will be permanently removed.`}
+                                                    confirmLabel="Delete"
+                                                    variant="destructive"
+                                                    trigger={
+                                                        <Button variant="ghost" size="sm">
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    }
+                                                    onConfirm={() => handleDeleteAlias(alias.id)}
+                                                />
                                             </TableCell>
                                         </TableRow>
                                     ))}

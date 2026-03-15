@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Database, Globe, Plus, Rocket, Settings, Trash2 } from 'lucide-react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -106,12 +107,6 @@ export default function ProjectShow({
         { title: project.name, href: `/projects/${project.id}` },
     ];
 
-    function handleDelete() {
-        if (confirm('Are you sure you want to delete this project? Sites and databases will be unlinked, not deleted.')) {
-            router.delete(`/projects/${project.id}`);
-        }
-    }
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={project.name} />
@@ -133,10 +128,19 @@ export default function ProjectShow({
                                 Settings
                             </Link>
                         </Button>
-                        <Button variant="destructive" size="sm" onClick={handleDelete}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                        </Button>
+                        <ConfirmModal
+                            title="Delete project"
+                            description="Sites and databases will be unlinked, not deleted."
+                            confirmLabel="Delete project"
+                            variant="destructive"
+                            trigger={
+                                <Button variant="destructive" size="sm">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                </Button>
+                            }
+                            onConfirm={() => router.delete(`/projects/${project.id}`)}
+                        />
                     </div>
                 </div>
 

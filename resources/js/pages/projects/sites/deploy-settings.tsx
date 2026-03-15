@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -95,9 +96,7 @@ export default function ProjectDeploySettings({
     }
 
     function handleRegenerateSecret() {
-        if (confirm('Regenerate webhook secret? You will need to update the secret in your GitHub repo settings.')) {
-            router.post(`${p}/deploy-settings/regenerate-secret`);
-        }
+        router.post(`${p}/deploy-settings/regenerate-secret`);
     }
 
     return (
@@ -246,10 +245,18 @@ export default function ProjectDeploySettings({
                                             {showSecret ? 'Hide' : 'Show'}
                                         </Button>
                                     )}
-                                    <Button type="button" variant="outline" size="sm" onClick={handleRegenerateSecret}>
-                                        <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                                        {webhookSecret ? 'Regenerate' : 'Generate'}
-                                    </Button>
+                                    <ConfirmModal
+                                        title={webhookSecret ? 'Regenerate webhook secret?' : 'Generate webhook secret?'}
+                                        description={webhookSecret ? 'You will need to update the secret in your GitHub repo settings.' : undefined}
+                                        confirmLabel={webhookSecret ? 'Regenerate' : 'Generate'}
+                                        onConfirm={handleRegenerateSecret}
+                                        trigger={
+                                            <Button type="button" variant="outline" size="sm">
+                                                <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                                                {webhookSecret ? 'Regenerate' : 'Generate'}
+                                            </Button>
+                                        }
+                                    />
                                 </div>
                             </div>
                             <p className="text-xs text-muted-foreground">

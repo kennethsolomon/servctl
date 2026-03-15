@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\DeleteSite;
 use App\Actions\LogActivity;
 use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
 use App\Actions\ScanProject;
 use App\Actions\SetupDefaultEnvVars;
+use App\Http\Requests\DeleteSiteRequest;
 use App\Http\Requests\DeployFromPlanRequest;
 use App\Http\Requests\StoreSiteRequest;
 use App\Jobs\CreateDatabaseJob;
@@ -132,11 +134,11 @@ final class SiteController extends Controller
         ]);
     }
 
-    public function destroy(Project $project, Site $site): RedirectResponse
+    public function destroy(Project $project, Site $site, DeleteSiteRequest $request): RedirectResponse
     {
         $this->authorize('delete', $site);
 
-        $site->delete();
+        app(DeleteSite::class)->execute($site, deleteDatabase: $request->boolean('delete_database'));
 
         return to_route('projects.show', $project);
     }

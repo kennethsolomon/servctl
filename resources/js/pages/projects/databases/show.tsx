@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Check, Copy, Download, Eye, EyeOff, KeyRound, Link2, Unlink, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -179,23 +180,11 @@ export default function DatabaseShow({
         site_id: '',
     });
 
-    function handleDelete() {
-        if (confirm('Are you sure you want to delete this database? This action cannot be undone.')) {
-            router.delete(p);
-        }
-    }
-
     function handleAddUser(e: FormEvent) {
         e.preventDefault();
         userForm.post(`${p}/users`, {
             onSuccess: () => userForm.reset(),
         });
-    }
-
-    function handleDeleteUser(userId: number) {
-        if (confirm('Are you sure you want to delete this user?')) {
-            router.delete(`${p}/users/${userId}`);
-        }
     }
 
     function handleResetPassword(e: FormEvent) {
@@ -213,12 +202,6 @@ export default function DatabaseShow({
         router.post(`${p}/backup`);
     }
 
-    function handleRestore(backupId: number) {
-        if (confirm('Are you sure you want to restore this backup? This will overwrite the current database.')) {
-            router.post(`${p}/backups/${backupId}/restore`);
-        }
-    }
-
     function handleLinkSite(e: FormEvent) {
         e.preventDefault();
         linkForm.post(`${p}/link-site`, {
@@ -227,12 +210,6 @@ export default function DatabaseShow({
                 setLinkSiteOpen(false);
             },
         });
-    }
-
-    function handleUnlinkSite() {
-        if (confirm('Unlink this database? The environment variables will be removed from the site.')) {
-            router.delete(`${p}/unlink-site`);
-        }
     }
 
     return (
@@ -255,10 +232,19 @@ export default function DatabaseShow({
                     </div>
                     <div className="flex items-center gap-2">
                         {database.linked_site ? (
-                            <Button variant="outline" size="sm" onClick={handleUnlinkSite}>
-                                <Unlink className="mr-2 h-4 w-4" />
-                                Unlink Site
-                            </Button>
+                            <ConfirmModal
+                                title="Unlink site"
+                                description="The environment variables will be removed from the site."
+                                confirmLabel="Unlink site"
+                                variant="default"
+                                onConfirm={() => router.delete(`${p}/unlink-site`)}
+                                trigger={
+                                    <Button variant="outline" size="sm">
+                                        <Unlink className="mr-2 h-4 w-4" />
+                                        Unlink Site
+                                    </Button>
+                                }
+                            />
                         ) : (
                             <Button variant="outline" size="sm" onClick={() => setLinkSiteOpen(true)}>
                                 <Link2 className="mr-2 h-4 w-4" />
@@ -269,10 +255,18 @@ export default function DatabaseShow({
                             <Download className="mr-2 h-4 w-4" />
                             Backup
                         </Button>
-                        <Button variant="destructive" size="sm" onClick={handleDelete}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                        </Button>
+                        <ConfirmModal
+                            title="Delete database"
+                            description="This action cannot be undone. All data in this database will be permanently lost."
+                            confirmLabel="Delete database"
+                            onConfirm={() => router.delete(p)}
+                            trigger={
+                                <Button variant="destructive" size="sm">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                </Button>
+                            }
+                        />
                     </div>
                 </div>
 
@@ -403,9 +397,17 @@ export default function DatabaseShow({
                                                     <KeyRound className="mr-1 h-4 w-4" />
                                                     Reset Password
                                                 </Button>
-                                                <Button variant="ghost" size="sm" onClick={() => handleDeleteUser(user.id)}>
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
+                                                <ConfirmModal
+                                                    title="Delete user"
+                                                    description={`Remove ${user.username} from this database. This cannot be undone.`}
+                                                    confirmLabel="Delete user"
+                                                    onConfirm={() => router.delete(`${p}/users/${user.id}`)}
+                                                    trigger={
+                                                        <Button variant="ghost" size="sm">
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    }
+                                                />
                                             </div>
                                         </TableCell>
                                     </TableRow>
@@ -489,10 +491,18 @@ export default function DatabaseShow({
                                         <TableCell className="text-muted-foreground">{formatDate(backup.created_at)}</TableCell>
                                         <TableCell className="text-right">
                                             {backup.status === 'completed' && (
-                                                <Button variant="ghost" size="sm" onClick={() => handleRestore(backup.id)}>
-                                                    <RotateCcw className="mr-1 h-4 w-4" />
-                                                    Restore
-                                                </Button>
+                                                <ConfirmModal
+                                                    title="Restore backup"
+                                                    description="This will overwrite the current database with this backup. This action cannot be undone."
+                                                    confirmLabel="Restore backup"
+                                                    onConfirm={() => router.post(`${p}/backups/${backup.id}/restore`)}
+                                                    trigger={
+                                                        <Button variant="ghost" size="sm">
+                                                            <RotateCcw className="mr-1 h-4 w-4" />
+                                                            Restore
+                                                        </Button>
+                                                    }
+                                                />
                                             )}
                                         </TableCell>
                                     </TableRow>

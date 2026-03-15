@@ -1,6 +1,8 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, Circle, Clock, GitBranch, Globe, Lock, Play, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { useState } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,12 @@ type Server = {
     id: number;
     name: string;
     ip: string;
+};
+
+type LinkedDatabase = {
+    id: number;
+    name: string;
+    type: string;
 };
 
 type Site = {
@@ -102,13 +110,15 @@ return '-';
     });
 }
 
-export default function SiteShow({ site }: { site: Site }) {
+export default function SiteShow({ site, linkedDatabase }: { site: Site; linkedDatabase?: LinkedDatabase | null }) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
 
     const repoForm = useForm({
         repository: site.repository ?? '',
         branch: site.branch ?? 'main',
     });
+
+    const [deleteDatabase, setDeleteDatabase] = useState(false);
 
     const siteLabel = hasCustomDomain ? site.domain : `${site.server.ip} (IP)`;
 
@@ -124,12 +134,6 @@ export default function SiteShow({ site }: { site: Site }) {
     function handleRepoSubmit(e: FormEvent) {
         e.preventDefault();
         repoForm.put(`/sites/${site.id}/repository`);
-    }
-
-    function handleDelete() {
-        if (confirm('Are you sure you want to delete this site? This action cannot be undone.')) {
-            router.delete(`/sites/${site.id}`);
-        }
     }
 
     function handleStartWorker() {
@@ -196,10 +200,6 @@ export default function SiteShow({ site }: { site: Site }) {
                             <Button variant="outline" size="sm" onClick={handleDeploy}>
                                 <Rocket className="mr-2 h-4 w-4" />
                                 Deploy Now
-                            </Button>
-                            <Button variant="destructive" size="sm" onClick={handleDelete}>
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete
                             </Button>
                         </div>
                     </div>
@@ -550,6 +550,51 @@ export default function SiteShow({ site }: { site: Site }) {
                                     </Button>
                                 )}
                             </div>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card className="border-red-900/60 transition-colors hover:bg-red-950/20">
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold text-red-500">Danger Zone</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-medium">Delete site</p>
+                                <p className="text-xs text-muted-foreground">
+                                    Permanently removes files, nginx config, and all deployments.
+                                </p>
+                            </div>
+                            <ConfirmModal
+                                title="Delete site"
+                                description="This will stop the site, remove all server files and nginx configuration. This action cannot be undone."
+                                confirmText={site.domain || site.server.ip}
+                                confirmLabel="Delete site"
+                                trigger={
+                                    <Button variant="destructive" size="sm">
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        Delete
+                                    </Button>
+                                }
+                                onConfirm={() => router.delete(`/sites/${site.id}`, { data: { delete_database: deleteDatabase } })}
+                            >
+                                {linkedDatabase && (
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="checkbox"
+                                            id="delete-db"
+                                            checked={deleteDatabase}
+                                            onChange={(e) => setDeleteDatabase(e.target.checked)}
+                                            className="h-4 w-4 rounded border-border"
+                                        />
+                                        <label htmlFor="delete-db" className="text-sm cursor-pointer">
+                                            Also delete linked database{' '}
+                                            <span className="font-mono font-semibold">{linkedDatabase.name}</span>{' '}
+                                            ({linkedDatabase.type})
+                                        </label>
+                                    </div>
+                                )}
+                            </ConfirmModal>
                         </div>
                     </CardContent>
                 </Card>

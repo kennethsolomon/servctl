@@ -451,3 +451,29 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - Tests: 1030 tests passing (3134+ assertions) — 122 new Phase 16 tests
 - Files changed: 48 committed + review fixes
 - Commits: 5d0dc50, e0a02d8, 417c385, 188d48a, ecffa8c
+
+## 2026-03-16
+
+### Phase 17 — Step 9: Implement (execute-plan)
+
+**Wave 1 (17.1–17.2): Foundation**
+- Created `app/Http/Requests/DeleteSiteRequest.php` — validates `delete_database` as nullable boolean
+- Created `resources/js/components/confirm-modal.tsx` — generic Dialog wrapper with type-to-confirm input, children slot, top border variant, named export `ConfirmModal`
+
+**Wave 2 (17.3–17.4): Backend action + controller**
+- Created `app/Actions/DeleteSite.php` — provisioning gate (skip SSH if not active), SSH cleanup (stop workers/supervisor/nginx/files), optional DB drop (MySQL DROP USER/DROP DATABASE, PostgreSQL DROP ROLE/DROP DATABASE), Log::warning on SSH failure, $site->delete() always runs last
+- Updated `app/Http/Controllers/SiteController.php` — destroy() now injects DeleteSiteRequest + delegates to DeleteSite::execute()
+
+**Wave 3 (17.5–17.6): Site delete UI**
+- Updated `resources/js/pages/sites/show.tsx` — removed window.confirm() Delete handler, added LinkedDatabase type + optional prop, added Danger Zone card with ConfirmModal (type-to-confirm, optional DB checkbox)
+- Updated `resources/js/pages/projects/sites/show.tsx` — removed inline confirm() Delete button from header, added deleteDatabase state, added Danger Zone card with ConfirmModal
+
+**Wave 4 (17.7–17.12): Replace all remaining confirm() calls**
+- `databases/show.tsx` — 3 ConfirmModal replacements (delete DB, delete user, restore backup)
+- `projects/databases/show.tsx` — 4 ConfirmModal replacements (delete DB, delete user, restore backup, unlink)
+- `mail/show-domain.tsx` — 4 ConfirmModal replacements (delete domain, regen DKIM, delete mailbox, delete alias)
+- `sites/domains.tsx`, `sites/env.tsx`, `sites/deploy-settings.tsx` — 1 each
+- `projects/sites/domains.tsx`, `projects/sites/env.tsx`, `projects/sites/deploy-settings.tsx` — 1 each
+- `projects/show.tsx`, `deployments/show.tsx`, `projects/deployments/show.tsx`, `servers/show.tsx` — 1 each
+- Fixed all default imports to named: `import { ConfirmModal } from '@/components/confirm-modal'`
+- 0 `confirm()` calls remain across entire codebase (verified with grep)

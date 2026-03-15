@@ -1158,3 +1158,114 @@ php artisan tinker               # TemplateRegistry::all() returns 5 templates
 - **Large ZIP uploads:** 500MB upload over slow connections may timeout. Laravel's `upload_max_filesize` and `post_max_size` in php.ini must be configured. Show progress bar during upload.
 - **Scanning accuracy:** Framework detection heuristics may misidentify projects. Allow user to override detected framework on the Deployment Plan page (dropdown to change site type).
 - **Server capability check:** ScanProject needs SSH to check installed PHP extensions/services on the server. If SSH fails, mark items as "unknown" (not blocking) and let the deploy attempt handle it.
+
+---
+
+## Phase 17: Delete Site + Reusable Confirm Modal
+
+### Goal
+Add SSH-cleanup site deletion with type-to-confirm safety, and replace all 23 native `confirm()` calls across the app with a generic reusable `ConfirmModal` component.
+
+---
+
+#### Wave 1 — Foundation (parallel)
+- [x] 17.1 Create `app/Http/Requests/DeleteSiteRequest.php` — validates `delete_database` as boolean
+- [x] 17.2 Create `resources/js/components/confirm-modal.tsx` — generic Dialog wrapper:
+  - Props: `title`, `description?`, `confirmText?`, `confirmLabel?`, `variant?`, `trigger`, `onConfirm`, `children?`
+  - If `confirmText` provided: show JetBrains Mono input, confirm button disabled until exact match
+  - If `confirmText` omitted: confirm button immediately enabled
+  - `children` slot: renders between input and buttons (used for DB checkbox)
+  - Top border: `border-t-2 border-red-500` (destructive) or `border-amber-500` (default)
+  - Processing state: spinner on confirm button while `onConfirm` runs
+  - `DialogContent` uses `p-0` + inner `p-6` wrapper so border extends full width
+
+#### Wave 2 — Backend action + controller (depends on 17.1)
+- [x] 17.3 Create `app/Actions/DeleteSite.php`:
+  - Signature: `execute(Site $site, bool $deleteDatabase = false): void`
+  - Provisioning gate: if `$site->status !== 'active'`, skip SSH, go directly to `$site->delete()`
+  - SSH cleanup (active sites only): connect via `SshService::connectToServer()`
+    - Stop workers: `pm2 delete {safeDomain}-worker 2>/dev/null || true` + `pkill -f queue:work.*{safeDomain} 2>/dev/null || true`
+    - Remove supervisor configs: `rm -f /etc/supervisor/conf.d/worker-{safeDomain}.conf /etc/supervisor/conf.d/reverb-{safeDomain}.conf` + `supervisorctl reread && supervisorctl update 2>/dev/null || true`
+    - Remove nginx: `rm -f /etc/nginx/sites-enabled/{safeDomain} /etc/nginx/sites-available/{safeDomain}` + `sudo nginx -t && sudo systemctl reload nginx`
+    - Remove files: `rm -rf {safeDeployPath}/{safeDomain}`
+  - All domain/path values through `escapeshellarg()` before use
+  - Try-catch the entire SSH block: `Log::warning()` on failure, never throw — DB delete always runs
+  - Database cleanup (if `$deleteDatabase && $site->linkedDatabase()`):
+    - Load linked `$database` with `databaseUsers`
+    - MySQL: `DROP USER '{safeUsername}'@'%'; FLUSH PRIVILEGES;` per user, then `DROP DATABASE IF EXISTS \`{safeDbName}\``
+    - PostgreSQL: `DROP ROLE IF EXISTS {safeUsername};` per user, then `DROP DATABASE IF EXISTS {safeDbName};` (as postgres user)
+    - Delete `DatabaseUser` records, then `Database` record
+  - Finally: `$site->delete()` (cascades Deployments, EnvironmentVariables, SiteDomains)
+- [x] 17.4 Update `SiteController::destroy()` — inject `DeleteSiteRequest`, call `app(DeleteSite::class)->execute($site, $request->boolean('delete_database'))`, redirect to `projects.show`
+
+#### Wave 3 — Site delete UI (depends on 17.2, 17.4)
+- [x] 17.5 Update `resources/js/pages/sites/show.tsx`:
+  - Remove old `window.confirm()` delete handler
+  - Add Danger Zone section (bottom of page, `mt-8`): red-tinted card (`border-red-900/60`, `hover:bg-red-950/20`)
+  - `ConfirmModal` with `confirmText={site.domain || site.server.ip_address}`, type-to-confirm input
+  - `children`: if `site.linked_database`, show checkbox "Also delete linked database `{db.name}` (`{db.type}`)"
+  - Pass `delete_database` bool in router.delete data payload
+- [x] 17.6 Update `resources/js/pages/projects/sites/show.tsx` — same Danger Zone treatment as 17.5
+
+#### Wave 4 — Replace all remaining confirm() calls (depends on 17.2, parallel tasks)
+- [x] 17.7 `resources/js/pages/databases/show.tsx` — replace lines 109 (delete DB), 122 (delete user), 143 (restore backup) with `ConfirmModal`
+- [x] 17.8 `resources/js/pages/projects/databases/show.tsx` — replace lines 183, 196, 217, 233 (delete DB, delete user, restore backup, unlink) with `ConfirmModal`
+- [x] 17.9 `resources/js/pages/mail/show-domain.tsx` — replace lines 112, 118, 136, 149 (delete domain, regen DKIM, delete mailbox, delete alias) with `ConfirmModal`
+- [x] 17.10 `resources/js/pages/sites/domains.tsx:69`, `sites/env.tsx:71`, `sites/deploy-settings.tsx:91` — replace with `ConfirmModal`
+- [x] 17.11 `resources/js/pages/projects/sites/domains.tsx:76`, `projects/sites/env.tsx:78`, `projects/sites/deploy-settings.tsx:98` — replace with `ConfirmModal`
+- [x] 17.12 `resources/js/pages/projects/show.tsx:110` (delete project), `deployments/show.tsx:129` + `projects/deployments/show.tsx:121` (rollback), `servers/show.tsx:173` (delete server) — replace with `ConfirmModal`
+
+### Tests (Write Tests step — TDD red phase)
+
+#### Wave 5 — Pest tests (parallel)
+- [ ] 17.13 `tests/Feature/Actions/DeleteSiteTest.php`:
+  - `it('skips SSH and deletes record for unprovisioned site')` — site with status != 'active', no SSH calls
+  - `it('runs SSH cleanup for active site')` — mock SSH, assert commands called in order
+  - `it('deletes linked database when deleteDatabase is true')` — assert DROP queries, records deleted
+  - `it('preserves linked database when deleteDatabase is false')`
+  - `it('continues deletion even when SSH connection fails')` — SSH returns null, site still deleted
+  - `it('logs warning when SSH cleanup fails')`
+- [ ] 17.14 `tests/Feature/Http/Controllers/SiteController/DestroyTest.php`:
+  - `it('requires authentication')`
+  - `it('authorizes only site owner')`
+  - `it('accepts delete_database boolean in request')`
+  - `it('redirects to project after deletion')`
+  - `it('rejects delete_database with non-boolean value')`
+
+#### Wave 6 — Vitest tests (parallel)
+- [ ] 17.15 `resources/js/components/__tests__/confirm-modal.test.tsx`:
+  - Renders trigger element
+  - Opens dialog on trigger click
+  - When `confirmText` provided: confirm button disabled until text matches exactly
+  - When `confirmText` provided: confirm button enabled on exact match
+  - When `confirmText` omitted: confirm button immediately enabled
+  - Calls `onConfirm` when confirm button clicked
+  - Closes after confirm
+  - Renders children slot (DB checkbox content)
+  - `variant="default"` uses amber border, `variant="destructive"` uses red border
+
+### Verification
+```bash
+./vendor/bin/pest --coverage --compact       # 100% coverage on new code
+npm run types:check                          # TypeScript strict — 0 errors
+npm run lint                                 # ESLint clean
+vendor/bin/pint --dirty                      # Pint clean
+./vendor/bin/phpstan analyse                 # PHPStan level 9 — 0 errors
+vendor/bin/rector --dry-run                  # Rector — 0 changes suggested
+```
+
+### Acceptance Criteria
+- [ ] Deleting an active site: nginx config removed, site directory removed, workers stopped on server
+- [ ] Deleting with `delete_database=true`: DB and users dropped on server, DB record deleted
+- [ ] Deleting an unprovisioned site: SSH skipped entirely, only DB record deleted
+- [ ] SSH failure is non-fatal: site record always deleted even if server unreachable
+- [ ] `ConfirmModal` with `confirmText`: confirm button disabled until exact text typed
+- [ ] `ConfirmModal` without `confirmText`: simple confirm/cancel, no input field
+- [ ] All 23 native `confirm()` calls replaced with `ConfirmModal`
+- [ ] No `window.confirm` or `window.alert` remaining in `resources/js`
+- [ ] PHPStan level 9 passes, Pest 100% coverage on new files, TypeScript strict
+
+### Risks / Unknowns
+- **`site->status` value for provisioned sites**: brainstorm assumed `'active'` — verify against actual status enum/values in `Site` model before implementing the provisioning gate in 17.3
+- **`DialogContent` padding override**: shadcn `DialogContent` has built-in padding; `p-0` override needed so top border extends full width — test this in Storybook or browser before finalizing
+- **PostgreSQL user drop**: `DROP ROLE` may fail if the role owns objects; may need `REASSIGN OWNED` first — handle with try-catch per user, log and continue
