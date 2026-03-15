@@ -7,7 +7,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- **Preset-based worker configuration** — two-track UX for queue workers based on site type
+- **One-click app templates** — three deployment sources converging into a unified Deployment Plan screen
+- Template Gallery: WordPress, Laravel, Next.js, Nuxt.js, Static — config-based PHP classes, no DB records
+- GitHub Repo source: clone + smart scan flow with framework auto-detection
+- ZIP Upload source: client-side upload with ZIP Slip prevention and path traversal rejection
+- ProjectScanner action — detects framework, runtime requirements, PHP extensions, services, env vars, build commands
+- DeploymentPlan DTO — serializable plan passed to Inertia for pre-deploy checklist
+- DeployWordPress job — full pipeline: PHP runtime, WP download, MySQL provisioning, nginx config, permissions, health check
+- ProvisionWordPressDatabase action — creates MySQL DB + user via SSH, stores encrypted credentials, generates wp-config.php
+- GenerateWpConfig action — fetches WordPress salts from API (fallback: generated), writes wp-config.php via SSH
+- DiagnoseDeployment action — 8 error pattern matchers (composer, npm, build, SQL, permissions, disk, port, memory) + fallback
+- CheckSiteHealth action — post-deploy HTTP health check with SSRF protection (RFC 1918, loopback, link-local IP filtering)
+- `source_type`, `template_slug` columns on `sites` table
+- `diagnostics` JSON column on `deployments` table
+- DiagnosticCard and HealthCheckBanner React components for deployment show page
+- `DeployFromPlanRequest` — validates source type, template slug, repository URL (https/http only), env var keys (uppercase-only)
+- IDOR protection on all scan endpoints — server_id validated against authenticated user's servers
+- **Preset-based worker configuration** — two-track UX for queue workers based on site type — two-track UX for queue workers based on site type
 - Laravel sites: structured form with connection, queue, tries, timeout, sleep fields + live command preview
 - Node sites: generic command field running under pm2 with auto-restart
 - `PUT /worker/settings` endpoint with per-type validation (regex blocks shell metacharacters for Node)

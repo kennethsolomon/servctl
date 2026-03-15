@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Actions\CheckSiteHealth;
 use App\Actions\DetectProjectRuntime;
+use App\Actions\DiagnoseDeployment;
 use App\Actions\InstallRuntime;
 use App\Actions\ProvisionSite;
 use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use App\Models\Server;
+use App\Models\Site;
 use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -32,6 +35,8 @@ final class DeploySite implements ShouldQueue
     public function handle(SshService $sshService): void
     {
         $startTime = Carbon::now();
+
+        /** @var Site $site */
         $site = $this->deployment->site;
 
         /** @var Server $server */
@@ -356,11 +361,16 @@ final class DeploySite implements ShouldQueue
                 $this->logDeploy($log, 'Reverb WebSocket server and queue worker started via supervisor.', 'running');
             }
 
+            // Post-deploy health check
+            $healthResult = app(CheckSiteHealth::class)->execute($site);
+            $diagnostics = $healthResult !== null ? [$healthResult->toArray()] : null;
+
             $ssh->disconnect();
 
             $this->deployment->update([
                 'status' => 'success',
                 'log' => $log,
+                'diagnostics' => $diagnostics,
                 'deployed_at' => Carbon::now(),
                 'duration' => $startTime->diffInSeconds(Carbon::now()),
             ]);
@@ -369,9 +379,19 @@ final class DeploySite implements ShouldQueue
             Log::error('Deploy failed', ['deployment_id' => $this->deployment->id, 'error' => $e->getMessage()]);
             $log .= "\nDeployment failed. Check server connectivity and configuration.\n";
 
+            // Diagnose the error
+            $diagnostics = null;
+            try {
+                $results = app(DiagnoseDeployment::class)->execute($e->getMessage());
+                $diagnostics = array_map(fn ($r) => $r->toArray(), $results);
+            } catch (Throwable) {
+                // Ignore diagnosis errors
+            }
+
             $this->deployment->update([
                 'status' => 'failed',
                 'log' => $log,
+                'diagnostics' => $diagnostics,
                 'duration' => $startTime->diffInSeconds(Carbon::now()),
             ]);
             $this->broadcastLog('Deployment failed. Check server connectivity and configuration.', 'failed');

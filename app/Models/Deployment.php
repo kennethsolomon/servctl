@@ -20,6 +20,7 @@ final class Deployment extends Model
         'branch',
         'status',
         'log',
+        'diagnostics',
         'duration',
         'deployed_at',
     ];
@@ -29,6 +30,7 @@ final class Deployment extends Model
         return [
             'deployed_at' => 'datetime',
             'duration' => 'integer',
+            'diagnostics' => 'array',
         ];
     }
 

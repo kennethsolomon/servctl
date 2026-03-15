@@ -41,6 +41,8 @@ final class Site extends Model
         'worker_sleep',
         'worker_command',
         'scheduler_enabled',
+        'source_type',
+        'template_slug',
     ];
 
     protected $hidden = [

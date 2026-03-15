@@ -24,7 +24,7 @@ final class StoreSiteRequest extends FormRequest
         return [
             'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $this->user()->id)],
             'domain' => ['nullable', 'string', 'max:255', new ValidDomain],
-            'type' => ['required', 'in:laravel,laravel-echo,nextjs,nuxtjs,nodejs,static'],
+            'type' => ['required', 'in:laravel,laravel-echo,nextjs,nuxtjs,nodejs,static,wordpress'],
             'php_version' => ['nullable', 'string'],
             'repository' => ['nullable', 'url'],
             'branch' => ['nullable', 'string'],

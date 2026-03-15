@@ -74,6 +74,7 @@ final readonly class ProvisionSite
         return match ($site->type) {
             'laravel' => $this->laravelConfig($serverName, $domain, $site->php_version ?? '8.4'),
             'laravel-echo' => $this->laravelEchoConfig($serverName, $domain, $site->php_version ?? '8.4'),
+            'wordpress' => $this->wordpressConfig($serverName, $domain, $site->php_version ?? '8.4'),
             'nextjs', 'nuxtjs', 'nodejs' => $this->reverseProxyConfig($serverName),
             'static' => $this->staticConfig($serverName, $domain),
             default => $this->laravelConfig($serverName, $domain, '8.4'),
@@ -177,6 +178,40 @@ server {
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_cache_bypass \$http_upgrade;
+    }
+}
+NGINX;
+    }
+
+    private function wordpressConfig(string $serverName, string $domain, string $phpVersion): string
+    {
+        return <<<NGINX
+server {
+    listen 80;
+    server_name {$serverName};
+    root /home/deploy/{$domain}/current;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    index index.php index.html;
+    charset utf-8;
+
+    location / {
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php{$phpVersion}-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
     }
 }
 NGINX;

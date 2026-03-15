@@ -3,6 +3,9 @@ import Echo from 'laravel-echo';
 import { Loader2, RotateCcw } from 'lucide-react';
 import Pusher from 'pusher-js';
 import { useEffect, useRef, useState } from 'react';
+import { DiagnosticCard } from '@/components/diagnostic-card';
+import type { DiagnosticResult } from '@/components/diagnostic-card';
+import { HealthCheckBanner } from '@/components/health-check-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,6 +38,7 @@ type Deployment = {
     duration: number | null;
     deployed_at: string | null;
     log: string | null;
+    diagnostics: DiagnosticResult[] | null;
 };
 
 type DeployLogEvent = {
@@ -51,10 +55,17 @@ const statusBadgeClass: Record<string, string> = {
 };
 
 function formatDuration(seconds: number | null): string {
-    if (seconds == null) return '-';
-    if (seconds < 60) return `${seconds}s`;
+    if (seconds == null) {
+return '-';
+}
+
+    if (seconds < 60) {
+return `${seconds}s`;
+}
+
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
+
     return `${minutes}m ${remaining}s`;
 }
 
@@ -92,6 +103,7 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
             if (event.log_line) {
                 setStreamedLines((prev) => [...prev, event.log_line]);
             }
+
             setCurrentStatus(event.status);
 
             if (event.status === 'success' || event.status === 'failed') {
@@ -209,6 +221,34 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
                         {currentStatus === 'failed' && (
                             <div className="mt-4 text-red-500">Deploy failed.</div>
                         )}
+                    </div>
+                )}
+
+                {/* Health check banner */}
+                {(currentStatus === 'success' || currentStatus === 'failed') && deployment.diagnostics && deployment.diagnostics.length > 0 && (
+                    <div className="space-y-3">
+                        <HealthCheckBanner
+                            healthy={false}
+                            diagnostic={deployment.diagnostics[0]}
+                            siteUrl={`http://${site.domain}`}
+                        />
+                    </div>
+                )}
+
+                {currentStatus === 'success' && (!deployment.diagnostics || deployment.diagnostics.length === 0) && (
+                    <HealthCheckBanner
+                        healthy={true}
+                        url={`http://${site.domain}`}
+                    />
+                )}
+
+                {/* Diagnostic cards */}
+                {deployment.diagnostics && deployment.diagnostics.length > 0 && (
+                    <div className="space-y-3">
+                        <h3 className="text-sm font-medium">Diagnostics</h3>
+                        {deployment.diagnostics.map((d, i) => (
+                            <DiagnosticCard key={i} diagnostic={d} />
+                        ))}
                     </div>
                 )}
             </div>

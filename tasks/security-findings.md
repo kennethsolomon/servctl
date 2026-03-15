@@ -1,78 +1,124 @@
-# Security Audit — 2026-03-15 (Phase 15: Preset-Based Worker Configuration)
+# Security Audit — 2026-03-15 (Phase 16: One-Click App Templates) — ALL FIXED
 
-**Scope:** Changed files on branch `feat/preset-worker-config`
-**Stack:** Laravel 12 / React TypeScript (Inertia)
-**Files audited:** 9 (2 PHP actions, 1 PHP controller, 1 model, 1 migration, 1 route file, 1 TSX page, 2 test files)
+**Scope:** Changed files on branch `feat/one-click-app-templates`
+**Stack:** Laravel 12 / React TypeScript (Inertia v2)
+**Files audited:** 44 (28 PHP, 11 TSX, 5 config/test)
 
 ## Prior Findings — Status
 
-All prior findings from Phase 14 remain resolved or accepted. No regressions.
+Phase 15 audit found 0 issues. No regressions detected.
+
+---
 
 ## Critical (must fix before deploy)
 
-None.
+- **[app/Http/Controllers/SiteController.php:427]** IDOR — `scanGithub()` validates `server_id` with `exists:servers,id` but does NOT restrict to the authenticated user's servers. Any user can pass another user's `server_id` and clone a repo onto it.
+  **Standard:** OWASP A01 — Broken Access Control (CWE-639)
+  **Risk:** User A deploys arbitrary code to User B's server infrastructure.
+  **Recommendation:** Apply ownership constraint: `Rule::exists('servers', 'id')->where('user_id', $this->user()?->id)` — identical to the fix already in `DeployFromPlanRequest.php:25`.
+
+- **[app/Http/Controllers/TemplateController.php:34]** IDOR — `scan()` validates `server_id` with `exists:servers,id` only. Same ownership gap as above.
+  **Standard:** OWASP A01 — Broken Access Control (CWE-639)
+  **Risk:** User A deploys a template to User B's server.
+  **Recommendation:** Same fix — add `->where('user_id', $this->user()?->id)`.
+
+- **[app/Http/Controllers/UploadController.php:32]** IDOR — `scan()` validates `server_id` with `exists:servers,id` only. Same ownership gap.
+  **Standard:** OWASP A01 — Broken Access Control (CWE-639)
+  **Risk:** User A deploys an uploaded ZIP to User B's server.
+  **Recommendation:** Same fix.
+
+---
 
 ## High (fix before production)
 
-None.
+- **[app/Actions/CheckSiteHealth.php:17]** SSRF — Makes `Http::get($site->url)` with no IP/network filtering. `ValidDomain` (line 22) explicitly allows IP addresses via `filter_var($value, FILTER_VALIDATE_IP)`, so `domain` can be `127.0.0.1`, `169.254.169.254`, or any RFC 1918 address. The `Site::url` accessor (Site.php:71-79) builds `http://{$domain}` directly.
+  **Standard:** OWASP A10 — SSRF (CWE-918)
+  **Risk:** Attacker sets site domain to `169.254.169.254` (AWS metadata) or `127.0.0.1:6379` (Redis) and triggers a health check to probe internal services. This is called post-deploy, but could also be triggered via diagnostics.
+  **Recommendation:** Before the HTTP request, resolve the URL and reject private/loopback/metadata IP ranges (RFC 1918: 10.x, 172.16-31.x, 192.168.x; loopback: 127.x; link-local: 169.254.x).
+
+- **[app/Http/Controllers/UploadController.php:43-46]** ZIP Slip — `ZipArchive::extractTo($tempDir)` extracts all entries without validating entry paths. A malicious ZIP with entries like `../../../etc/cron.d/shell` or `../../.bashrc` can write files outside `$tempDir`.
+  **Standard:** CWE-22 — Path Traversal (OWASP A01)
+  **Risk:** Arbitrary file write to the filesystem under the web server user. Could overwrite cron jobs, SSH authorized_keys, or application files.
+  **Recommendation:** Enumerate ZIP entries before extraction; reject any entry whose resolved path does not start with `realpath($tempDir)`.
+
+- **[app/Actions/GenerateWpConfig.php:37]** Empty database password — `str_replace('password_here', '', $config)` sets the WordPress database password to an empty string.
+  **Standard:** OWASP A07 — Authentication Failures / CWE-521 (Weak Password Requirements)
+  **Risk:** WordPress MySQL account has no password. Any process that can connect to MySQL (same server) can access the WordPress database without authentication.
+  **Recommendation:** Generate a strong random password, store it in the site's environment variables (encrypted), and write it to wp-config.php.
+
+- **[app/Http/Requests/DeployFromPlanRequest.php:32 / app/Http/Controllers/SiteController.php:484]** env_vars key injection — `'env_vars' => ['nullable', 'array']` allows any string keys. The controller stores all keys without pattern validation (SiteController.php:484-492). An attacker can inject keys like `APP_KEY`, `DB_PASSWORD`, `MAIL_PASSWORD`, overriding the deployed app's security-critical config.
+  **Standard:** OWASP A03 — Injection (CWE-74)
+  **Risk:** Overwrite sensitive env vars of the deployed application, leading to authentication bypass, data exfiltration, or full app takeover.
+  **Recommendation:** Validate env var keys: `'env_vars.*' => ['string', 'regex:/^[A-Z][A-Z0-9_]*$/']` to enforce uppercase-only, alphanumeric+underscore pattern.
+
+---
 
 ## Medium (should fix)
 
-None.
+- **[app/Jobs/DeployWordPress.php:125]** Exception message written directly to user-visible deployment log: `$log .= "\nDeployment failed: {$e->getMessage()}\n"`. Exception messages can contain database errors, SSH stderr, file paths, or credentials.
+  **Standard:** OWASP A09 — Security Logging Failures / CWE-209 (Information Exposure Through Error Messages)
+  **Risk:** Leaks internal infrastructure details (server paths, DB names, API responses) to any user who can view deployment logs.
+  **Recommendation:** Use a generic message for users: `"Deployment failed. Check server connectivity."` Log the full exception server-side only via `Log::error()`.
+
+- **[app/Jobs/DeploySite.php:380]** Same pattern — raw exception message appended to user-visible log.
+  **Standard:** OWASP A09 — CWE-209
+  **Risk:** Same as above.
+  **Recommendation:** Same fix.
+
+- **[app/Actions/DownloadWordPress.php:17]** WordPress downloaded with `wget` but no checksum verification: `wget -q https://wordpress.org/latest.zip`. The zip is extracted directly without SHA256 validation.
+  **Standard:** OWASP A08 — Software and Data Integrity Failures (CWE-494)
+  **Risk:** Compromised download (MITM, CDN hijack, wordpress.org breach) installs malicious WordPress on customer servers.
+  **Recommendation:** Fetch `https://wordpress.org/latest.zip.sha256` and verify with `sha256sum` before extracting.
+
+- **[app/Http/Controllers/SiteController.php:438]** Git repository URL validated with Laravel's `url` rule, which allows `file://` and `git://` schemes. `file:///etc/shadow` is a valid URL under this rule.
+  **Standard:** OWASP A10 — SSRF-adjacent (CWE-73)
+  **Risk:** User passes `file:///etc/passwd` as repository URL; `git clone` reads local files. The cloned content is then scanned by `ScanProject`, which reads `composer.json`, `package.json`, `.env.example` — potentially exfiltrating local file contents into the deployment plan response.
+  **Recommendation:** Validate that `repository` URL uses `https://` or `http://` scheme only: `'repository' => ['required_if:source_type,github', 'nullable', 'url', 'starts_with:https://,http://']`.
+
+---
 
 ## Low / Informational
 
-None.
+- **[app/Actions/DiagnoseDeployment.php:157]** Error preview sends first 200 characters of raw error output to frontend: `"Error preview: {$preview}"`. If the error contains credentials (e.g., a failed DB connection string), they appear in the diagnostics panel.
+  **Recommendation:** Strip common credential patterns from previews before sending (or omit the raw preview entirely).
+
+- **[app/Actions/GenerateWpConfig.php:72]** Fallback salt generation embeds `Str::random(64)` values into PHP string literals with single quotes. `Str::random()` uses alphanumeric characters only — no risk of breaking the PHP string syntax. No action required, informational only.
+
+- **[app/Http/Controllers/SiteController.php:434 / app/Http/Controllers/TemplateController.php:42 / app/Http/Controllers/UploadController.php:40]** Temp directories created with `uniqid()` but cleanup is delegated entirely to `ScanProject::execute()` finally block. If the controller throws before calling `ScanProject`, temp dirs accumulate silently.
+  **Recommendation:** Wrap temp dir creation in a try/finally in each controller method to guarantee cleanup.
+
+---
 
 ## Passed Checks
 
-**Access Control (OWASP A01):**
-- `updateWorkerSettings()` at `SiteController.php:140` uses `$this->authorize('update', $site)` — proper policy check
-- `startWorker()`, `stopWorker()` both verify authorization — no IDOR possible
-- Route uses `scopeBindings()` — cross-tenant access prevented via route model binding
-- Worker settings rejection when running (`$site->worker_enabled` check at line 142) prevents race conditions
+**CSRF (OWASP A08):** All mutation routes within Inertia middleware — CSRF handled automatically. No exemptions for new Phase 16 routes.
 
-**Cryptographic Failures (OWASP A02):**
-- No secrets or credentials stored in worker settings
-- `worker_command` is not sensitive data — no encryption needed
+**SQL Injection (OWASP A03):** All database operations use Eloquent ORM with parameterized queries. No raw SQL in changed files.
 
-**Injection (OWASP A03):**
-- `ManageWorker.php:88` — `$site->domain` passed through `escapeshellarg()` before use in SSH commands
-- `ManageWorker.php:104-105` — `$connection` and `$queue` passed through `escapeshellarg()`
-- `ManageWorker.php:100-102` — `$tries`, `$timeout`, `$sleep` cast to `(int)` with `max()` bounds — no injection possible
-- `ManageWorker.php:119` — Node `$command` passed through `escapeshellarg()` before SSH exec
-- `ManageWorker.php:118,121` — Worker name and CWD both escaped with `escapeshellarg()`
-- `SiteController.php:158` — Node `worker_command` validated with regex `^[^;&|`$()]+$` — blocks shell metacharacters (`;`, `&`, `|`, backticks, `$`, parentheses)
-- `SiteController.php:151` — Queue name validated with regex `^[a-zA-Z0-9_,\-]+$` — whitelist-only characters
-- `SiteController.php:150` — Connection validated with `in:` rule — closed set, no injection vector
-- Double protection: validation at controller layer + `escapeshellarg()` at action layer
+**Shell Injection (OWASP A03):** `DeploySite.php`, `DeployWordPress.php`, `ProvisionSite.php`, `DownloadWordPress.php` — all user-controlled values (domain, branch, repo, paths) passed through `escapeshellarg()` before SSH `exec()` calls. Double protection with validation layer.
 
-**Insecure Design (OWASP A04):**
-- Worker settings endpoint has no rate limiting middleware — low risk since it's a settings form behind auth, not a high-frequency endpoint
-- `startNode()` returns early if `worker_command` is empty (line 114) — prevents executing empty commands
+**Template Slug Injection:** `TemplateRegistry::find()` validates slugs against a hardcoded `in:` list derived from `TemplateRegistry::all()` — no user-controlled slug can reference arbitrary functionality.
 
-**Frontend Security:**
-- No `dangerouslySetInnerHTML` in WorkersCard component
-- No client-side secrets in frontend code
-- Form values submitted via Inertia `useForm` — CSRF handled automatically
-- React JSX auto-escapes all interpolated values — no XSS vectors
-- Command preview is rendered as text content in `<p>` element, not HTML
+**Route Authorization:** All 4 new Phase 16 routes (`newMethod`, `github`, `upload`, `templates`) are within the `middleware(['auth', 'verified'])` group and use project-level `SitePolicy`/`ProjectPolicy` authorization. No unauthenticated access possible.
 
-**Data Protection:**
-- No PII in worker settings
-- `worker_command` not in `$hidden` array — acceptable since it's not sensitive
-- Integer fields (`tries`, `timeout`, `sleep`) bounded with `min`/`max` validation
+**Frontend XSS:** No `dangerouslySetInnerHTML` in any of the 5 new TSX pages or 2 new components. React JSX auto-escapes all interpolated values.
 
-**Migration Safety:**
-- All 3 new columns are nullable with safe defaults — no breaking changes to existing data
-- `down()` method properly drops all 3 columns — clean rollback
+**Input Validation — File Upload:** `UploadController` validates `mimes:zip` and `max:512000` (500MB limit). MIME type checked by server, not client extension.
+
+**Nginx Config Injection:** `ValidDomain` restricts hostnames to `[a-zA-Z0-9\-\.]` and IPs to digit/dot format. None of these characters are special in nginx config syntax — no config injection risk.
+
+**Migration Safety:** 3 additive nullable columns with defaults — no breaking schema changes.
+
+**Secrets:** No hardcoded API keys, database passwords, or credentials in any changed file.
+
+---
 
 ## Summary
 
 | Severity | Count |
 |----------|-------|
-| Critical | 0 |
-| High     | 0 |
-| Medium   | 0 |
-| Low      | 0 |
-| **Total** | **0** |
+| Critical | 3 |
+| High     | 4 |
+| Medium   | 4 |
+| Low      | 3 |
+| **Total** | **14** |
