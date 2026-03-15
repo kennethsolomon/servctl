@@ -33,6 +33,10 @@ final class Server extends Model
         'region',
     ];
 
+    protected $hidden = [
+        'bootstrap_log',
+    ];
+
     protected function casts(): array
     {
         return [

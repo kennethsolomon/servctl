@@ -115,7 +115,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('providers/create-server', [ProviderController::class, 'createServer'])->middleware('throttle:5,1')->name('providers.create-server');
 
     // ── Global views ────────────────────────────────────────────
-    Route::get('activity', [ActivityController::class, 'index'])->name('activity.index');
+    Route::get('activity', [ActivityController::class, 'index'])->middleware('throttle:60,1')->name('activity.index');
     Route::get('ssh-keys', [SshKeyController::class, 'index'])->name('ssh-keys.index');
     Route::get('deployments', [DeployController::class, 'index'])->name('deployments.index');
 

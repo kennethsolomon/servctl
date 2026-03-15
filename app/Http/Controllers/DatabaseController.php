@@ -283,11 +283,12 @@ final class DatabaseController extends Controller
         }
 
         $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);
+        $sqlSafePassword = str_replace("'", "''", $password);
 
         if ($database->type === 'mysql') {
-            $ssh->exec('MYSQL_PWD='.escapeshellarg($password).' mysql -e '.escapeshellarg("ALTER USER '{$safeUser}'@'%' IDENTIFIED BY '{$password}'"));
+            $ssh->exec('MYSQL_PWD='.escapeshellarg($password).' mysql -e '.escapeshellarg("ALTER USER '{$safeUser}'@'%' IDENTIFIED BY '{$sqlSafePassword}'"));
         } else {
-            $ssh->exec('PGPASSWORD='.escapeshellarg($password).' sudo -u postgres psql -c '.escapeshellarg("ALTER USER {$safeUser} WITH PASSWORD '{$password}'"));
+            $ssh->exec('PGPASSWORD='.escapeshellarg($password).' sudo -u postgres psql -c '.escapeshellarg("ALTER USER {$safeUser} WITH PASSWORD '{$sqlSafePassword}'"));
         }
 
         $ssh->disconnect();
