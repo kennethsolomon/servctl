@@ -16,6 +16,7 @@ use App\Models\Database;
 use App\Models\DatabaseBackup;
 use App\Models\DatabaseUser;
 use App\Models\Project;
+use App\Models\Server;
 use App\Services\SshService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -229,7 +230,10 @@ final class DatabaseController extends Controller
 
     private function connectSsh(Database $database): ?SSH2
     {
-        return app(SshService::class)->connectToServer($database->server);
+        /** @var Server $server */
+        $server = $database->server;
+
+        return app(SshService::class)->connectToServer($server);
     }
 
     private function sshDropUser(Database $database, string $username): void

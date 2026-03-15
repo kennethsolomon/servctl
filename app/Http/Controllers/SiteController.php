@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\LinkDatabaseToSite;
 use App\Actions\LogActivity;
 use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
@@ -182,8 +181,10 @@ final class SiteController extends Controller
             return back()->with('flash', ['message' => 'IP-based site — DNS verification not required.']);
         }
 
-        $records = dns_get_record($site->domain, DNS_A);
-        $serverIp = $site->server->ip;
+        $records = dns_get_record($site->domain, DNS_A) ?: [];
+        /** @var Server $siteServer */
+        $siteServer = $site->server;
+        $serverIp = $siteServer->ip;
         $verified = false;
 
         if ($records) {
@@ -259,7 +260,9 @@ final class SiteController extends Controller
         ]);
 
         if (empty($validated['domain'])) {
-            $validated['domain'] = $site->server->ip;
+            /** @var Server $siteServer */
+            $siteServer = $site->server;
+            $validated['domain'] = $siteServer->ip;
         }
 
         if ($validated['domain'] !== $site->domain) {
@@ -291,7 +294,9 @@ final class SiteController extends Controller
             'lines' => ['nullable', 'integer', 'min:10', 'max:500'],
         ]);
 
-        $ssh = $sshService->connectToServer($site->server, 10);
+        /** @var Server $server */
+        $server = $site->server;
+        $ssh = $sshService->connectToServer($server, 10);
 
         if (! $ssh) {
             return response()->json(['output' => 'SSH connection failed.', 'lines' => []]);
@@ -301,12 +306,13 @@ final class SiteController extends Controller
         $n = $validated['lines'] ?? 100;
         $basePath = config('servctl.deploy_path', '/home/deploy');
 
-        $logPath = match ($validated['file']) {
+        $logPath = match ((string) $validated['file']) {
             'laravel' => "{$basePath}/{$domain}/current/storage/logs/laravel.log",
             'nginx-access' => '/var/log/nginx/access.log',
             'nginx-error' => '/var/log/nginx/error.log',
             'supervisor-reverb' => "/var/log/supervisor/reverb-{$domain}.log",
             'supervisor-worker' => "/var/log/supervisor/worker-{$domain}.log",
+            default => '',
         };
 
         $safePath = escapeshellarg($logPath);

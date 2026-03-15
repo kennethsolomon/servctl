@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Models\Server;
 use App\Models\Site;
 use App\Services\SshService;
 use Throwable;
 
-final class ProvisionSite
+final readonly class ProvisionSite
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function execute(Site $site): void
     {
+        /** @var Server $server */
         $server = $site->server;
         $ssh = $this->sshService->connectToServer($server);
 

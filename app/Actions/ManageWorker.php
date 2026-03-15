@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Models\Server;
 use App\Models\Site;
 use App\Services\SshService;
 use phpseclib3\Net\SSH2;
 
-final class ManageWorker
+final readonly class ManageWorker
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     private const ALLOWED_CONNECTIONS = ['redis', 'database', 'sync', 'sqs', 'beanstalkd'];
@@ -57,7 +58,7 @@ final class ManageWorker
 
         $safeDomain = escapeshellarg($site->domain);
 
-        $ssh->exec("pkill -f " . escapeshellarg("queue:work.*{$site->domain}"));
+        $ssh->exec('pkill -f '.escapeshellarg("queue:work.*{$site->domain}"));
         $ssh->disconnect();
 
         $site->update(['worker_enabled' => false]);
@@ -77,7 +78,7 @@ final class ManageWorker
             return false;
         }
 
-        $output = trim($ssh->exec("pgrep -f " . escapeshellarg("queue:work.*{$site->domain}") . " | head -1"));
+        $output = trim($ssh->exec('pgrep -f '.escapeshellarg("queue:work.*{$site->domain}").' | head -1'));
         $ssh->disconnect();
 
         return $output !== '';
@@ -85,6 +86,9 @@ final class ManageWorker
 
     private function connect(Site $site): ?SSH2
     {
-        return $this->sshService->connectToServer($site->server, 10);
+        /** @var Server $server */
+        $server = $site->server;
+
+        return $this->sshService->connectToServer($server, 10);
     }
 }

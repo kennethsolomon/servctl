@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Models\Server;
 use App\Models\Site;
 use App\Services\SshService;
 use phpseclib3\Net\SSH2;
 
-final class ManageScheduler
+final readonly class ManageScheduler
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function enable(Site $site): void
@@ -53,6 +54,9 @@ final class ManageScheduler
 
     private function connect(Site $site): ?SSH2
     {
-        return $this->sshService->connectToServer($site->server, 10);
+        /** @var Server $server */
+        $server = $site->server;
+
+        return $this->sshService->connectToServer($server, 10);
     }
 }

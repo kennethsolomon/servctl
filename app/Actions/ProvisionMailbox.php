@@ -9,10 +9,10 @@ use App\Services\SshService;
 use RuntimeException;
 use Throwable;
 
-final class ProvisionMailbox
+final readonly class ProvisionMailbox
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function execute(Mailbox $mailbox): void

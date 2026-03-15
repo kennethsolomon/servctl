@@ -1,82 +1,16 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/CheckServiceStatus.php
-
-		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Actions/CheckServiceStatus.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/CheckServiceStatus.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ConfigureMailDomain.php
-
-		-
 			message: '#^Parameter \#1 \$payload of static method Illuminate\\Support\\Facades\\Crypt\:\:decryptString\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Actions/ConfigureMailDomain.php
-
-		-
-			message: '#^Parameter \#1 \$server of method App\\Actions\\ConfigureMailDomain\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ConfigureMailDomain.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ConfigureMailDomain.php
-
-		-
-			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/CreateDatabase.php
-
-		-
-			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/CreateDatabase.php
-
-		-
-			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/CreateDatabase.php
-
-		-
-			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/CreateDatabase.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/CreateDatabase.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/CreateDatabaseUser.php
 
 		-
 			message: '#^Cannot access offset ''node'' on mixed\.$#'
@@ -95,78 +29,6 @@ parameters:
 			identifier: argument.type
 			count: 4
 			path: app/Actions/DetectProjectRuntime.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/DisableSpamFiltering.php
-
-		-
-			message: '#^Parameter \#1 \$server of method App\\Actions\\DisableSpamFiltering\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/DisableSpamFiltering.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/DisableSpamFiltering.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/DisableWebmail.php
-
-		-
-			message: '#^Parameter \#1 \$server of method App\\Actions\\DisableWebmail\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/DisableWebmail.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/DisableWebmail.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/EnableSpamFiltering.php
-
-		-
-			message: '#^Parameter \#1 \$server of method App\\Actions\\EnableSpamFiltering\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/EnableSpamFiltering.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/EnableSpamFiltering.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/EnableWebmail.php
-
-		-
-			message: '#^Parameter \#1 \$server of method App\\Actions\\EnableWebmail\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/EnableWebmail.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/EnableWebmail.php
 
 		-
 			message: '#^Method App\\Actions\\Fortify\\CreateNewUser\:\:emailRules\(\) should return array\<int, array\<mixed\>\|Illuminate\\Contracts\\Validation\\Rule\|string\> but returns array\<int, Illuminate\\Validation\\Rules\\Unique\|string\>\.$#'
@@ -199,94 +61,16 @@ parameters:
 			path: app/Actions/InstallRuntime.php
 
 		-
-			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ManageScheduler.php
-
-		-
-			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ManageScheduler.php
-
-		-
-			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ManageScheduler.php
-
-		-
-			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ManageScheduler.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ManageScheduler.php
-
-		-
-			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ManageWorker.php
-
-		-
-			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ManageWorker.php
-
-		-
-			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ManageWorker.php
-
-		-
-			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ManageWorker.php
-
-		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Actions/ManageWorker.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ManageWorker.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ProvisionMailAlias.php
-
-		-
 			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
 			path: app/Actions/ProvisionMailAlias.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ProvisionMailAlias.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ProvisionMailServer.php
 
 		-
 			message: '#^Parameter \#1 \$haystack of function str_contains expects string, bool\|string given\.$#'
@@ -299,18 +83,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Actions/ProvisionMailServer.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ProvisionMailServer.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/ProvisionMailbox.php
 
 		-
 			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
@@ -337,88 +109,16 @@ parameters:
 			path: app/Actions/ProvisionMailbox.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ProvisionMailbox.php
-
-		-
-			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ProvisionSite.php
-
-		-
-			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ProvisionSite.php
-
-		-
-			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ProvisionSite.php
-
-		-
-			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/ProvisionSite.php
-
-		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Actions/ProvisionSite.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ProvisionSite.php
-
-		-
-			message: '#^Cannot access property \$private_key_encrypted on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/RemoveMailAlias.php
-
-		-
 			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
 			path: app/Actions/RemoveMailAlias.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/RemoveMailAlias.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sshKey\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/RemoveMailDomain.php
-
-		-
-			message: '#^Cannot access property \$private_key_encrypted on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/RemoveMailDomain.php
-
-		-
-			message: '#^Parameter \#1 \$server of method App\\Actions\\RemoveMailDomain\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/RemoveMailDomain.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/RemoveMailDomain.php
 
 		-
 			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
@@ -427,58 +127,16 @@ parameters:
 			path: app/Actions/RemoveMailbox.php
 
 		-
-			message: '#^Cannot access property \$private_key_encrypted on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Actions/RemoveMailbox.php
-
-		-
 			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
 			path: app/Actions/RemoveMailbox.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/RemoveMailbox.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/RequestMailCertificate.php
-
-		-
-			message: '#^Parameter \#1 \$server of method App\\Actions\\RequestMailCertificate\:\:connect\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/RequestMailCertificate.php
-
-		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Actions/RequestMailCertificate.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/RequestMailCertificate.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/TestServerConnection.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/TestServerConnection.php
 
 		-
 			message: '#^Cannot call method toISOString\(\) on string\.$#'
@@ -595,30 +253,6 @@ parameters:
 			path: app/Http/Controllers/DatabaseController.php
 
 		-
-			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/DatabaseController.php
-
-		-
-			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/DatabaseController.php
-
-		-
-			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/DatabaseController.php
-
-		-
-			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/DatabaseController.php
-
-		-
 			message: '#^Cannot call method databases\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -649,12 +283,6 @@ parameters:
 			path: app/Http/Controllers/DatabaseController.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/DatabaseController.php
-
-		-
 			message: '#^Cannot call method sites\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -671,12 +299,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/EnvController.php
-
-		-
-			message: '#^Argument of an invalid type list\<array\>\|false supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 2
-			path: app/Http/Controllers/MailController.php
 
 		-
 			message: '#^Call to function abort_unless\(\) with arguments true, 403 and ''Mail services are…'' will always evaluate to true\.$#'
@@ -919,12 +541,6 @@ parameters:
 			path: app/Http/Controllers/ServerController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ServerController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ram_percent\.$#'
 			identifier: property.notFound
 			count: 1
@@ -962,18 +578,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$server of method App\\Actions\\TestServerConnection\:\:handle\(\) expects App\\Models\\Server, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ServerController.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/ServerController.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/ServerController.php
@@ -1057,30 +661,6 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
-			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 3
-			path: app/Http/Controllers/SiteController.php
-
-		-
-			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/SiteController.php
-
-		-
-			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/SiteController.php
-
-		-
-			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/SiteController.php
-
-		-
 			message: '#^Cannot call method databases\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -1118,12 +698,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$site of class App\\Jobs\\LinkDatabaseToSiteJob constructor expects App\\Models\\Site, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/SiteController.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/SiteController.php
@@ -1201,18 +775,6 @@ parameters:
 			path: app/Jobs/BackupDatabase.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Jobs/BackupDatabase.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/BootstrapServer.php
-
-		-
 			message: '#^Parameter \#1 \$osRelease of method App\\Jobs\\BootstrapServer\:\:parseOs\(\) expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1225,18 +787,6 @@ parameters:
 			path: app/Jobs/BootstrapServer.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Jobs/BootstrapServer.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$private_key_encrypted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Jobs/CollectServerMetrics.php
-
-		-
 			message: '#^Parameter \#1 \$metric of event class App\\Events\\ServerMetricsUpdated constructor expects App\\Models\\ServerMetric in App\\Events\\ServerMetricsUpdated\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1246,12 +796,6 @@ parameters:
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 4
-			path: app/Jobs/CollectServerMetrics.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Jobs/CollectServerMetrics.php
 
 		-
@@ -1328,12 +872,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Jobs/DeploySite.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Jobs/DeploySite.php
@@ -1495,39 +1033,9 @@ parameters:
 			path: app/Jobs/ProvisionServer.php
 
 		-
-			message: '#^Cannot access property \$ip on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Jobs/RequestSslCertificate.php
-
-		-
-			message: '#^Cannot access property \$sshKey on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Jobs/RequestSslCertificate.php
-
-		-
-			message: '#^Cannot access property \$ssh_port on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Jobs/RequestSslCertificate.php
-
-		-
-			message: '#^Cannot access property \$ssh_user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Jobs/RequestSslCertificate.php
-
-		-
 			message: '#^Parameter \#1 \$haystack of function str_contains expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Jobs/RequestSslCertificate.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Jobs/RequestSslCertificate.php
 
 		-
@@ -1555,12 +1063,6 @@ parameters:
 			path: app/Jobs/RestoreDatabase.php
 
 		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Jobs/RestoreDatabase.php
-
-		-
 			message: '#^Cannot access property \$domain on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -1569,12 +1071,6 @@ parameters:
 		-
 			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
-			count: 1
-			path: app/Jobs/RollbackDeployment.php
-
-		-
-			message: '#^Parameter \#2 \.\.\.\$args of method phpseclib3\\Net\\SSH2\:\:login\(\) expects array\<array\>\|phpseclib3\\Crypt\\Common\\PrivateKey\|phpseclib3\\System\\SSH\\Agent\|string\|null, phpseclib3\\Crypt\\Common\\AsymmetricKey given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Jobs/RollbackDeployment.php
 
@@ -1604,6 +1100,12 @@ parameters:
 
 		-
 			message: '#^Method App\\Models\\Database\:\:backups\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Database.php
+
+		-
+			message: '#^Method App\\Models\\Database\:\:databaseBackups\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Models/Database.php
@@ -1905,7 +1407,7 @@ parameters:
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertIsArray\(\) with string\|null will always evaluate to false\.$#'
 			identifier: method.impossibleType
-			count: 1
+			count: 2
 			path: tests/Feature/ActivityLogTest.php
 
 		-
@@ -2037,6 +1539,66 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
+			count: 3
+			path: tests/Feature/DatabaseTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Feature/DatabaseTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Feature/DatabaseTest.php
+
+		-
+			message: '#^Cannot call method databaseUsers\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Feature/DatabaseTest.php
+
+		-
+			message: '#^Method class@anonymous/tests/Feature/DatabaseTest\.php\:531\:\:handle\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Feature/DatabaseTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\DeploySettingsTest\:\:createSiteForUser\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Feature/DeploySettingsTest.php
+
+		-
+			message: '#^Cannot access property \$dns_verified on App\\Models\\MailDomain\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: tests/Feature/DnsVerificationTest.php
+
+		-
+			message: '#^Cannot access property \$dns_verified on App\\Models\\Site\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: tests/Feature/DnsVerificationTest.php
+
+		-
+			message: '#^Function App\\Http\\Controllers\\dns_get_record\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Feature/DnsVerificationTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\DomainTest\:\:createSiteForUser\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Feature/DomainTest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
 			count: 1
 			path: tests/Feature/EnvironmentVariableTest.php
 
@@ -2059,6 +1621,12 @@ parameters:
 			path: tests/Feature/ExampleTest.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: tests/Feature/MailTest.php
+
+		-
 			message: '#^Cannot access property \$dkim_key on App\\Models\\MailDomain\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -2073,8 +1641,26 @@ parameters:
 		-
 			message: '#^Cannot access property \$value on string\.$#'
 			identifier: property.nonObject
-			count: 1
+			count: 4
 			path: tests/Feature/MailTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Feature/MailTest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$public_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: tests/Feature/OnboardingTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Feature/OnboardingTest.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$fingerprint\.$#'
@@ -2085,6 +1671,24 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$public_key\.$#'
 			identifier: property.notFound
+			count: 1
+			path: tests/Feature/ServerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Feature/ServerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Feature/ServerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
 			count: 1
 			path: tests/Feature/ServerTest.php
 
@@ -2149,6 +1753,654 @@ parameters:
 			path: tests/Feature/Settings/SecurityTest.php
 
 		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Feature/SiteTest.php
+
+		-
+			message: '#^Access to an undefined property Mockery\\MockInterface\:\:\$expiresIn\.$#'
+			identifier: property.notFound
+			count: 3
+			path: tests/Feature/SourceProviderTest.php
+
+		-
+			message: '#^Access to an undefined property Mockery\\MockInterface\:\:\$refreshToken\.$#'
+			identifier: property.notFound
+			count: 3
+			path: tests/Feature/SourceProviderTest.php
+
+		-
+			message: '#^Access to an undefined property Mockery\\MockInterface\:\:\$token\.$#'
+			identifier: property.notFound
+			count: 3
+			path: tests/Feature/SourceProviderTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 13
+			path: tests/Feature/SourceProviderTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Feature/SourceProviderTest.php
+
+		-
+			message: '#^Method Tests\\Feature\\WebhookTest\:\:validPayload\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Feature/WebhookTest.php
+
+		-
+			message: '#^Parameter \#1 \$payload of method Tests\\Feature\\WebhookTest\:\:signPayload\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 7
+			path: tests/Feature/WebhookTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/CheckServiceStatusTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/CheckServiceStatusTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/CheckServiceStatusTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 19
+			path: tests/Unit/Actions/CheckServiceStatusTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Actions\\CheckServiceStatusTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 6
+			path: tests/Unit/Actions/CheckServiceStatusTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/ConfigureMailDomainTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/ConfigureMailDomainTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Unit/Actions/ConfigureMailDomainTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 2
+			path: tests/Unit/Actions/ConfigureMailDomainTest.php
+
+		-
+			message: '#^Parameter \#1 \$mailDomain of method App\\Actions\\ConfigureMailDomain\:\:execute\(\) expects App\\Models\\MailDomain, App\\Models\\MailDomain\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/Actions/ConfigureMailDomainTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Actions/CreateDatabaseTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/CreateDatabaseTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 7
+			path: tests/Unit/Actions/CreateDatabaseTest.php
+
+		-
+			message: '#^Cannot access property \$status on App\\Models\\Database\|null\.$#'
+			identifier: property.nonObject
+			count: 5
+			path: tests/Unit/Actions/CreateDatabaseTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Actions\\CreateDatabaseTest\:\:fakeSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 4
+			path: tests/Unit/Actions/CreateDatabaseTest.php
+
+		-
+			message: '#^Access to an undefined property Mockery\\LegacyMockInterface\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: tests/Unit/Actions/CreateDatabaseUserTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/CreateDatabaseUserTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnNull\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/CreateDatabaseUserTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/CreateDatabaseUserTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Actions/CreateDatabaseUserTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 5
+			path: tests/Unit/Actions/CreateDatabaseUserTest.php
+
+		-
+			message: '#^Parameter \#1 \$database of method App\\Actions\\CreateDatabaseUser\:\:handle\(\) expects App\\Models\\Database, Mockery\\LegacyMockInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/Actions/CreateDatabaseUserTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Actions\\CreateDatabaseUserTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Unit/Actions/CreateDatabaseUserTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/DetectProjectRuntimeTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 71
+			path: tests/Unit/Actions/DetectProjectRuntimeTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method App\\Actions\\DetectProjectRuntime\:\:detect\(\) expects phpseclib3\\Net\\SSH2, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 21
+			path: tests/Unit/Actions/DetectProjectRuntimeTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Actions/DisableSpamFilteringTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Actions/DisableSpamFilteringTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/DisableWebmailTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/DisableWebmailTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Actions/EnableSpamFilteringTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Actions/EnableSpamFilteringTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Actions/EnableWebmailTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/EnableWebmailTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/EnableWebmailTest.php
+
+		-
+			message: '#^Cannot access property \$webmail_des_key_encrypted on App\\Models\\MailDomain\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: tests/Unit/Actions/EnableWebmailTest.php
+
+		-
+			message: '#^Parameter \#1 \$mailDomain of method App\\Actions\\EnableWebmail\:\:execute\(\) expects App\\Models\\MailDomain, App\\Models\\MailDomain\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/Actions/EnableWebmailTest.php
+
+		-
+			message: '#^Parameter \#1 \$payload of static method Illuminate\\Support\\Facades\\Crypt\:\:decryptString\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/Actions/EnableWebmailTest.php
+
+		-
+			message: '#^Parameter \#2 \$string of method PHPUnit\\Framework\\Assert\:\:assertMatchesRegularExpression\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/Actions/GenerateSshKeyPairTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 22
+			path: tests/Unit/Actions/InstallRuntimeTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method App\\Actions\\InstallRuntime\:\:install\(\) expects phpseclib3\\Net\\SSH2, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 6
+			path: tests/Unit/Actions/InstallRuntimeTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertIsArray\(\) with array\{host\: string, port\: string, database\: string, username\: string, password\: string, connection_string\: string\} will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 1
+			path: tests/Unit/Actions/LinkDatabaseToSiteTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Actions\\LinkDatabaseToSiteTest\:\:createDatabaseWithUser\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/Actions/LinkDatabaseToSiteTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertIsArray\(\) with string\|null will always evaluate to false\.$#'
+			identifier: method.impossibleType
+			count: 2
+			path: tests/Unit/Actions/LogActivityTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/ManageSchedulerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 7
+			path: tests/Unit/Actions/ManageSchedulerTest.php
+
+		-
+			message: '#^Cannot access property \$scheduler_enabled on App\\Models\\Site\|null\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: tests/Unit/Actions/ManageSchedulerTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Actions\\ManageSchedulerTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Unit/Actions/ManageSchedulerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/ManageWorkerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 11
+			path: tests/Unit/Actions/ManageWorkerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Unit/Actions/ManageWorkerTest.php
+
+		-
+			message: '#^Cannot access property \$worker_enabled on App\\Models\\Site\|null\.$#'
+			identifier: property.nonObject
+			count: 5
+			path: tests/Unit/Actions/ManageWorkerTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Actions\\ManageWorkerTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 11
+			path: tests/Unit/Actions/ManageWorkerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/ProvisionMailAliasTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/ProvisionMailAliasTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 1
+			path: tests/Unit/Actions/ProvisionMailAliasTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 5
+			path: tests/Unit/Actions/ProvisionMailServerTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 5
+			path: tests/Unit/Actions/ProvisionMailServerTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 1
+			path: tests/Unit/Actions/ProvisionMailServerTest.php
+
+		-
+			message: '#^Anonymous function has an unused use \$statusMessages\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: tests/Unit/Actions/ProvisionMailboxTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/ProvisionMailboxTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/ProvisionMailboxTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Unit/Actions/ProvisionMailboxTest.php
+
+		-
+			message: '#^Cannot access property \$password_encrypted on App\\Models\\Mailbox\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Unit/Actions/ProvisionMailboxTest.php
+
+		-
+			message: '#^Cannot access property \$status on App\\Models\\Mailbox\|null\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: tests/Unit/Actions/ProvisionMailboxTest.php
+
+		-
+			message: '#^Cannot access property \$status_message on App\\Models\\Mailbox\|null\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: tests/Unit/Actions/ProvisionMailboxTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Actions\\ProvisionMailboxTest\:\:createMailbox\(\) has parameter \$overrides with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/Actions/ProvisionMailboxTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/ProvisionSiteTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/ProvisionSiteTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 49
+			path: tests/Unit/Actions/ProvisionSiteTest.php
+
+		-
+			message: '#^Cannot access property \$dns_verified on App\\Models\\Site\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: tests/Unit/Actions/ProvisionSiteTest.php
+
+		-
+			message: '#^Cannot access property \$status on App\\Models\\Site\|null\.$#'
+			identifier: property.nonObject
+			count: 11
+			path: tests/Unit/Actions/ProvisionSiteTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Actions\\ProvisionSiteTest\:\:createProvisionMockSsh\(\) should return Mockery\\MockInterface&phpseclib3\\Net\\SSH2 but returns Mockery\\MockInterface\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Unit/Actions/ProvisionSiteTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Actions\\ProvisionSiteTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 8
+			path: tests/Unit/Actions/ProvisionSiteTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailAliasTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailAliasTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailAliasTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 2
+			path: tests/Unit/Actions/RemoveMailAliasTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Actions\\RemoveMailAliasTest\:\:createMailAliasWithSshKey\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/Actions/RemoveMailAliasTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailDomainTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailDomainTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailDomainTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 3
+			path: tests/Unit/Actions/RemoveMailDomainTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Actions\\RemoveMailDomainTest\:\:createMailDomainWithSshKey\(\) has parameter \$overrides with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/Actions/RemoveMailDomainTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Actions\\RemoveMailDomainTest\:\:createMailDomainWithSshKey\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/Actions/RemoveMailDomainTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailboxTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailboxTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/RemoveMailboxTest.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: method.alreadyNarrowedType
+			count: 2
+			path: tests/Unit/Actions/RemoveMailboxTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Actions\\RemoveMailboxTest\:\:createMailboxWithSshKey\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/Actions/RemoveMailboxTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/RequestMailCertificateTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/RequestMailCertificateTest.php
+
+		-
+			message: '#^Cannot access property \$value_encrypted on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Unit/Actions/SetupDefaultEnvVarsTest.php
+
+		-
+			message: '#^Parameter \#1 \$payload of static method Illuminate\\Support\\Facades\\Crypt\:\:decryptString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 9
+			path: tests/Unit/Actions/SetupDefaultEnvVarsTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Actions/TestServerConnectionTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Actions/TestServerConnectionTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Actions\\TestServerConnectionTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/Actions/TestServerConnectionTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Actions\\UnlinkDatabaseFromSiteTest\:\:linkDatabase\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Unit/Actions/UnlinkDatabaseFromSiteTest.php
+
+		-
+			message: '#^Cannot call method expectsOutputToContain\(\) on Illuminate\\Testing\\PendingCommand\|int\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Unit/Commands/CheckAllServicesTest.php
+
+		-
+			message: '#^Cannot call method expectsOutputToContain\(\) on Illuminate\\Testing\\PendingCommand\|int\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Unit/Commands/CollectMetricsTest.php
+
+		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
@@ -2159,3 +2411,315 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: tests/Unit/ExampleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/BackupDatabaseHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: tests/Unit/Jobs/BackupDatabaseHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 10
+			path: tests/Unit/Jobs/BackupDatabaseHandleTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Jobs\\BackupDatabaseHandleTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 4
+			path: tests/Unit/Jobs/BackupDatabaseHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 5
+			path: tests/Unit/Jobs/BootstrapServerHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Unit/Jobs/BootstrapServerHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 17
+			path: tests/Unit/Jobs/BootstrapServerHandleTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Jobs\\BootstrapServerHandleTest\:\:createSuccessMockSsh\(\) should return Mockery\\MockInterface&phpseclib3\\Net\\SSH2 but returns Mockery\\MockInterface\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Unit/Jobs/BootstrapServerHandleTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Jobs\\BootstrapServerHandleTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 4
+			path: tests/Unit/Jobs/BootstrapServerHandleTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/Jobs/BootstrapServerHandleTest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$recorded_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: tests/Unit/Jobs/CollectServerMetricsHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/CollectServerMetricsHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/CollectServerMetricsHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/CollectServerMetricsHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Unit/Jobs/CollectServerMetricsHandleTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Jobs\\CollectServerMetricsHandleTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Unit/Jobs/CollectServerMetricsHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 6
+			path: tests/Unit/Jobs/CreateDatabaseJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 6
+			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturnUsing\(\)\.$#'
+			identifier: method.notFound
+			count: 18
+			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 20
+			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Method Tests\\Unit\\Jobs\\DeploySiteHandleTest\:\:createSuccessMockSsh\(\) should return Mockery\\MockInterface&phpseclib3\\Net\\SSH2 but returns Mockery\\MockInterface\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Jobs\\DeploySiteHandleTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 23
+			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 16
+			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringNotContainsString\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/LinkDatabaseToSiteJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/ProvisionMailAliasJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/ProvisionMailServerJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/ProvisionMailServerJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/ProvisionMailboxJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/ProvisionSiteJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/RequestMailCertificateJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/RequestMailCertificateJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/RequestSslCertificateHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/RequestSslCertificateHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Unit/Jobs/RequestSslCertificateHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Unit/Jobs/RequestSslCertificateHandleTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Jobs\\RequestSslCertificateHandleTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Unit/Jobs/RequestSslCertificateHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/RestoreDatabaseHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/RestoreDatabaseHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Unit/Jobs/RestoreDatabaseHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/RestoreDatabaseHandleTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Jobs\\RestoreDatabaseHandleTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Unit/Jobs/RestoreDatabaseHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andReturn\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/RollbackDeploymentHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:andThrow\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Unit/Jobs/RollbackDeploymentHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:once\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/RollbackDeploymentHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/RollbackDeploymentHandleTest.php
+
+		-
+			message: '#^Parameter \#1 \$ssh of method Tests\\Unit\\Jobs\\RollbackDeploymentHandleTest\:\:mockSshService\(\) expects phpseclib3\\Net\\SSH2\|null, Mockery\\MockInterface given\.$#'
+			identifier: argument.type
+			count: 3
+			path: tests/Unit/Jobs/RollbackDeploymentHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/ToggleSpamFilteringJobHandleTest.php
+
+		-
+			message: '#^Call to an undefined method Mockery\\ExpectationInterface\|Mockery\\HigherOrderMessage\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Unit/Jobs/ToggleWebmailJobHandleTest.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: tests/Unit/Rules/ValidDomainTest.php
+
+		-
+			message: '#^Parameter \#3 \$fail of method App\\Rules\\ValidDomain\:\:validate\(\) expects Closure\(string, string\|null\=\)\: Illuminate\\Translation\\PotentiallyTranslatedString, Closure\(string\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Unit/Rules/ValidDomainTest.php

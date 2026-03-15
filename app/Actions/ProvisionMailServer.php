@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\Log;
 use phpseclib3\Net\SSH2;
 use RuntimeException;
 
-final class ProvisionMailServer
+final readonly class ProvisionMailServer
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function execute(Server $server, bool $withSpamFiltering = false): void

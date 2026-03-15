@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Models\Server;
 use App\Models\Site;
 use App\Services\SshService;
 use Illuminate\Bus\Queueable;
@@ -25,6 +26,8 @@ final class RequestSslCertificate implements ShouldQueue
     public function handle(SshService $sshService): void
     {
         $site = $this->site;
+
+        /** @var Server $server */
         $server = $site->server;
 
         $ssh = $sshService->connectToServer($server, 60);

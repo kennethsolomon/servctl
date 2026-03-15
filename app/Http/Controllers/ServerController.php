@@ -36,6 +36,7 @@ final class ServerController extends Controller
     public function store(StoreServerRequest $request, GenerateSshKeyPair $generateSshKeyPair, SshService $sshService): RedirectResponse
     {
         $validated = $request->validated();
+        /** @var string|null $rootPassword */
         $rootPassword = $validated['root_password'] ?? null;
         unset($validated['root_password']);
 
@@ -44,7 +45,7 @@ final class ServerController extends Controller
 
         // Install public key via password if provided
         if ($rootPassword !== null && $rootPassword !== '') {
-            $ssh = $sshService->connectWithPassword($server->ip, $server->ssh_port, $server->ssh_user, $rootPassword);
+            $ssh = $sshService->connectWithPassword($server->ip, (int) $server->ssh_port, $server->ssh_user, $rootPassword);
 
             if ($ssh) {
                 $safeKey = escapeshellarg($sshKey->public_key);

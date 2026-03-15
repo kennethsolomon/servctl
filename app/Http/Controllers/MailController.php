@@ -111,14 +111,14 @@ final class MailController extends Controller
         $results = [];
         $allPassed = true;
 
-        $mxRecords = dns_get_record($domain, DNS_MX);
+        $mxRecords = dns_get_record($domain, DNS_MX) ?: [];
         $hasMx = ! empty($mxRecords);
         $results[] = 'MX: '.($hasMx ? 'found' : 'missing');
         if (! $hasMx) {
             $allPassed = false;
         }
 
-        $txtRecords = dns_get_record($domain, DNS_TXT);
+        $txtRecords = dns_get_record($domain, DNS_TXT) ?: [];
         $hasSpf = false;
         foreach ($txtRecords as $record) {
             if (str_starts_with($record['txt'] ?? '', 'v=spf1')) {
@@ -130,7 +130,7 @@ final class MailController extends Controller
             $allPassed = false;
         }
 
-        $dmarcRecords = dns_get_record('_dmarc.'.$domain, DNS_TXT);
+        $dmarcRecords = dns_get_record('_dmarc.'.$domain, DNS_TXT) ?: [];
         $hasDmarc = false;
         foreach ($dmarcRecords as $record) {
             if (str_starts_with($record['txt'] ?? '', 'v=DMARC1')) {

@@ -10,10 +10,10 @@ use App\Services\SshService;
 use phpseclib3\Net\SSH2;
 use Throwable;
 
-final class CheckServiceStatus
+final readonly class CheckServiceStatus
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     /**

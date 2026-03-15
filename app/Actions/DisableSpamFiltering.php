@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\MailDomain;
+use App\Models\Server;
 use App\Services\SshService;
 use RuntimeException;
 
-final class DisableSpamFiltering
+final readonly class DisableSpamFiltering
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function execute(MailDomain $mailDomain): void
     {
+        /** @var Server|null $server */
         $server = $mailDomain->server;
 
         if (! $server) {

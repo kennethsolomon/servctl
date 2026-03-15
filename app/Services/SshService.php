@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Server;
+use App\Models\ServerSshKey;
 use Illuminate\Support\Facades\Crypt;
+use phpseclib3\Crypt\Common\PrivateKey;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 use Throwable;
 
-class SshService
+final class SshService
 {
     public function connectWithPassword(string $host, int $port, string $user, string $password, int $timeout = 15): ?SSH2
     {
@@ -34,6 +36,7 @@ class SshService
      */
     public function connectToServer(Server $server, int $timeout = 30): ?SSH2
     {
+        /** @var ServerSshKey|null $sshKey */
         $sshKey = $server->sshKey;
 
         if (! $sshKey) {
@@ -41,11 +44,12 @@ class SshService
         }
 
         try {
+            /** @var PrivateKey $privateKey */
             $privateKey = PublicKeyLoader::load(
                 Crypt::decryptString($sshKey->private_key_encrypted)
             );
 
-            $ssh = new SSH2($server->ip, $server->ssh_port);
+            $ssh = new SSH2($server->ip, (int) $server->ssh_port);
             $ssh->setTimeout($timeout);
 
             if (! $ssh->login($server->ssh_user, $privateKey)) {

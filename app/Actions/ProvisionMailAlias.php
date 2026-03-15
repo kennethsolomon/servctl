@@ -8,10 +8,10 @@ use App\Models\MailAlias;
 use App\Services\SshService;
 use RuntimeException;
 
-final class ProvisionMailAlias
+final readonly class ProvisionMailAlias
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function execute(MailAlias $mailAlias): void

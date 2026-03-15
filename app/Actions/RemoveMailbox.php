@@ -9,10 +9,10 @@ use App\Services\SshService;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-final class RemoveMailbox
+final readonly class RemoveMailbox
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function execute(Mailbox $mailbox): void

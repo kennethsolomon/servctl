@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\Database;
+use App\Models\Server;
 use App\Services\SshService;
 use Throwable;
 
-final class CreateDatabase
+final readonly class CreateDatabase
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function handle(Database $database): void
     {
+        /** @var Server $server */
         $server = $database->server;
         $ssh = $this->sshService->connectToServer($server);
 

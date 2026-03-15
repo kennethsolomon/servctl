@@ -12,10 +12,10 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-final class CreateDatabaseUser
+final readonly class CreateDatabaseUser
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function handle(Database $database, string $username, string $password): DatabaseUser

@@ -9,6 +9,7 @@ use App\Actions\InstallRuntime;
 use App\Actions\ProvisionSite;
 use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
+use App\Models\Server;
 use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -32,6 +33,8 @@ final class DeploySite implements ShouldQueue
     {
         $startTime = Carbon::now();
         $site = $this->deployment->site;
+
+        /** @var Server $server */
         $server = $site->server;
         $log = '';
 
@@ -125,14 +128,14 @@ final class DeploySite implements ShouldQueue
 
                     // Update site record and regenerate nginx config
                     $site->update(['php_version' => $detectedPhp]);
-                    (new ProvisionSite)->execute($site);
+                    app(ProvisionSite::class)->execute($site);
 
                     $nginxMsg = "Nginx config updated for PHP {$detectedPhp}";
                     $log .= $nginxMsg."\n";
                     $this->broadcastLog($nginxMsg, 'running');
                 } elseif ($detectedPhp !== null && $site->php_version !== $detectedPhp) {
                     $site->update(['php_version' => $detectedPhp]);
-                    (new ProvisionSite)->execute($site);
+                    app(ProvisionSite::class)->execute($site);
                 }
 
                 if ($installResult['node_changed'] && $detectedNode !== null) {
