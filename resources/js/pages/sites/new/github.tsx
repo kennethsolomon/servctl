@@ -1,10 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import AppLayout from '@/layouts/app-layout';
 import * as sitesRoutes from '@/routes/projects/sites';
 import * as githubRoutes from '@/routes/projects/sites/github';
 
@@ -25,7 +25,7 @@ interface Props {
     sourceProviders?: { id: number; name: string }[];
 }
 
-export default function GithubPage({ project, servers, sourceProviders = [] }: Props) {
+export default function GithubPage({ project, servers }: Props) {
     const { data, setData, post, processing } = useForm({
         server_id: '',
         repository: '',

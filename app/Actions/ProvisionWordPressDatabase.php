@@ -29,6 +29,7 @@ final class ProvisionWordPressDatabase
         $database = Database::create([
             'server_id' => $server->id,
             'user_id' => (int) $site->user_id,
+            'project_id' => $site->project_id,
             'name' => $dbName,
             'type' => 'mysql',
             'status' => 'active',

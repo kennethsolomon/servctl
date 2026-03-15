@@ -3,12 +3,12 @@ import Echo from 'laravel-echo';
 import { Loader2, RotateCcw } from 'lucide-react';
 import Pusher from 'pusher-js';
 import { useEffect, useRef, useState } from 'react';
+import { DiagnosticCard } from '@/components/diagnostic-card';
+import type { DiagnosticResult } from '@/components/diagnostic-card';
+import { HealthCheckBanner } from '@/components/health-check-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { DiagnosticCard } from '@/components/diagnostic-card';
-import { HealthCheckBanner } from '@/components/health-check-banner';
-import type { DiagnosticResult } from '@/components/diagnostic-card';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -55,10 +55,17 @@ const statusBadgeClass: Record<string, string> = {
 };
 
 function formatDuration(seconds: number | null): string {
-    if (seconds == null) return '-';
-    if (seconds < 60) return `${seconds}s`;
+    if (seconds == null) {
+return '-';
+}
+
+    if (seconds < 60) {
+return `${seconds}s`;
+}
+
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
+
     return `${minutes}m ${remaining}s`;
 }
 
@@ -96,6 +103,7 @@ export default function DeploymentShow({ site, deployment }: { site: Site; deplo
             if (event.log_line) {
                 setStreamedLines((prev) => [...prev, event.log_line]);
             }
+
             setCurrentStatus(event.status);
 
             if (event.status === 'success' || event.status === 'failed') {

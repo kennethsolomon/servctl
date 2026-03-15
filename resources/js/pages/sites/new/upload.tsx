@@ -1,12 +1,12 @@
 import { Head, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { UploadCloud, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UploadCloud, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import AppLayout from '@/layouts/app-layout';
 import * as sitesRoutes from '@/routes/projects/sites';
 import * as uploadRoutes from '@/routes/projects/sites/upload';
 
@@ -36,19 +36,28 @@ export default function UploadPage({ project, servers }: Props) {
 
     function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         const f = e.target.files?.[0];
-        if (f) setFile(f);
+
+        if (f) {
+setFile(f);
+}
     }
 
     function handleDrop(e: React.DragEvent) {
         e.preventDefault();
         setDragging(false);
         const f = e.dataTransfer.files?.[0];
-        if (f?.name.endsWith('.zip')) setFile(f);
+
+        if (f?.name.endsWith('.zip')) {
+setFile(f);
+}
     }
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (!file || !serverId) return;
+
+        if (!file || !serverId) {
+return;
+}
 
         setUploading(true);
         const formData = new FormData();
@@ -60,7 +69,10 @@ export default function UploadPage({ project, servers }: Props) {
     }
 
     const formatSize = (bytes: number) => {
-        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        if (bytes < 1024 * 1024) {
+return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
         return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
     };
 
@@ -112,7 +124,9 @@ export default function UploadPage({ project, servers }: Props) {
                                     className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-10 transition-colors ${
                                         dragging ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'
                                     }`}
-                                    onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                                    onDragOver={(e) => {
+ e.preventDefault(); setDragging(true); 
+}}
                                     onDragLeave={() => setDragging(false)}
                                     onDrop={handleDrop}
                                     onClick={() => fileInputRef.current?.click()}

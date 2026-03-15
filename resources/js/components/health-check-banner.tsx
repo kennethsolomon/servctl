@@ -1,6 +1,6 @@
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import type { DiagnosticResult } from '@/components/diagnostic-card';
+import { Button } from '@/components/ui/button';
 
 interface HealthyProps {
     url: string;
