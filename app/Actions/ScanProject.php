@@ -22,8 +22,8 @@ final class ScanProject
 
     private function scan(string $dir): DeploymentPlan
     {
-        $composerJson = $this->readJson($dir . '/composer.json');
-        $packageJson = $this->readJson($dir . '/package.json');
+        $composerJson = $this->readJson($dir.'/composer.json');
+        $packageJson = $this->readJson($dir.'/package.json');
 
         $projectType = $this->detectProjectType($dir, $composerJson, $packageJson);
         $framework = $this->frameworkDisplayName($projectType);
@@ -48,25 +48,35 @@ final class ScanProject
         );
     }
 
+    /**
+     * @param  array<string, mixed>|null  $composer
+     * @param  array<string, mixed>|null  $package
+     */
     private function detectProjectType(string $dir, ?array $composer, ?array $package): string
     {
         // WordPress: has wp-config-sample.php
-        if (file_exists($dir . '/wp-config-sample.php')) {
+        if (file_exists($dir.'/wp-config-sample.php')) {
             return 'wordpress';
         }
 
         // Laravel: requires laravel/framework
-        if (isset($composer['require']['laravel/framework'])) {
+        /** @var array<string, mixed> $composerRequire */
+        $composerRequire = is_array($composer['require'] ?? null) ? $composer['require'] : [];
+        if (isset($composerRequire['laravel/framework'])) {
             return 'laravel';
         }
 
         // Next.js: has next dependency
-        if (isset($package['dependencies']['next']) || isset($package['devDependencies']['next'])) {
+        /** @var array<string, mixed> $packageDeps */
+        $packageDeps = is_array($package['dependencies'] ?? null) ? $package['dependencies'] : [];
+        /** @var array<string, mixed> $packageDevDeps */
+        $packageDevDeps = is_array($package['devDependencies'] ?? null) ? $package['devDependencies'] : [];
+        if (isset($packageDeps['next']) || isset($packageDevDeps['next'])) {
             return 'nextjs';
         }
 
         // Nuxt.js: has nuxt dependency
-        if (isset($package['dependencies']['nuxt']) || isset($package['devDependencies']['nuxt'])) {
+        if (isset($packageDeps['nuxt']) || isset($packageDevDeps['nuxt'])) {
             return 'nuxtjs';
         }
 
@@ -76,7 +86,7 @@ final class ScanProject
         }
 
         // Static: has index.html
-        if (file_exists($dir . '/index.html')) {
+        if (file_exists($dir.'/index.html')) {
             return 'static';
         }
 
@@ -96,9 +106,12 @@ final class ScanProject
         };
     }
 
+    /** @param array<string, mixed>|null $composer */
     private function detectPhpVersion(?array $composer): ?string
     {
-        $constraint = $composer['require']['php'] ?? null;
+        /** @var array<string, mixed> $require */
+        $require = is_array($composer['require'] ?? null) ? $composer['require'] : [];
+        $constraint = $require['php'] ?? null;
 
         if (! is_string($constraint)) {
             return null;
@@ -115,26 +128,29 @@ final class ScanProject
         return null;
     }
 
+    /** @param array<string, mixed>|null $package */
     private function detectNodeVersion(string $dir, ?array $package): ?string
     {
         // Check .nvmrc first
-        if (file_exists($dir . '/.nvmrc')) {
-            $content = trim((string) file_get_contents($dir . '/.nvmrc'));
+        if (file_exists($dir.'/.nvmrc')) {
+            $content = trim((string) file_get_contents($dir.'/.nvmrc'));
             if ($content !== '') {
                 return ltrim($content, 'v');
             }
         }
 
         // Check .node-version
-        if (file_exists($dir . '/.node-version')) {
-            $content = trim((string) file_get_contents($dir . '/.node-version'));
+        if (file_exists($dir.'/.node-version')) {
+            $content = trim((string) file_get_contents($dir.'/.node-version'));
             if ($content !== '') {
                 return ltrim($content, 'v');
             }
         }
 
         // Check package.json engines.node
-        $constraint = $package['engines']['node'] ?? null;
+        /** @var array<string, mixed> $engines */
+        $engines = is_array($package['engines'] ?? null) ? $package['engines'] : [];
+        $constraint = $engines['node'] ?? null;
 
         if (is_string($constraint) && preg_match('/(\d+[\.\d]*)/', $constraint, $matches)) {
             return $matches[1];
@@ -143,7 +159,10 @@ final class ScanProject
         return null;
     }
 
-    /** @return string[] */
+    /**
+     * @param  array<string, mixed>|null  $composer
+     * @return string[]
+     */
     private function detectPhpExtensions(?array $composer): array
     {
         if ($composer === null) {
@@ -151,7 +170,8 @@ final class ScanProject
         }
 
         $extensions = [];
-        $require = $composer['require'] ?? [];
+        /** @var array<string, mixed> $require */
+        $require = is_array($composer['require'] ?? null) ? $composer['require'] : [];
 
         foreach (array_keys($require) as $package) {
             if (str_starts_with((string) $package, 'ext-')) {
@@ -162,11 +182,15 @@ final class ScanProject
         return $extensions;
     }
 
-    /** @return string[] */
+    /**
+     * @param  array<string, mixed>|null  $composer
+     * @return string[]
+     */
     private function detectServices(?array $composer, string $dir): array
     {
         $services = [];
-        $require = $composer['require'] ?? [];
+        /** @var array<string, mixed> $require */
+        $require = is_array($composer['require'] ?? null) ? $composer['require'] : [];
 
         // Redis via predis or phpredis
         if (isset($require['predis/predis']) || isset($require['ext-redis'])) {
@@ -174,14 +198,14 @@ final class ScanProject
         }
 
         // WordPress always needs MySQL
-        if (file_exists($dir . '/wp-config-sample.php')) {
+        if (file_exists($dir.'/wp-config-sample.php')) {
             $services[] = 'mysql';
 
             return $services;
         }
 
         // Detect DB from .env.example
-        $envContent = @file_get_contents($dir . '/.env.example');
+        $envContent = @file_get_contents($dir.'/.env.example');
 
         if ($envContent !== false) {
             if (preg_match('/^DB_CONNECTION\s*=\s*mysql/m', $envContent)) {
@@ -204,7 +228,7 @@ final class ScanProject
         $required = [];
         $defaults = [];
 
-        $path = $dir . '/.env.example';
+        $path = $dir.'/.env.example';
 
         if (! file_exists($path)) {
             return [$required, $defaults];
@@ -252,7 +276,11 @@ final class ScanProject
         return [$required, $defaults];
     }
 
-    /** @return string[] */
+    /**
+     * @param  array<string, mixed>|null  $composer
+     * @param  array<string, mixed>|null  $package
+     * @return string[]
+     */
     private function detectBuildCommands(?array $composer, ?array $package, string $projectType): array
     {
         $commands = [];
@@ -265,7 +293,9 @@ final class ScanProject
             $commands[] = 'npm ci';
         }
 
-        if (isset($package['scripts']['build'])) {
+        /** @var array<string, mixed> $scripts */
+        $scripts = is_array($package['scripts'] ?? null) ? $package['scripts'] : [];
+        if (isset($scripts['build'])) {
             $commands[] = 'npm run build';
         }
 
@@ -294,6 +324,11 @@ final class ScanProject
 
         $data = json_decode($content, true);
 
-        return is_array($data) ? $data : null;
+        if (! is_array($data)) {
+            return null;
+        }
+
+        /** @var array<string, mixed> $data */
+        return $data;
     }
 }

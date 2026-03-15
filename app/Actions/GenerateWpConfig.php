@@ -7,7 +7,9 @@ namespace App\Actions;
 use App\Models\Database;
 use App\Models\DatabaseUser;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class GenerateWpConfig
 {
@@ -29,11 +31,11 @@ final class GenerateWpConfig
         // Fetch WordPress salts; fall back to random strings if API unavailable
         $salts = $this->fetchSalts();
 
-        $config = $sample;
-        $config = str_replace("database_name_here", $dbName, $config);
-        $config = str_replace("username_here", $dbUser, $config);
-        $config = str_replace("password_here", '', $config);
-        $config = str_replace("localhost", $dbHost, $config);
+        $config = (string) $sample;
+        $config = str_replace('database_name_here', $dbName, $config);
+        $config = str_replace('username_here', $dbUser, $config);
+        $config = str_replace('password_here', '', $config);
+        $config = str_replace('localhost', $dbHost, $config);
 
         // Replace salt placeholder block
         $saltPlaceholder = "define( 'AUTH_KEY',         'put your unique phrase here' );";
@@ -53,7 +55,7 @@ final class GenerateWpConfig
             if ($response->ok()) {
                 return $response->body();
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // Fall through to generated salts
         }
 
@@ -66,7 +68,7 @@ final class GenerateWpConfig
         $lines = [];
 
         foreach ($keys as $key) {
-            $value = \Illuminate\Support\Str::random(64);
+            $value = Str::random(64);
             $lines[] = "define( '{$key}', '{$value}' );";
         }
 

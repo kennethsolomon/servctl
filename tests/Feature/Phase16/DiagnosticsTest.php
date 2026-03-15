@@ -27,9 +27,9 @@ final class DiagnosticsTest extends TestCase
     public function test_it_matches_composer_install_failure(): void
     {
         $output = "Your requirements could not be resolved to an installable set of packages.\n"
-            . "Problem 1 - laravel/framework requires php ^8.2";
+            .'Problem 1 - laravel/framework requires php ^8.2';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertNotEmpty($results);
         $this->assertInstanceOf(DiagnosticResult::class, $results[0]);
@@ -37,9 +37,9 @@ final class DiagnosticsTest extends TestCase
 
     public function test_it_returns_error_severity_for_composer_failure(): void
     {
-        $output = "Your requirements could not be resolved to an installable set of packages.";
+        $output = 'Your requirements could not be resolved to an installable set of packages.';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertSame('error', $results[0]->severity);
     }
@@ -47,9 +47,9 @@ final class DiagnosticsTest extends TestCase
     public function test_it_matches_npm_ci_failure_with_lock_file_suggestion(): void
     {
         $output = "npm ci can only install packages when your package.json and package-lock.json are in sync.\n"
-            . "Missing: react@18.0.0 from lock file";
+            .'Missing: react@18.0.0 from lock file';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertNotEmpty($results);
         $this->assertStringContainsStringIgnoringCase('lock', $results[0]->suggestion);
@@ -59,7 +59,7 @@ final class DiagnosticsTest extends TestCase
     {
         $output = "npm run build failed\nERROR: Build failed with exit code 1";
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertNotEmpty($results);
         $this->assertInstanceOf(DiagnosticResult::class, $results[0]);
@@ -67,9 +67,9 @@ final class DiagnosticsTest extends TestCase
 
     public function test_it_matches_permission_denied_with_chown_suggestion(): void
     {
-        $output = "Permission denied: /var/www/html/storage/logs/laravel.log";
+        $output = 'Permission denied: /var/www/html/storage/logs/laravel.log';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertNotEmpty($results);
         $this->assertStringContainsStringIgnoringCase('chown', $results[0]->suggestion);
@@ -79,7 +79,7 @@ final class DiagnosticsTest extends TestCase
     {
         $output = "No space left on device\nwrite /var/www/html/storage/app/public/file.zip: no space left on device";
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertNotEmpty($results);
         $this->assertStringContainsStringIgnoringCase('disk', $results[0]->description);
@@ -87,9 +87,9 @@ final class DiagnosticsTest extends TestCase
 
     public function test_it_matches_eaddrinuse_with_port_conflict_diagnostic(): void
     {
-        $output = "Error: listen EADDRINUSE: address already in use :::3000";
+        $output = 'Error: listen EADDRINUSE: address already in use :::3000';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertNotEmpty($results);
         $this->assertStringContainsStringIgnoringCase('port', $results[0]->description);
@@ -97,9 +97,9 @@ final class DiagnosticsTest extends TestCase
 
     public function test_it_matches_allowed_memory_size_exceeded(): void
     {
-        $output = "PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes)";
+        $output = 'PHP Fatal error: Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes)';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertNotEmpty($results);
         $this->assertStringContainsStringIgnoringCase('memory', $results[0]->description);
@@ -107,9 +107,9 @@ final class DiagnosticsTest extends TestCase
 
     public function test_it_returns_fallback_diagnostic_for_unknown_error(): void
     {
-        $output = "Some completely unknown and unrecognized error output xyz123";
+        $output = 'Some completely unknown and unrecognized error output xyz123';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertNotEmpty($results);
         $this->assertInstanceOf(DiagnosticResult::class, $results[0]);
@@ -117,20 +117,20 @@ final class DiagnosticsTest extends TestCase
 
     public function test_it_returns_error_severity_for_fallback_diagnostic(): void
     {
-        $output = "Some completely unknown and unrecognized error output xyz123";
+        $output = 'Some completely unknown and unrecognized error output xyz123';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
         $this->assertSame('error', $results[0]->severity);
     }
 
     public function test_it_returns_array_of_diagnostic_result_instances(): void
     {
-        $output = "Permission denied: /var/www/html/storage";
+        $output = 'Permission denied: /var/www/html/storage';
 
-        $results = (new DiagnoseDeployment())->execute($output);
+        $results = (new DiagnoseDeployment)->execute($output);
 
-        $this->assertIsArray($results);
+        $this->assertNotEmpty($results);
         foreach ($results as $result) {
             $this->assertInstanceOf(DiagnosticResult::class, $result);
         }
@@ -138,57 +138,57 @@ final class DiagnosticsTest extends TestCase
 
     public function test_diagnostic_result_has_severity(): void
     {
-        $output = "Permission denied: /var/www/html/storage";
+        $output = 'Permission denied: /var/www/html/storage';
 
-        $result = (new DiagnoseDeployment())->execute($output)[0];
+        $result = (new DiagnoseDeployment)->execute($output)[0];
 
         $this->assertNotEmpty($result->severity);
     }
 
     public function test_diagnostic_result_has_title(): void
     {
-        $output = "Permission denied: /var/www/html/storage";
+        $output = 'Permission denied: /var/www/html/storage';
 
-        $result = (new DiagnoseDeployment())->execute($output)[0];
+        $result = (new DiagnoseDeployment)->execute($output)[0];
 
         $this->assertNotEmpty($result->title);
     }
 
     public function test_diagnostic_result_has_description(): void
     {
-        $output = "Permission denied: /var/www/html/storage";
+        $output = 'Permission denied: /var/www/html/storage';
 
-        $result = (new DiagnoseDeployment())->execute($output)[0];
+        $result = (new DiagnoseDeployment)->execute($output)[0];
 
         $this->assertNotEmpty($result->description);
     }
 
     public function test_diagnostic_result_has_suggestion(): void
     {
-        $output = "Permission denied: /var/www/html/storage";
+        $output = 'Permission denied: /var/www/html/storage';
 
-        $result = (new DiagnoseDeployment())->execute($output)[0];
+        $result = (new DiagnoseDeployment)->execute($output)[0];
 
-        $this->assertIsString($result->suggestion);
+        $this->assertNotEmpty($result->suggestion);
     }
 
     public function test_diagnostic_result_has_steps_as_array(): void
     {
-        $output = "Permission denied: /var/www/html/storage";
+        $output = 'Permission denied: /var/www/html/storage';
 
-        $result = (new DiagnoseDeployment())->execute($output)[0];
+        $result = (new DiagnoseDeployment)->execute($output)[0];
 
-        $this->assertIsArray($result->steps);
+        $this->assertNotEmpty($result->steps);
     }
 
     public function test_diagnostic_result_has_nullable_docs_url(): void
     {
-        $output = "Some completely unknown and unrecognized error output xyz123";
+        $output = 'Some completely unknown and unrecognized error output xyz123';
 
-        $result = (new DiagnoseDeployment())->execute($output)[0];
+        $result = (new DiagnoseDeployment)->execute($output)[0];
 
-        // docsUrl may be null or a string — just assert it exists as a property
-        $this->assertTrue(property_exists($result, 'docsUrl'));
+        // fallback diagnostic has no docsUrl
+        $this->assertNull($result->docsUrl);
     }
 
     // -------------------------------------------------------------------------
@@ -209,7 +209,7 @@ final class DiagnosticsTest extends TestCase
             'domain' => 'example.com',
         ]);
 
-        $result = (new CheckSiteHealth())->execute($site);
+        $result = (new CheckSiteHealth)->execute($site);
 
         $this->assertNull($result);
     }
@@ -228,7 +228,7 @@ final class DiagnosticsTest extends TestCase
             'domain' => 'example.com',
         ]);
 
-        $result = (new CheckSiteHealth())->execute($site);
+        $result = (new CheckSiteHealth)->execute($site);
 
         $this->assertInstanceOf(DiagnosticResult::class, $result);
     }
@@ -247,7 +247,7 @@ final class DiagnosticsTest extends TestCase
             'domain' => 'example.com',
         ]);
 
-        $result = (new CheckSiteHealth())->execute($site);
+        $result = (new CheckSiteHealth)->execute($site);
 
         $this->assertInstanceOf(DiagnosticResult::class, $result);
     }
@@ -266,7 +266,7 @@ final class DiagnosticsTest extends TestCase
             'domain' => 'example.com',
         ]);
 
-        $result = (new CheckSiteHealth())->execute($site);
+        $result = (new CheckSiteHealth)->execute($site);
 
         $this->assertInstanceOf(DiagnosticResult::class, $result);
     }
@@ -287,7 +287,7 @@ final class DiagnosticsTest extends TestCase
             'domain' => 'example.com',
         ]);
 
-        $result = (new CheckSiteHealth())->execute($site);
+        $result = (new CheckSiteHealth)->execute($site);
 
         $this->assertInstanceOf(DiagnosticResult::class, $result);
     }
@@ -306,7 +306,7 @@ final class DiagnosticsTest extends TestCase
             'domain' => 'example.com',
         ]);
 
-        $result = (new CheckSiteHealth())->execute($site);
+        $result = (new CheckSiteHealth)->execute($site);
 
         $this->assertInstanceOf(DiagnosticResult::class, $result);
     }
@@ -325,7 +325,7 @@ final class DiagnosticsTest extends TestCase
             'domain' => 'example.com',
         ]);
 
-        $result = (new CheckSiteHealth())->execute($site);
+        $result = (new CheckSiteHealth)->execute($site);
 
         $this->assertNotNull($result);
         $this->assertMatchesRegularExpression('/not running|unavailable|gateway/i', $result->title);
@@ -345,7 +345,7 @@ final class DiagnosticsTest extends TestCase
             'domain' => 'example.com',
         ]);
 
-        $result = (new CheckSiteHealth())->execute($site);
+        $result = (new CheckSiteHealth)->execute($site);
 
         $this->assertNotNull($result);
         $this->assertMatchesRegularExpression('/crashed|error|500/i', $result->title);

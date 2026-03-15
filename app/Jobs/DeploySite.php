@@ -12,6 +12,7 @@ use App\Actions\ProvisionSite;
 use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use App\Models\Server;
+use App\Models\Site;
 use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -34,6 +35,8 @@ final class DeploySite implements ShouldQueue
     public function handle(SshService $sshService): void
     {
         $startTime = Carbon::now();
+
+        /** @var Site $site */
         $site = $this->deployment->site;
 
         /** @var Server $server */

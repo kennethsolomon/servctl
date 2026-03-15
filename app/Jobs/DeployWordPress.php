@@ -11,6 +11,7 @@ use App\Actions\ProvisionSite;
 use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use App\Models\Server;
+use App\Models\Site;
 use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -32,6 +33,8 @@ final class DeployWordPress implements ShouldQueue
     public function handle(SshService $sshService): void
     {
         $startTime = Carbon::now();
+
+        /** @var Site $site */
         $site = $this->deployment->site;
 
         /** @var Server $server */
@@ -94,8 +97,8 @@ final class DeployWordPress implements ShouldQueue
 
             // Step 7: Fix permissions
             $this->logStep($log, '$ [setting permissions]', 'running');
-            $ssh->exec('chown -R www-data:www-data ' . escapeshellarg("{$basePath}/{$domain}"));
-            $ssh->exec('chmod -R 755 ' . escapeshellarg("{$basePath}/{$domain}"));
+            $ssh->exec('chown -R www-data:www-data '.escapeshellarg("{$basePath}/{$domain}"));
+            $ssh->exec('chmod -R 755 '.escapeshellarg("{$basePath}/{$domain}"));
 
             // Step 8: Post-deploy health check
             $this->logStep($log, '$ [running health check]', 'running');
@@ -132,7 +135,7 @@ final class DeployWordPress implements ShouldQueue
 
     private function logStep(string &$log, string $message, string $status): void
     {
-        $log .= $message . "\n";
+        $log .= $message."\n";
         $this->broadcastLog($message, $status);
         $this->deployment->update(['log' => $log]);
     }

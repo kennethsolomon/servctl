@@ -7,8 +7,10 @@ namespace App\Http\Controllers;
 use App\Actions\ScanProject;
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Inertia\Inertia;
 use Inertia\Response;
+use ZipArchive;
 
 final class UploadController extends Controller
 {
@@ -31,14 +33,14 @@ final class UploadController extends Controller
             'file' => ['required', 'file', 'mimes:zip', 'max:512000'],
         ]);
 
-        /** @var \Illuminate\Http\UploadedFile $file */
+        /** @var UploadedFile $file */
         $file = $request->file('file');
 
         // Extract ZIP to temp dir
-        $tempDir = sys_get_temp_dir() . '/servctl_upload_' . uniqid();
+        $tempDir = sys_get_temp_dir().'/servctl_upload_'.uniqid();
         mkdir($tempDir);
 
-        $zip = new \ZipArchive;
+        $zip = new ZipArchive;
         if ($zip->open($file->getPathname()) === true) {
             $zip->extractTo($tempDir);
             $zip->close();

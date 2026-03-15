@@ -22,7 +22,7 @@ final class DeployFromPlanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $this->user()->id)],
+            'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $this->user()?->id)],
             'domain' => ['nullable', 'string', 'max:255', new ValidDomain],
             'type' => ['required', 'in:laravel,laravel-echo,nextjs,nuxtjs,nodejs,static,wordpress'],
             'source_type' => ['required', 'in:template,github,zip'],

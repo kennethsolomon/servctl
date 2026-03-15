@@ -27,6 +27,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -430,12 +431,12 @@ final class SiteController extends Controller
         ]);
 
         // Clone to temp dir and scan
-        $tempDir = sys_get_temp_dir() . '/servctl_github_' . uniqid();
+        $tempDir = sys_get_temp_dir().'/servctl_github_'.uniqid();
         mkdir($tempDir);
 
         $branch = $validated['branch'] ?? 'main';
         $safeBranch = escapeshellarg($branch);
-        $safeRepo = escapeshellarg($validated['repository']);
+        $safeRepo = escapeshellarg((string) $validated['repository']);
         $safeTempDir = escapeshellarg($tempDir);
 
         exec("git clone --depth=1 -b {$safeBranch} {$safeRepo} {$safeTempDir} 2>/dev/null");
@@ -455,7 +456,7 @@ final class SiteController extends Controller
         ]);
     }
 
-    public function deployFromPlan(DeployFromPlanRequest $request, Project $project): \Illuminate\Http\RedirectResponse
+    public function deployFromPlan(DeployFromPlanRequest $request, Project $project): RedirectResponse
     {
         $this->authorize('update', $project);
 
@@ -485,7 +486,7 @@ final class SiteController extends Controller
                 if (is_string($key) && $key !== '') {
                     $site->environmentVariables()->create([
                         'key' => $key,
-                        'value_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString((string) $value),
+                        'value_encrypted' => Crypt::encryptString((string) $value),
                     ]);
                 }
             }

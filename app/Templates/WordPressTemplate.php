@@ -46,7 +46,7 @@ final class WordPressTemplate extends AppTemplate
         return 'url';
     }
 
-    public function sourceUrl(): ?string
+    public function sourceUrl(): string
     {
         return 'https://wordpress.org/latest.zip';
     }
