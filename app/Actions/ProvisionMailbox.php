@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\Mailbox;
-use App\Models\Server;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
+use App\Services\SshService;
 use RuntimeException;
 use Throwable;
 
-final class ProvisionMailbox
+final readonly class ProvisionMailbox
 {
+    public function __construct(
+        private SshService $sshService,
+    ) {}
+
     public function execute(Mailbox $mailbox): void
     {
         $mailDomain = $mailbox->mailDomain;
@@ -27,7 +28,11 @@ final class ProvisionMailbox
 
         $this->updateStatus($mailbox, 'Connecting to server...');
 
-        $ssh = $this->connect($server);
+        $ssh = $this->sshService->connectToServer($server);
+
+        if (! $ssh) {
+            throw new RuntimeException('SSH authentication failed.');
+        }
 
         try {
             $email = $mailbox->email;
@@ -78,27 +83,5 @@ final class ProvisionMailbox
     private function updateStatus(Mailbox $mailbox, string $message): void
     {
         $mailbox->update(['status_message' => $message]);
-    }
-
-    private function connect(Server $server): SSH2
-    {
-        $sshKey = $server->sshKey;
-
-        if (! $sshKey) {
-            throw new RuntimeException('No SSH key found for server.');
-        }
-
-        $privateKey = PublicKeyLoader::load(
-            Crypt::decryptString($sshKey->private_key_encrypted)
-        );
-
-        $ssh = new SSH2($server->ip, $server->ssh_port);
-        $ssh->setTimeout(30);
-
-        if (! $ssh->login($server->ssh_user, $privateKey)) {
-            throw new RuntimeException('SSH authentication failed.');
-        }
-
-        return $ssh;
     }
 }

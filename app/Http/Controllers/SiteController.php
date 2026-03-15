@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\LinkDatabaseToSite;
 use App\Actions\LogActivity;
 use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
@@ -20,16 +19,13 @@ use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
 use App\Rules\ValidDomain;
+use App\Services\SshService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
-use Throwable;
 
 final class SiteController extends Controller
 {
@@ -56,7 +52,11 @@ final class SiteController extends Controller
             $validated['domain'] = $server->ip;
         }
 
-        $site = $request->user()->sites()->create($validated);
+        $siteData = collect($validated)->only([
+            'server_id', 'project_id', 'domain', 'type', 'php_version', 'repository', 'branch',
+        ])->toArray();
+
+        $site = $request->user()->sites()->create($siteData);
 
         (new SetupDefaultEnvVars)->execute($site);
 
@@ -181,8 +181,10 @@ final class SiteController extends Controller
             return back()->with('flash', ['message' => 'IP-based site — DNS verification not required.']);
         }
 
-        $records = dns_get_record($site->domain, DNS_A);
-        $serverIp = $site->server->ip;
+        $records = dns_get_record($site->domain, DNS_A) ?: [];
+        /** @var Server $siteServer */
+        $siteServer = $site->server;
+        $serverIp = $siteServer->ip;
         $verified = false;
 
         if ($records) {
@@ -258,7 +260,9 @@ final class SiteController extends Controller
         ]);
 
         if (empty($validated['domain'])) {
-            $validated['domain'] = $site->server->ip;
+            /** @var Server $siteServer */
+            $siteServer = $site->server;
+            $validated['domain'] = $siteServer->ip;
         }
 
         if ($validated['domain'] !== $site->domain) {
@@ -281,7 +285,7 @@ final class SiteController extends Controller
         ]);
     }
 
-    public function tailLog(Request $request, Project $project, Site $site): JsonResponse
+    public function tailLog(Request $request, Project $project, Site $site, SshService $sshService): JsonResponse
     {
         $this->authorize('view', $site);
 
@@ -290,49 +294,36 @@ final class SiteController extends Controller
             'lines' => ['nullable', 'integer', 'min:10', 'max:500'],
         ]);
 
+        /** @var Server $server */
         $server = $site->server;
-        $sshKey = $server->sshKey;
+        $ssh = $sshService->connectToServer($server, 10);
 
-        if (! $sshKey) {
-            return response()->json(['output' => 'No SSH key for this server.', 'lines' => []]);
+        if (! $ssh) {
+            return response()->json(['output' => 'SSH connection failed.', 'lines' => []]);
         }
 
-        try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
+        $domain = $site->domain;
+        $n = $validated['lines'] ?? 100;
+        $basePath = config('servctl.deploy_path', '/home/deploy');
 
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(10);
+        $logPath = match ((string) $validated['file']) {
+            'laravel' => "{$basePath}/{$domain}/current/storage/logs/laravel.log",
+            'nginx-access' => '/var/log/nginx/access.log',
+            'nginx-error' => '/var/log/nginx/error.log',
+            'supervisor-reverb' => "/var/log/supervisor/reverb-{$domain}.log",
+            'supervisor-worker' => "/var/log/supervisor/worker-{$domain}.log",
+            default => '',
+        };
 
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                return response()->json(['output' => 'SSH authentication failed.', 'lines' => []]);
-            }
+        $safePath = escapeshellarg($logPath);
+        $output = $ssh->exec("tail -n {$n} {$safePath} 2>&1");
+        $ssh->disconnect();
 
-            $domain = $site->domain;
-            $n = $validated['lines'] ?? 100;
-            $basePath = config('servctl.deploy_path', '/home/deploy');
-
-            $logPath = match ($validated['file']) {
-                'laravel' => "{$basePath}/{$domain}/current/storage/logs/laravel.log",
-                'nginx-access' => '/var/log/nginx/access.log',
-                'nginx-error' => '/var/log/nginx/error.log',
-                'supervisor-reverb' => "/var/log/supervisor/reverb-{$domain}.log",
-                'supervisor-worker' => "/var/log/supervisor/worker-{$domain}.log",
-            };
-
-            $safePath = escapeshellarg($logPath);
-            $output = $ssh->exec("tail -n {$n} {$safePath} 2>&1");
-            $ssh->disconnect();
-
-            return response()->json([
-                'file' => $validated['file'],
-                'path' => $logPath,
-                'output' => $output,
-            ]);
-        } catch (Throwable $e) {
-            return response()->json(['output' => "Error: {$e->getMessage()}", 'lines' => []]);
-        }
+        return response()->json([
+            'file' => $validated['file'],
+            'path' => $logPath,
+            'output' => $output,
+        ]);
     }
 
     public function createDatabase(Request $request, Project $project, Site $site): RedirectResponse

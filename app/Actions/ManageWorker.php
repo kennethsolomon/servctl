@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
-use Throwable;
+use App\Models\Server;
 use App\Models\Site;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
+use App\Services\SshService;
 use phpseclib3\Net\SSH2;
 
-final class ManageWorker
+final readonly class ManageWorker
 {
+    public function __construct(
+        private SshService $sshService,
+    ) {}
+
     private const ALLOWED_CONNECTIONS = ['redis', 'database', 'sync', 'sqs', 'beanstalkd'];
 
     public function start(Site $site): void
@@ -55,7 +58,7 @@ final class ManageWorker
 
         $safeDomain = escapeshellarg($site->domain);
 
-        $ssh->exec("pkill -f " . escapeshellarg("queue:work.*{$site->domain}"));
+        $ssh->exec('pkill -f '.escapeshellarg("queue:work.*{$site->domain}"));
         $ssh->disconnect();
 
         $site->update(['worker_enabled' => false]);
@@ -75,7 +78,7 @@ final class ManageWorker
             return false;
         }
 
-        $output = trim($ssh->exec("pgrep -f " . escapeshellarg("queue:work.*{$site->domain}") . " | head -1"));
+        $output = trim($ssh->exec('pgrep -f '.escapeshellarg("queue:work.*{$site->domain}").' | head -1'));
         $ssh->disconnect();
 
         return $output !== '';
@@ -83,28 +86,9 @@ final class ManageWorker
 
     private function connect(Site $site): ?SSH2
     {
+        /** @var Server $server */
         $server = $site->server;
-        $sshKey = $server->sshKey;
 
-        if (! $sshKey) {
-            return null;
-        }
-
-        try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(10);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                return null;
-            }
-
-            return $ssh;
-        } catch (Throwable) {
-            return null;
-        }
+        return $this->sshService->connectToServer($server, 10);
     }
 }

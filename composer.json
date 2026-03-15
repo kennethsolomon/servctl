@@ -20,6 +20,7 @@
         "phpseclib/phpseclib": "~3.0"
     },
     "require-dev": {
+        "dg/bypass-finals": "^1.9",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.0",
         "laravel/pail": "^1.2.2",
@@ -29,6 +30,7 @@
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^3.8",
         "pestphp/pest-plugin-laravel": "^3.2",
+        "phpstan/phpstan-mockery": "^2.0",
         "phpunit/phpunit": "^11.5.50",
         "rector/rector": "^2.0"
     },

@@ -4,10 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Actions\TestServerConnection;
+use App\Jobs\BootstrapServer;
 use App\Models\Server;
+use App\Models\ServerMetric;
+use App\Models\ServerSshKey;
 use App\Models\User;
+use App\Services\SshService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
+use phpseclib3\Net\SSH2;
 use Tests\TestCase;
 
 final class ServerTest extends TestCase
@@ -130,6 +139,18 @@ final class ServerTest extends TestCase
         $this->assertNotEmpty($server->sshKey->fingerprint);
     }
 
+    public function test_it_can_render_create_page(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('servers.create'));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('servers/create')
+        );
+    }
+
     public function test_it_can_view_server_detail_page(): void
     {
         $user = User::factory()->create();
@@ -142,6 +163,32 @@ final class ServerTest extends TestCase
             ->component('servers/show')
             ->has('server')
             ->where('server.id', $server->id)
+        );
+    }
+
+    public function test_show_includes_latest_metrics_when_available(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        ServerMetric::create([
+            'server_id' => $server->id,
+            'cpu_percent' => 45.5,
+            'ram_percent' => 72.3,
+            'disk_percent' => 38.7,
+            'load_average' => '1.2 0.8 0.5',
+            'recorded_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('servers.show', $server));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('servers/show')
+            ->has('server')
+            ->where('server.cpu_usage', 45.5)
+            ->where('server.ram_usage', 72.3)
+            ->where('server.disk_usage', 38.7)
         );
     }
 
@@ -180,5 +227,430 @@ final class ServerTest extends TestCase
             ->component('servers/index')
             ->has('servers', 0)
         );
+    }
+
+    // ── Policy / Authorization Tests ─────────────────────────────
+
+    public function test_it_forbids_viewing_another_users_server(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('servers.show', $otherServer));
+
+        $response->assertForbidden();
+    }
+
+    public function test_it_forbids_deleting_another_users_server(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->delete(route('servers.destroy', $otherServer));
+
+        $response->assertForbidden();
+    }
+
+    // ── testConnection ───────────────────────────────────────────
+
+    public function test_test_connection_returns_failure_when_no_ssh_key(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('servers.test-connection', $server));
+
+        $response->assertOk();
+        $response->assertJson(['success' => false, 'message' => 'Connection failed. Check your server IP, port, and SSH key configuration.']);
+    }
+
+    public function test_test_connection_returns_failure_when_connection_fails(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        ServerSshKey::create([
+            'server_id' => $server->id,
+            'public_key' => 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey',
+            'private_key_encrypted' => Crypt::encryptString('not-a-real-key'),
+            'fingerprint' => 'SHA256:testfingerprint',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('servers.test-connection', $server));
+
+        $response->assertOk();
+        $response->assertJsonStructure(['success', 'message']);
+        $response->assertJson(['success' => false]);
+    }
+
+    public function test_test_connection_forbids_other_users_server(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('servers.test-connection', $otherServer));
+
+        $response->assertForbidden();
+    }
+
+    public function test_test_connection_requires_authentication(): void
+    {
+        $server = Server::factory()->create();
+
+        $response = $this->post(route('servers.test-connection', $server));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    // ── bootstrap ────────────────────────────────────────────────
+
+    public function test_bootstrap_dispatches_job_and_redirects(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('servers.bootstrap', $server));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.message', 'Server bootstrap has been queued.');
+        Queue::assertPushed(BootstrapServer::class, fn ($job) => true);
+    }
+
+    public function test_bootstrap_forbids_other_users_server(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('servers.bootstrap', $otherServer));
+
+        $response->assertForbidden();
+        Queue::assertNotPushed(BootstrapServer::class);
+    }
+
+    public function test_bootstrap_requires_authentication(): void
+    {
+        $server = Server::factory()->create();
+
+        $response = $this->post(route('servers.bootstrap', $server));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    // ── metrics ──────────────────────────────────────────────────
+
+    public function test_metrics_returns_json_with_server_metrics(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        ServerMetric::create([
+            'server_id' => $server->id,
+            'cpu_percent' => 25.5,
+            'ram_percent' => 60.0,
+            'disk_percent' => 40.0,
+            'load_average' => '0.5 0.3 0.1',
+            'recorded_at' => now(),
+        ]);
+
+        ServerMetric::create([
+            'server_id' => $server->id,
+            'cpu_percent' => 30.0,
+            'ram_percent' => 65.0,
+            'disk_percent' => 41.0,
+            'load_average' => '0.6 0.4 0.2',
+            'recorded_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('servers.metrics', $server));
+
+        $response->assertOk();
+        $response->assertJsonCount(2);
+    }
+
+    public function test_metrics_returns_empty_array_when_no_metrics(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->get(route('servers.metrics', $server));
+
+        $response->assertOk();
+        $response->assertJsonCount(0);
+    }
+
+    public function test_metrics_forbids_other_users_server(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('servers.metrics', $otherServer));
+
+        $response->assertForbidden();
+    }
+
+    // ── refreshServices ──────────────────────────────────────────
+
+    public function test_refresh_services_redirects_with_flash_message(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('servers.refresh-services', $server));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.message', 'Service statuses refreshed.');
+    }
+
+    public function test_refresh_services_forbids_other_users_server(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('servers.refresh-services', $otherServer));
+
+        $response->assertForbidden();
+    }
+
+    // ── terminal ─────────────────────────────────────────────────
+
+    public function test_terminal_renders_inertia_page(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->get(route('servers.terminal', $server));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('servers/terminal')
+            ->has('server')
+            ->where('server.id', $server->id)
+        );
+    }
+
+    public function test_terminal_forbids_other_users_server(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('servers.terminal', $otherServer));
+
+        $response->assertForbidden();
+    }
+
+    public function test_terminal_requires_authentication(): void
+    {
+        $server = Server::factory()->create();
+
+        $response = $this->get(route('servers.terminal', $server));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    // ── executeCommand ───────────────────────────────────────────
+
+    public function test_execute_command_validates_command_required(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->postJson(route('servers.execute-command', $server), []);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('command');
+    }
+
+    public function test_execute_command_validates_command_max_length(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->postJson(route('servers.execute-command', $server), [
+            'command' => str_repeat('a', 2001),
+        ]);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('command');
+    }
+
+    public function test_execute_command_returns_error_when_no_ssh_key(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->postJson(route('servers.execute-command', $server), [
+            'command' => 'whoami',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'output' => 'SSH connection failed.',
+            'exit_code' => 1,
+        ]);
+    }
+
+    public function test_execute_command_forbids_other_users_server(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->postJson(route('servers.execute-command', $otherServer), [
+            'command' => 'whoami',
+        ]);
+
+        $response->assertForbidden();
+    }
+
+    public function test_execute_command_requires_authentication(): void
+    {
+        $server = Server::factory()->create();
+
+        $response = $this->postJson(route('servers.execute-command', $server), [
+            'command' => 'whoami',
+        ]);
+
+        $response->assertUnauthorized();
+    }
+
+    // ── executeCommand success path (mocked SSH) ────────────────
+
+    public function test_execute_command_returns_output_on_success(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->with('whoami')->andReturn('root');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh) {
+            $mock->shouldReceive('connectToServer')->andReturn($mockSsh);
+        });
+
+        $response = $this->actingAs($user)->postJson(route('servers.execute-command', $server), [
+            'command' => 'whoami',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'output' => 'root',
+            'exit_code' => 0,
+        ]);
+    }
+
+    // ── store with root_password (mocked SSH) ───────────────────
+
+    public function test_store_with_root_password_installs_key_and_bootstraps(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->once();
+        $mockSsh->shouldReceive('disconnect')->once();
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh) {
+            $mock->shouldReceive('connectWithPassword')
+                ->with('10.0.0.1', 22, 'root', 'secret123')
+                ->andReturn($mockSsh);
+        });
+
+        $this->mock(TestServerConnection::class, function ($mock) {
+            $mock->shouldReceive('handle')->andReturn(['success' => true, 'message' => 'Connection successful.']);
+        });
+
+        $response = $this->actingAs($user)->post(route('servers.store'), [
+            'name' => 'Password Server',
+            'ip' => '10.0.0.1',
+            'ssh_port' => 22,
+            'ssh_user' => 'root',
+            'root_password' => 'secret123',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.message', 'Server connected! Bootstrapping in progress...');
+
+        $this->assertDatabaseHas('servers', [
+            'user_id' => $user->id,
+            'name' => 'Password Server',
+        ]);
+
+        Queue::assertPushed(BootstrapServer::class);
+    }
+
+    public function test_store_with_root_password_but_password_login_fails_still_creates_server(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+
+        $this->mock(SshService::class, function ($mock) {
+            $mock->shouldReceive('connectWithPassword')->andReturn(null);
+        });
+
+        $this->mock(TestServerConnection::class, function ($mock) {
+            $mock->shouldReceive('handle')->andReturn(['success' => false, 'message' => 'Connection failed.']);
+        });
+
+        $response = $this->actingAs($user)->post(route('servers.store'), [
+            'name' => 'Fail Password Server',
+            'ip' => '10.0.0.2',
+            'ssh_port' => 22,
+            'ssh_user' => 'root',
+            'root_password' => 'wrong-password',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.message', 'Server added. Copy the public key below and add it to your server, then test the connection.');
+
+        $this->assertDatabaseHas('servers', [
+            'user_id' => $user->id,
+            'name' => 'Fail Password Server',
+        ]);
+
+        Queue::assertNotPushed(BootstrapServer::class);
+    }
+
+    public function test_store_with_root_password_key_installed_but_test_fails_creates_server_without_bootstrap(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->once();
+        $mockSsh->shouldReceive('disconnect')->once();
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh) {
+            $mock->shouldReceive('connectWithPassword')->andReturn($mockSsh);
+        });
+
+        $this->mock(TestServerConnection::class, function ($mock) {
+            $mock->shouldReceive('handle')->andReturn(['success' => false, 'message' => 'Connection failed.']);
+        });
+
+        $response = $this->actingAs($user)->post(route('servers.store'), [
+            'name' => 'Key Installed No Bootstrap',
+            'ip' => '10.0.0.3',
+            'ssh_port' => 22,
+            'ssh_user' => 'root',
+            'root_password' => 'secret123',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.message', 'Server added. Copy the public key below and add it to your server, then test the connection.');
+
+        $this->assertDatabaseHas('servers', [
+            'user_id' => $user->id,
+            'name' => 'Key Installed No Bootstrap',
+        ]);
+
+        Queue::assertNotPushed(BootstrapServer::class);
     }
 }

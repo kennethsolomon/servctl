@@ -59,6 +59,12 @@ final class Database extends Model
         return $this->hasMany(DatabaseBackup::class);
     }
 
+    /** Alias for implicit scoped route binding ({databaseBackup} parameter). */
+    public function databaseBackups(): HasMany
+    {
+        return $this->backups();
+    }
+
     public function activityProperties(): array
     {
         return ['name' => $this->name, 'type' => $this->type];

@@ -7,15 +7,17 @@ namespace App\Actions;
 use App\Models\Database;
 use App\Models\DatabaseUser;
 use App\Models\Server;
+use App\Services\SshService;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
-use phpseclib3\Crypt\Common\PrivateKey;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
 use Throwable;
 
-final class CreateDatabaseUser
+final readonly class CreateDatabaseUser
 {
+    public function __construct(
+        private SshService $sshService,
+    ) {}
+
     public function handle(Database $database, string $username, string $password): DatabaseUser
     {
         /** @var DatabaseUser $dbUser */
@@ -38,34 +40,24 @@ final class CreateDatabaseUser
             return;
         }
 
-        $sshKey = $server->sshKey;
+        $ssh = $this->sshService->connectToServer($server);
 
-        if (! $sshKey) {
+        if (! $ssh) {
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, (int) $server->ssh_port);
-            $ssh->setTimeout(30);
-
-            /** @var PrivateKey $privateKey */
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                return;
-            }
 
             $name = preg_replace('/[^a-zA-Z0-9_]/', '', $database->name);
             $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);
+            $sqlSafePassword = str_replace("'", "''", $password);
 
             if ($database->type === 'mysql') {
-                $ssh->exec('MYSQL_PWD='.escapeshellarg($password).' mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$password}'"));
+                $ssh->exec('MYSQL_PWD='.escapeshellarg($password).' mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$sqlSafePassword}'"));
                 $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$name}\`.* TO '{$safeUser}'@'%'"));
                 $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
             } else {
-                $ssh->exec('PGPASSWORD='.escapeshellarg($password).' sudo -u postgres psql -c '.escapeshellarg("CREATE USER {$safeUser} WITH PASSWORD '{$password}'"));
+                $ssh->exec('PGPASSWORD='.escapeshellarg($password).' sudo -u postgres psql -c '.escapeshellarg("CREATE USER {$safeUser} WITH PASSWORD '{$sqlSafePassword}'"));
                 $ssh->exec('sudo -u postgres psql -c '.escapeshellarg("GRANT ALL PRIVILEGES ON DATABASE {$name} TO {$safeUser}"));
             }
 

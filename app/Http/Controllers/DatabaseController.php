@@ -16,15 +16,15 @@ use App\Models\Database;
 use App\Models\DatabaseBackup;
 use App\Models\DatabaseUser;
 use App\Models\Project;
+use App\Models\Server;
+use App\Services\SshService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
-use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
-use Throwable;
 
 final class DatabaseController extends Controller
 {
@@ -230,29 +230,10 @@ final class DatabaseController extends Controller
 
     private function connectSsh(Database $database): ?SSH2
     {
+        /** @var Server $server */
         $server = $database->server;
-        $sshKey = $server->sshKey;
 
-        if (! $sshKey) {
-            return null;
-        }
-
-        try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(30);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                return null;
-            }
-
-            return $ssh;
-        } catch (Throwable) {
-            return null;
-        }
+        return app(SshService::class)->connectToServer($server);
     }
 
     private function sshDropUser(Database $database, string $username): void

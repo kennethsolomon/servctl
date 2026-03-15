@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Models\DatabaseBackup;
+use App\Services\SshService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
 use Throwable;
 
 final class BackupDatabase implements ShouldQueue
@@ -23,32 +21,20 @@ final class BackupDatabase implements ShouldQueue
         public DatabaseBackup $backup,
     ) {}
 
-    public function handle(): void
+    public function handle(SshService $sshService): void
     {
         $database = $this->backup->database;
         $server = $database->server;
-        $sshKey = $server->sshKey;
 
-        if (! $sshKey) {
+        $ssh = $sshService->connectToServer($server, 300);
+
+        if (! $ssh) {
             $this->backup->update(['status' => 'failed']);
 
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(300);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                $this->backup->update(['status' => 'failed']);
-
-                return;
-            }
-
             $name = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
             $safeName = escapeshellarg((string) $name);
             $timestamp = now()->format('Y_m_d_His');

@@ -6,17 +6,19 @@ namespace App\Actions;
 
 use App\Models\MailDomain;
 use App\Models\Server;
-use Illuminate\Support\Facades\Crypt;
+use App\Services\SshService;
 use Illuminate\Support\Facades\Log;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
-use RuntimeException;
 use Throwable;
 
-final class RemoveMailDomain
+final readonly class RemoveMailDomain
 {
+    public function __construct(
+        private SshService $sshService,
+    ) {}
+
     public function execute(MailDomain $mailDomain): void
     {
+        /** @var Server|null $server */
         $server = $mailDomain->server;
 
         if (! $server?->sshKey || ! $mailDomain->mail_server_provisioned) {
@@ -24,7 +26,11 @@ final class RemoveMailDomain
         }
 
         try {
-            $ssh = $this->connect($server);
+            $ssh = $this->sshService->connectToServer($server);
+
+            if (! $ssh) {
+                return;
+            }
 
             $domain = $mailDomain->domain;
             $safeDomain = escapeshellarg($domain);
@@ -62,22 +68,5 @@ final class RemoveMailDomain
                 'error' => $e->getMessage(),
             ]);
         }
-    }
-
-    private function connect(Server $server): SSH2
-    {
-        $sshKey = $server->sshKey;
-        $privateKey = PublicKeyLoader::load(
-            Crypt::decryptString($sshKey->private_key_encrypted)
-        );
-
-        $ssh = new SSH2($server->ip, $server->ssh_port);
-        $ssh->setTimeout(30);
-
-        if (! $ssh->login($server->ssh_user, $privateKey)) {
-            throw new RuntimeException('SSH authentication failed.');
-        }
-
-        return $ssh;
     }
 }

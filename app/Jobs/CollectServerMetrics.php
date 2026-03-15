@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Throwable;
 use App\Events\ServerMetricsUpdated;
 use App\Models\Server;
+use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class CollectServerMetrics implements ShouldQueue
 {
@@ -25,26 +23,15 @@ final class CollectServerMetrics implements ShouldQueue
         public Server $server,
     ) {}
 
-    public function handle(): void
+    public function handle(SshService $sshService): void
     {
-        $sshKey = $this->server->sshKey;
+        $ssh = $sshService->connectToServer($this->server, 10);
 
-        if (! $sshKey) {
+        if (! $ssh) {
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($this->server->ip, $this->server->ssh_port);
-            $ssh->setTimeout(10);
-
-            if (! $ssh->login($this->server->ssh_user, $privateKey)) {
-                return;
-            }
-
             $cpu = (float) trim($ssh->exec("top -bn1 | grep 'Cpu(s)' | awk '{print \$2}'"));
             $ram = (float) trim($ssh->exec("free | awk '/^Mem:/{printf(\"%.1f\", \$3/\$2*100)}'"));
             $disk = (float) trim($ssh->exec("df / | awk 'NR==2{printf(\"%.1f\", \$3/\$2*100)}'"));

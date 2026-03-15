@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\MailAlias;
-use App\Models\Server;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
+use App\Services\SshService;
 use RuntimeException;
 
-final class ProvisionMailAlias
+final readonly class ProvisionMailAlias
 {
+    public function __construct(
+        private SshService $sshService,
+    ) {}
+
     public function execute(MailAlias $mailAlias): void
     {
         $mailDomain = $mailAlias->mailDomain;
@@ -22,7 +23,11 @@ final class ProvisionMailAlias
             return;
         }
 
-        $ssh = $this->connect($server);
+        $ssh = $this->sshService->connectToServer($server);
+
+        if (! $ssh) {
+            throw new RuntimeException('SSH authentication failed.');
+        }
 
         try {
             $source = $mailAlias->source;
@@ -35,27 +40,5 @@ final class ProvisionMailAlias
         } finally {
             $ssh->disconnect();
         }
-    }
-
-    private function connect(Server $server): SSH2
-    {
-        $sshKey = $server->sshKey;
-
-        if (! $sshKey) {
-            throw new RuntimeException('No SSH key found for server.');
-        }
-
-        $privateKey = PublicKeyLoader::load(
-            Crypt::decryptString($sshKey->private_key_encrypted)
-        );
-
-        $ssh = new SSH2($server->ip, $server->ssh_port);
-        $ssh->setTimeout(30);
-
-        if (! $ssh->login($server->ssh_user, $privateKey)) {
-            throw new RuntimeException('SSH authentication failed.');
-        }
-
-        return $ssh;
     }
 }

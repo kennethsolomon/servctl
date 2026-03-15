@@ -6,14 +6,13 @@ namespace App\Jobs;
 
 use App\Events\BootstrapLogUpdated;
 use App\Models\Server;
+use App\Services\SshService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
-use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 use Throwable;
 
@@ -31,34 +30,20 @@ final class BootstrapServer implements ShouldQueue
         public Server $server,
     ) {}
 
-    public function handle(): void
+    public function handle(SshService $sshService): void
     {
-        $sshKey = $this->server->sshKey;
+        $this->logLine('Connecting to server...');
 
-        if (! $sshKey) {
-            $this->logLine('No SSH key found for this server.', 'failed');
+        $ssh = $sshService->connectToServer($this->server, 300);
+
+        if (! $ssh) {
+            $this->logLine('SSH connection failed.', 'failed');
             $this->server->update(['status' => 'failed']);
 
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($this->server->ip, $this->server->ssh_port);
-            $ssh->setTimeout(300);
-
-            $this->logLine('Connecting to server...');
-
-            if (! $ssh->login($this->server->ssh_user, $privateKey)) {
-                $this->logLine('SSH authentication failed.', 'failed');
-                $this->server->update(['status' => 'failed']);
-
-                return;
-            }
-
             $this->logLine('Connected.');
             $this->server->update(['status' => 'provisioning', 'bootstrap_log' => $this->log]);
 

@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
-use Throwable;
+use App\Models\Server;
 use App\Models\Site;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
+use App\Services\SshService;
 use phpseclib3\Net\SSH2;
 
-final class ManageScheduler
+final readonly class ManageScheduler
 {
+    public function __construct(
+        private SshService $sshService,
+    ) {}
+
     public function enable(Site $site): void
     {
         $ssh = $this->connect($site);
@@ -51,28 +54,9 @@ final class ManageScheduler
 
     private function connect(Site $site): ?SSH2
     {
+        /** @var Server $server */
         $server = $site->server;
-        $sshKey = $server->sshKey;
 
-        if (! $sshKey) {
-            return null;
-        }
-
-        try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(10);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                return null;
-            }
-
-            return $ssh;
-        } catch (Throwable) {
-            return null;
-        }
+        return $this->sshService->connectToServer($server, 10);
     }
 }

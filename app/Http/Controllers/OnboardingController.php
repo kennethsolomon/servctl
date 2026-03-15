@@ -9,14 +9,13 @@ use App\Actions\SetupDefaultEnvVars;
 use App\Actions\TestServerConnection;
 use App\Jobs\BootstrapServer;
 use App\Jobs\DeploySite;
+use App\Services\SshService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
-use phpseclib3\Net\SSH2;
-use Throwable;
 
 final class OnboardingController extends Controller
 {
@@ -31,7 +30,7 @@ final class OnboardingController extends Controller
         return Inertia::render('onboarding/index');
     }
 
-    public function storeServer(Request $request, GenerateSshKeyPair $generateSshKeyPair, TestServerConnection $testServerConnection): JsonResponse
+    public function storeServer(Request $request, GenerateSshKeyPair $generateSshKeyPair, TestServerConnection $testServerConnection, SshService $sshService): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -53,19 +52,15 @@ final class OnboardingController extends Controller
         $rootPassword = $validated['root_password'] ?? null;
 
         if ($rootPassword !== null && $rootPassword !== '') {
-            try {
-                $ssh = new SSH2($server->ip, $server->ssh_port);
-                $ssh->setTimeout(15);
+            $ssh = $sshService->connectWithPassword($server->ip, $server->ssh_port, $server->ssh_user, $rootPassword);
 
-                if ($ssh->login($server->ssh_user, $rootPassword)) {
-                    $publicKey = $sshKey->public_key;
-                    $ssh->exec("mkdir -p ~/.ssh && echo '{$publicKey}' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && chmod 700 ~/.ssh");
-                    $ssh->disconnect();
-                }
-            } catch (Throwable $e) {
+            if ($ssh) {
+                $safeKey = escapeshellarg($sshKey->public_key);
+                $ssh->exec("mkdir -p ~/.ssh && echo {$safeKey} >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && chmod 700 ~/.ssh");
+                $ssh->disconnect();
+            } else {
                 Log::warning('Password-based SSH key install failed during onboarding', [
                     'server_id' => $server->id,
-                    'error' => $e->getMessage(),
                 ]);
             }
         }

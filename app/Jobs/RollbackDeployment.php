@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Models\Deployment;
+use App\Services\SshService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
 use Throwable;
 
 final class RollbackDeployment implements ShouldQueue
@@ -24,32 +22,20 @@ final class RollbackDeployment implements ShouldQueue
         public Deployment $deployment,
     ) {}
 
-    public function handle(): void
+    public function handle(SshService $sshService): void
     {
         $site = $this->deployment->site;
         $server = $site->server;
-        $sshKey = $server->sshKey;
 
-        if (! $sshKey) {
+        $ssh = $sshService->connectToServer($server, 60);
+
+        if (! $ssh) {
             $this->deployment->update(['status' => 'failed']);
 
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(60);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                $this->deployment->update(['status' => 'failed']);
-
-                return;
-            }
-
             $safeDomain = escapeshellarg((string) $site->domain);
             $deploymentId = (int) $this->deployment->id;
 
