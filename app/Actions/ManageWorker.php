@@ -15,7 +15,7 @@ final readonly class ManageWorker
         private SshService $sshService,
     ) {}
 
-    private const ALLOWED_CONNECTIONS = ['redis', 'database', 'sync', 'sqs', 'beanstalkd'];
+    private const ALLOWED_CONNECTIONS = ['redis', 'database', 'sqs', 'beanstalkd'];
 
     private const LARAVEL_TYPES = ['laravel', 'laravel-echo'];
 
@@ -29,14 +29,20 @@ final readonly class ManageWorker
             return;
         }
 
+        $started = false;
+
         if (in_array($site->type, self::LARAVEL_TYPES, true)) {
             $this->startLaravel($ssh, $site);
+            $started = true;
         } elseif (in_array($site->type, self::NODE_TYPES, true)) {
-            $this->startNode($ssh, $site);
+            $started = $this->startNode($ssh, $site);
         }
 
         $ssh->disconnect();
-        $site->update(['worker_enabled' => true]);
+
+        if ($started) {
+            $site->update(['worker_enabled' => true]);
+        }
     }
 
     public function stop(Site $site): void
@@ -107,12 +113,12 @@ final readonly class ManageWorker
         $ssh->exec("cd /home/deploy/{$safeDomain}/current && nohup php artisan queue:work {$safeConnection} --queue={$safeQueue} --tries={$tries} --timeout={$timeout} --sleep={$sleep} > /dev/null 2>&1 &");
     }
 
-    private function startNode(SSH2 $ssh, Site $site): void
+    private function startNode(SSH2 $ssh, Site $site): bool
     {
         $command = $site->worker_command;
 
         if (empty($command)) {
-            return;
+            return false;
         }
 
         $workerName = escapeshellarg("{$site->domain}-worker");
@@ -121,6 +127,8 @@ final readonly class ManageWorker
         $safeCwd = escapeshellarg($cwd);
 
         $ssh->exec("cd {$safeCwd} && pm2 start {$safeCommand} --name {$workerName} --cwd {$safeCwd} 2>/dev/null");
+
+        return true;
     }
 
     private function stopNode(SSH2 $ssh, Site $site): void

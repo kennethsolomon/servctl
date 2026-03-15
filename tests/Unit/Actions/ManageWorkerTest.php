@@ -328,7 +328,7 @@ final class ManageWorkerTest extends TestCase
 
         app(ManageWorker::class)->start($site);
 
-        $this->assertTrue($site->fresh()->worker_enabled);
+        $this->assertFalse($site->fresh()->worker_enabled);
     }
 
     // --- stop ---
