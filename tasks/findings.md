@@ -287,3 +287,85 @@ Exclude: ServerMetric (too noisy), ActivityLog (self-referential), ServerSshKey 
 
 ### Phase 14 Open Questions
 - None — approach approved
+
+---
+
+## Phase 15: Preset-Based Worker Configuration (2026-03-15)
+
+### Problem
+The Workers & Schedulers section only has start/stop buttons with no settings UI. The backend already stores `worker_connection`, `worker_queue`, and `worker_tries` on the Site model, but the frontend has no way to edit them. Additionally, the worker is hardcoded to `php artisan queue:work` — completely useless for Node/Next.js/Nuxt.js projects.
+
+### Current State
+- **Backend:** 3 configurable fields exist in DB (`worker_connection`, `worker_queue`, `worker_tries`) — never exposed in UI
+- **Frontend:** Only start/stop (worker) and enable/disable (scheduler) buttons
+- **Worker command:** Hardcoded to `php artisan queue:work {connection} --queue={queue} --tries={tries}`
+- **Scheduler:** Hardcoded to `php artisan schedule:run` via cron — only useful for Laravel
+- **Site types:** `laravel`, `laravel-echo`, `nextjs`, `nuxtjs`, `nodejs`, `static`
+- **Node deploys already use pm2** for the main process (`DeploySite.php:245-276`)
+
+### Chosen Approach: Preset-Based Worker Configuration (Two-Track UX)
+
+Smart defaults per site type with full customizability.
+
+#### 1. Laravel Preset (Guided Form)
+For `laravel` / `laravel-echo` sites, show a structured form with individual fields:
+
+| Field | Type | Default | Notes |
+|-------|------|---------|-------|
+| Connection | dropdown | redis | redis, database, sqs, beanstalkd |
+| Queue | text | default | comma-separated queue names |
+| Tries | number | 3 | min 1 |
+| Timeout | number | 90 | seconds, min 0 |
+| Sleep | number | 3 | seconds between polls |
+
+Fields assembled into: `php artisan queue:work {connection} --queue={queue} --tries={tries} --timeout={timeout} --sleep={sleep}`
+
+#### 2. Node Preset (Generic Command)
+For `nextjs` / `nuxtjs` / `nodejs` sites, show a free-text command field:
+
+| Field | Type | Default | Notes |
+|-------|------|---------|-------|
+| Command | text | (empty) | e.g., `node worker.js`, `npx ts-node src/worker.ts` |
+| Directory | text | site deploy path | editable working directory |
+
+Worker runs under pm2 (already installed for Node deploys) — gives auto-restart for free.
+
+#### 3. Static Sites
+Hide the Workers & Schedulers section entirely — static sites have no background processes.
+
+#### 4. Scheduler
+- **Laravel sites:** Keep current behavior (`php artisan schedule:run` every minute via cron)
+- **Node sites:** Hide scheduler section (Node apps use in-process scheduling like node-cron)
+- No scheduler configuration needed beyond enable/disable
+
+### Schema Changes
+- Add `worker_timeout` (integer, nullable, default 90) to `sites` table
+- Add `worker_sleep` (integer, nullable, default 3) to `sites` table
+- Add `worker_command` (string, nullable) to `sites` table — stores raw command for Node sites
+- Existing columns (`worker_connection`, `worker_queue`, `worker_tries`) stay as-is
+
+### Backend Changes
+- `ManageWorker::start()` — for Laravel: use structured fields to build artisan command with `--timeout` and `--sleep` flags. For Node: run `worker_command` under pm2.
+- `ManageWorker::stop()` — for Node: use `pm2 delete` instead of `pkill`
+- `SiteController` — add `updateWorkerSettings()` endpoint to save config before starting
+- Validation: Laravel fields validated individually. Node command validated for basic safety (no `&&`, `;`, pipes — prevent command chaining).
+
+### Frontend Changes
+- Workers & Schedulers card: add settings form above start/stop buttons
+- Conditional rendering based on `site.type`:
+  - Laravel/Laravel-Echo → structured form with dropdowns and inputs
+  - Node/Next/Nuxt → command + directory text fields
+  - Static → hide entire section
+- Settings saved via PUT before worker is started
+- Show current config as subtitle text (as it does now, but editable)
+
+### Key Decisions
+- Two-track UX (structured vs generic) rather than a single command field for all types
+- pm2 for Node workers (already installed, gives auto-restart)
+- nohup for Laravel workers (existing behavior, supervisor is a v2 upgrade)
+- Hide workers entirely for static sites
+- Hide scheduler for Node sites
+- New columns for timeout/sleep/command rather than a JSON blob
+
+### Open Questions
+- None — approach approved

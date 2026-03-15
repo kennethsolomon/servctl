@@ -1,17 +1,12 @@
-# Security Audit — 2026-03-15 (Phase 14: Comprehensive Activity Logging — Pass 2)
+# Security Audit — 2026-03-15 (Phase 15: Preset-Based Worker Configuration)
 
-**Scope:** Changed files on branch `feat/comprehensive-activity-logging`
+**Scope:** Changed files on branch `feat/preset-worker-config`
 **Stack:** Laravel 12 / React TypeScript (Inertia)
-**Files audited:** 28 (17 PHP models, 6 PHP controllers, 1 observer, 1 trait, 1 action, 1 TSX page, 1 route file)
+**Files audited:** 9 (2 PHP actions, 1 PHP controller, 1 model, 1 migration, 1 route file, 1 TSX page, 2 test files)
 
-## Prior Findings — Resolved
+## Prior Findings — Status
 
-- **[FIXED] High — SQL injection in sshChangePassword:** Password now SQL-escaped via `str_replace("'", "''", $password)` before interpolation in SSH-exec'd SQL strings (`DatabaseController.php:286`).
-- **[FIXED] Medium — Server bootstrap_log exposed:** Added `protected $hidden = ['bootstrap_log']` to Server model.
-- **[FIXED] Medium — Full subject serialized to frontend:** Server `$hidden` now covers `bootstrap_log`. All models with sensitive fields already have `$hidden` arrays (SourceProvider, Mailbox, DatabaseUser, MailDomain, ProviderCredential, EnvironmentVariable, Site).
-- **[FIXED] Low — Activity endpoint missing rate limiting:** Route now has `throttle:60,1` middleware.
-- **[ACCEPTED] Medium — Observer drops logs in job context:** Acceptable for v1. Initiating controller action is always logged. Documented for future improvement.
-- **[ACCEPTED] Low — No policy check on eager-loaded subjects:** Acceptable for current single-user-per-resource architecture. Documented for future team features.
+All prior findings from Phase 14 remain resolved or accepted. No regressions.
 
 ## Critical (must fix before deploy)
 
@@ -32,40 +27,45 @@ None.
 ## Passed Checks
 
 **Access Control (OWASP A01):**
-- Activity page behind `auth` + `verified` middleware
-- Query scoped to `$request->user()->activityLogs()` — users only see own activities
-- Filter `resource_type` uses hardcoded allowlist — no IDOR possible
-- Filter `action` is parameterized via Eloquent `where()` — no bypass
-- Route model binding with `scopeBindings()` prevents cross-tenant access
+- `updateWorkerSettings()` at `SiteController.php:140` uses `$this->authorize('update', $site)` — proper policy check
+- `startWorker()`, `stopWorker()` both verify authorization — no IDOR possible
+- Route uses `scopeBindings()` — cross-tenant access prevented via route model binding
+- Worker settings rejection when running (`$site->worker_enabled` check at line 142) prevents race conditions
 
 **Cryptographic Failures (OWASP A02):**
-- No sensitive data (passwords, tokens, API keys) in activity log properties
-- All models with sensitive columns have `$hidden` arrays
-- Server model now hides `bootstrap_log`
+- No secrets or credentials stored in worker settings
+- `worker_command` is not sensitive data — no encryption needed
 
 **Injection (OWASP A03):**
-- `resource_type` filter resolves through static map — no user input in SQL
-- `action` filter uses parameterized bindings + LIKE wildcard escaping
-- `sshChangePassword()` now SQL-escapes single quotes in passwords
-- Frontend renders properties via JSX interpolation (auto-escaped) — no XSS
-- No `dangerouslySetInnerHTML` in activity page
+- `ManageWorker.php:88` — `$site->domain` passed through `escapeshellarg()` before use in SSH commands
+- `ManageWorker.php:104-105` — `$connection` and `$queue` passed through `escapeshellarg()`
+- `ManageWorker.php:100-102` — `$tries`, `$timeout`, `$sleep` cast to `(int)` with `max()` bounds — no injection possible
+- `ManageWorker.php:119` — Node `$command` passed through `escapeshellarg()` before SSH exec
+- `ManageWorker.php:118,121` — Worker name and CWD both escaped with `escapeshellarg()`
+- `SiteController.php:158` — Node `worker_command` validated with regex `^[^;&|`$()]+$` — blocks shell metacharacters (`;`, `&`, `|`, backticks, `$`, parentheses)
+- `SiteController.php:151` — Queue name validated with regex `^[a-zA-Z0-9_,\-]+$` — whitelist-only characters
+- `SiteController.php:150` — Connection validated with `in:` rule — closed set, no injection vector
+- Double protection: validation at controller layer + `escapeshellarg()` at action layer
 
 **Insecure Design (OWASP A04):**
-- Activity endpoint rate-limited at `throttle:60,1`
-- Activity properties whitelist only non-sensitive fields per model
-
-**Logging (OWASP A09):**
-- All 15 models' `activityProperties()` return only display-safe fields
-- `DatabaseUser`: logs `username` only (not `password_encrypted`)
-- `SourceProvider`: logs `provider`, `name` (not `token`)
-- `EnvironmentVariable`: logs `key` only (not `value_encrypted`)
-- Manual `LogActivity::log()` calls pass only display-safe properties
+- Worker settings endpoint has no rate limiting middleware — low risk since it's a settings form behind auth, not a high-frequency endpoint
+- `startNode()` returns early if `worker_command` is empty (line 114) — prevents executing empty commands
 
 **Frontend Security:**
-- No `dangerouslySetInnerHTML`
-- No client-side secrets in bundles
-- CSRF handled by Inertia automatically
-- React JSX auto-escapes all interpolated values
+- No `dangerouslySetInnerHTML` in WorkersCard component
+- No client-side secrets in frontend code
+- Form values submitted via Inertia `useForm` — CSRF handled automatically
+- React JSX auto-escapes all interpolated values — no XSS vectors
+- Command preview is rendered as text content in `<p>` element, not HTML
+
+**Data Protection:**
+- No PII in worker settings
+- `worker_command` not in `$hidden` array — acceptable since it's not sensitive
+- Integer fields (`tries`, `timeout`, `sleep`) bounded with `min`/`max` validation
+
+**Migration Safety:**
+- All 3 new columns are nullable with safe defaults — no breaking changes to existing data
+- `down()` method properly drops all 3 columns — clean rollback
 
 ## Summary
 

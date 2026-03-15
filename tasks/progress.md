@@ -345,3 +345,45 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 ### Verification
 - Vite build: passes
 - Pest: 95 tests, 431 assertions — all green
+
+## 2026-03-15 — Phase 15: Preset-Based Worker Configuration
+
+### Steps 15.1–15.5: Schema + Backend + Frontend
+
+**Schema (15.1):**
+- Migration: added `worker_timeout` (int, nullable, default 90), `worker_sleep` (int, nullable, default 3), `worker_command` (string, nullable) to `sites` table
+- Site model: added 3 new fields to `$fillable` and `$casts`
+
+**ManageWorker (15.2):**
+- Refactored into two-track: Laravel (artisan queue:work with --timeout/--sleep flags) and Node (pm2 start/stop/status)
+- Laravel: existing behavior + new `--timeout` and `--sleep` flags
+- Node: `pm2 start {command} --name {domain}-worker --cwd {dir}`, `pm2 delete` for stop, `pm2 show` for status
+- Added `LARAVEL_TYPES` and `NODE_TYPES` constants for type checking
+- 23 unit tests pass (10 new: timeout flag, sleep flag, defaults, Node pm2 start/stop/status, Node without command)
+
+**Settings endpoint (15.3):**
+- `SiteController::updateWorkerSettings()` — PUT endpoint
+- Laravel validation: connection (in list), queue (regex), tries (min:1), timeout (min:0), sleep (min:0)
+- Node validation: command (required, no shell metacharacters via regex `/^[^;&|`$()]+$/`)
+- Rejects changes while worker is running
+- Route: `PUT /projects/{project}/sites/{site}/worker/settings`
+- 5 feature tests pass: save Laravel settings, save Node settings, reject while running, reject metacharacters, reject invalid connection
+
+**Frontend (15.5):**
+- Extracted `WorkersCard` component from inline JSX
+- Two-track conditional rendering: Laravel form (Connection Select, Queue, Tries, Timeout, Sleep + command preview) vs Node form (Command + pm2 info)
+- Static sites: card hidden entirely
+- Scheduler: shown only for Laravel sites
+- Settings disabled when worker is running
+- Save button enabled only when form is dirty
+- Vite build: passes
+
+**Files changed:**
+- `database/migrations/2026_03_15_073912_add_worker_settings_to_sites_table.php` (new)
+- `app/Models/Site.php` (updated fillable + casts)
+- `app/Actions/ManageWorker.php` (refactored two-track)
+- `app/Http/Controllers/SiteController.php` (added updateWorkerSettings)
+- `routes/web.php` (added worker settings route)
+- `resources/js/pages/projects/sites/show.tsx` (WorkersCard component)
+- `tests/Unit/Actions/ManageWorkerTest.php` (23 tests)
+- `tests/Feature/SiteTest.php` (67 tests, +5 new)

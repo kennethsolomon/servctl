@@ -696,3 +696,97 @@ php artisan migrate    # No new migrations needed (activity_logs schema unchange
 - **Observer + queued jobs**: Jobs run without auth context. CRUD operations triggered by jobs (e.g., `CreateDatabaseJob` creates a `DatabaseUser`) won't be logged by the observer since `Auth::id()` is null. This is acceptable — the initiating action (e.g., database creation) is already logged by the controller. If needed later, jobs can pass `$userId` to `LogActivity::log()` directly.
 - **High-frequency models**: `EnvironmentVariable` and `Service` may generate many `updated` events. The dirty-attribute check in the observer mitigates this, but monitor for noise.
 - **Existing tests**: Removing manual `LogActivity::log()` calls from controllers may break existing tests that assert on those calls. Update affected tests to verify observer-based logging instead.
+
+---
+
+## Phase 15: Preset-Based Worker Configuration
+
+### Goal
+Add configurable worker settings with preset-based UX: Laravel sites get a structured form (connection, queue, tries, timeout, sleep), Node sites get a generic command field running under pm2, static sites hide the section entirely. Scheduler hidden for Node sites.
+
+### Constraints (from lessons + findings)
+- Write tests during implementation (lesson: never defer tests)
+- Follow existing Action pattern — `ManageWorker` and `ManageScheduler` stay as the core actions
+- Use `escapeshellarg()` on all user-supplied values in SSH commands
+- Node command must be validated for basic safety (no `&&`, `;`, `|` — prevent command chaining)
+- Match existing site detail page card pattern (shadcn dark theme)
+
+### Plan
+
+**Step 15.1: Schema — Add worker settings columns**
+- [x] 15.1.1 New migration: add to `sites` table:
+  - `worker_timeout` (integer, nullable, default 90) — job timeout in seconds
+  - `worker_sleep` (integer, nullable, default 3) — seconds between polls
+  - `worker_command` (string, nullable) — raw command for Node sites
+- [x] 15.1.2 Update Site model: add new fields to `$fillable` and `$casts`
+- [x] 15.1.3 Run `php artisan migrate` — verify clean
+
+**Step 15.2: Backend — Update ManageWorker for two-track support**
+- [x] 15.2.1 Update `ManageWorker::start()`:
+  - Laravel: build command with `--timeout={timeout} --sleep={sleep}` flags (in addition to existing `--queue` and `--tries`)
+  - Node: run `worker_command` under pm2 (`pm2 start "{command}" --name "{domain}-worker" --cwd "{directory}"`)
+  - Validate site type before executing
+- [x] 15.2.2 Update `ManageWorker::stop()`:
+  - Laravel: keep existing `pkill` behavior
+  - Node: use `pm2 delete "{domain}-worker"` instead of pkill
+- [x] 15.2.3 Update `ManageWorker::status()`:
+  - Laravel: keep existing `pgrep` behavior
+  - Node: use `pm2 show "{domain}-worker"` to check if process exists
+- [x] 15.2.4 Write Pest tests for ManageWorker: Laravel start with timeout/sleep, Node start with pm2, Node stop with pm2 delete, status check for both types
+
+**Step 15.3: Backend — Worker settings endpoint**
+- [x] 15.3.1 Add `SiteController::updateWorkerSettings()` method:
+  - Accepts PUT request with worker config fields
+  - Laravel sites: validate connection (in:redis,database,sqs,beanstalkd), queue (regex), tries (min:1), timeout (min:0), sleep (min:0)
+  - Node sites: validate command (required, no shell metacharacters: `&&`, `||`, `;`, `|`, `` ` ``), directory (string)
+  - Updates site model, returns flash message
+  - Worker must be stopped before settings can be changed (abort if `worker_enabled`)
+- [x] 15.3.2 Add route: `PUT /projects/{project}/sites/{site}/worker/settings`
+- [x] 15.3.3 Write Pest tests: save Laravel settings, save Node settings, reject while running, reject invalid Node command
+
+**Step 15.4: Backend — Update SiteController::show()**
+- [x] 15.4.1 Pass `worker_timeout`, `worker_sleep`, `worker_command` to frontend (already in model, just ensure they're in the Inertia response)
+
+**Step 15.5: Frontend — Workers & Schedulers card redesign**
+- [x] 15.5.1 Update `Site` TypeScript type: add `worker_timeout: number`, `worker_sleep: number`, `worker_command: string | null`
+- [x] 15.5.2 Add worker settings form using `useForm`:
+  - **Laravel/Laravel-Echo:** 2-column row (Connection Select + Queue Input), 3-column row (Tries + Timeout + Sleep number inputs), command preview block (`bg-zinc-950 font-mono text-xs`), Save Settings button
+  - **Node/Next/Nuxt:** full-width Command Input (font-mono), full-width Directory Input (font-mono, pre-filled with deploy path), pm2 info note, Save Settings button
+  - Form PUT to `${p}/worker/settings`
+  - All fields disabled when `site.worker_enabled === true` with note "Stop the worker to edit settings"
+- [x] 15.5.3 Conditional rendering:
+  - `site.type === 'static'` → hide entire Workers & Schedulers card
+  - `isLaravel` (laravel/laravel-echo) → show Laravel form + scheduler section
+  - `isNode` (nextjs/nuxtjs/nodejs) → show Node form, hide scheduler section
+- [x] 15.5.4 Update worker header: Laravel shows "Queue Worker", Node shows "Background Worker"
+- [x] 15.5.5 Update worker subtitle: Laravel shows assembled command preview, Node shows the raw command
+
+**Step 15.6: Lint + Test + Security**
+- [ ] 15.6.1 Run `/laravel-lint` — fix all issues, loop until clean
+- [ ] 15.6.2 Run `/laravel-test` — all green with 100% coverage on new code
+- [ ] 15.6.3 Run `/security-check` — 0 issues
+
+### Verification Commands
+```bash
+/laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
+/laravel-test          # All Pest tests green
+php artisan migrate    # New migration applies cleanly
+```
+
+### Acceptance Criteria
+- [ ] Laravel sites show structured form with Connection, Queue, Tries, Timeout, Sleep fields
+- [ ] Node sites show Command and Directory text inputs
+- [ ] Static sites hide the Workers & Schedulers card entirely
+- [ ] Scheduler section hidden for Node sites
+- [ ] Laravel worker command includes `--timeout` and `--sleep` flags
+- [ ] Node worker runs under pm2 with auto-restart
+- [ ] Node worker stops via `pm2 delete` (not pkill)
+- [ ] Worker settings saved via PUT endpoint
+- [ ] Settings form disabled when worker is running
+- [ ] Command preview updates live as Laravel fields change
+- [ ] Node command rejects shell metacharacters (`&&`, `;`, `|`)
+- [ ] All lint, test, and security checks pass
+
+### Risks / Unknowns
+- **pm2 availability on Node sites:** pm2 is installed during Node site deployment (`DeploySite.php`). If a site hasn't been deployed yet, pm2 may not be available. The start action should check and fail gracefully with a flash message.
+- **nohup fragility for Laravel:** Worker runs via nohup — no auto-restart on crash. Acceptable for v1. Supervisor is a v2 upgrade path.
