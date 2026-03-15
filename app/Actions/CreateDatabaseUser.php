@@ -50,13 +50,14 @@ final readonly class CreateDatabaseUser
 
             $name = preg_replace('/[^a-zA-Z0-9_]/', '', $database->name);
             $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);
+            $sqlSafePassword = str_replace("'", "''", $password);
 
             if ($database->type === 'mysql') {
-                $ssh->exec('MYSQL_PWD='.escapeshellarg($password).' mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$password}'"));
+                $ssh->exec('MYSQL_PWD='.escapeshellarg($password).' mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$safeUser}'@'%' IDENTIFIED BY '{$sqlSafePassword}'"));
                 $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$name}\`.* TO '{$safeUser}'@'%'"));
                 $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
             } else {
-                $ssh->exec('PGPASSWORD='.escapeshellarg($password).' sudo -u postgres psql -c '.escapeshellarg("CREATE USER {$safeUser} WITH PASSWORD '{$password}'"));
+                $ssh->exec('PGPASSWORD='.escapeshellarg($password).' sudo -u postgres psql -c '.escapeshellarg("CREATE USER {$safeUser} WITH PASSWORD '{$sqlSafePassword}'"));
                 $ssh->exec('sudo -u postgres psql -c '.escapeshellarg("GRANT ALL PRIVILEGES ON DATABASE {$name} TO {$safeUser}"));
             }
 

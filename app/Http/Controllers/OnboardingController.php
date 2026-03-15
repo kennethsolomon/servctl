@@ -55,8 +55,8 @@ final class OnboardingController extends Controller
             $ssh = $sshService->connectWithPassword($server->ip, $server->ssh_port, $server->ssh_user, $rootPassword);
 
             if ($ssh) {
-                $publicKey = $sshKey->public_key;
-                $ssh->exec("mkdir -p ~/.ssh && echo '{$publicKey}' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && chmod 700 ~/.ssh");
+                $safeKey = escapeshellarg($sshKey->public_key);
+                $ssh->exec("mkdir -p ~/.ssh && echo {$safeKey} >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && chmod 700 ~/.ssh");
                 $ssh->disconnect();
             } else {
                 Log::warning('Password-based SSH key install failed during onboarding', [

@@ -2,7 +2,15 @@
 
 /**
  * Override dns_get_record in the controller namespace to make DNS verification testable.
- * PHP resolves unqualified function calls in the current namespace first.
+ *
+ * PHP resolves unqualified function calls in the calling namespace first, so defining
+ * dns_get_record() here shadows the global built-in for all code in App\Http\Controllers.
+ *
+ * Safety: When $dnsOverrides has no match for a hostname, the call falls through to the
+ * real \dns_get_record(). The static $dnsOverrides array is cleared in tearDown().
+ *
+ * Limitation: This override is process-wide once loaded. It works correctly because the
+ * fallthrough ensures non-test DNS lookups behave normally.
  */
 
 namespace App\Http\Controllers;

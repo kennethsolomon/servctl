@@ -102,8 +102,7 @@ final class DeploySite implements ShouldQueue
             }
 
             // Phase 2: Detect and install required runtimes
-            $detector = new DetectProjectRuntime;
-            $detected = $detector->detect($ssh, $releaseDir);
+            $detected = app(DetectProjectRuntime::class)->detect($ssh, $releaseDir);
 
             $detectedPhp = $detected['php_version'];
             $detectedNode = $detected['node_version'];
@@ -118,8 +117,7 @@ final class DeploySite implements ShouldQueue
                 $this->broadcastLog($runtimeMsg, 'running');
                 $this->deployment->update(['log' => $log]);
 
-                $installer = new InstallRuntime;
-                $installResult = $installer->install($ssh, $detectedPhp, $detectedNode);
+                $installResult = app(InstallRuntime::class)->install($ssh, $detectedPhp, $detectedNode);
 
                 if ($installResult['php_changed'] && $detectedPhp !== null) {
                     $installMsg = "Installed PHP {$detectedPhp}-fpm";
