@@ -350,4 +350,64 @@ final class DiagnosticsTest extends TestCase
         $this->assertNotNull($result);
         $this->assertMatchesRegularExpression('/crashed|error|500/i', $result->title);
     }
+
+    public function test_check_site_health_skips_private_rfc1918_ip(): void
+    {
+        Http::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'domain' => '192.168.1.100',
+        ]);
+
+        $result = (new CheckSiteHealth)->execute($site);
+
+        $this->assertNull($result);
+        Http::assertNothingSent();
+    }
+
+    public function test_check_site_health_skips_loopback_ip(): void
+    {
+        Http::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'domain' => '127.0.0.1',
+        ]);
+
+        $result = (new CheckSiteHealth)->execute($site);
+
+        $this->assertNull($result);
+        Http::assertNothingSent();
+    }
+
+    public function test_check_site_health_skips_link_local_aws_metadata_ip(): void
+    {
+        Http::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'domain' => '169.254.169.254',
+        ]);
+
+        $result = (new CheckSiteHealth)->execute($site);
+
+        $this->assertNull($result);
+        Http::assertNothingSent();
+    }
 }

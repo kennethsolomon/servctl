@@ -9,6 +9,7 @@ use App\DTOs\DeploymentPlan;
 use App\Models\Project;
 use App\Models\Server;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -51,6 +52,23 @@ final class TemplateControllerTest extends TestCase
         $response = $this->actingAs($other)->get(route('projects.templates.index', $project));
 
         $response->assertForbidden();
+    }
+
+    public function test_it_rejects_another_users_server_id_for_scan(): void
+    {
+        Carbon::setTestNow(now());
+
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $other->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.templates.scan', $project), [
+            'server_id' => $server->id,
+            'template_slug' => 'wordpress',
+        ]);
+
+        $response->assertSessionHasErrors('server_id');
     }
 
     public function test_it_requires_server_id_to_scan_template(): void

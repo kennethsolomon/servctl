@@ -433,8 +433,10 @@ final class SiteController extends Controller
         ]);
 
         // Clone to temp dir and scan
-        $tempDir = sys_get_temp_dir().'/servctl_github_'.uniqid();
-        mkdir($tempDir);
+        $tempDir = sys_get_temp_dir().'/servctl_github_'.uniqid('', true);
+        if (! mkdir($tempDir, 0755, true)) {
+            abort(500, 'Failed to create temporary directory for scanning.');
+        }
 
         $branch = $validated['branch'] ?? 'main';
         $safeBranch = escapeshellarg($branch);

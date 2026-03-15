@@ -8,6 +8,7 @@ use App\Actions\CheckSiteHealth;
 use App\Actions\DownloadWordPress;
 use App\Actions\InstallRuntime;
 use App\Actions\ProvisionSite;
+use App\Actions\ProvisionWordPressDatabase;
 use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use App\Models\Server;
@@ -79,6 +80,10 @@ final class DeployWordPress implements ShouldQueue
             // Step 3: Download and extract WordPress
             $this->logStep($log, '$ [downloading WordPress from wordpress.org]', 'running');
             app(DownloadWordPress::class)->execute($ssh, $releaseDir);
+
+            // Step 3.5: Create MySQL database and generate wp-config.php
+            $this->logStep($log, '$ [creating WordPress database and configuration]', 'running');
+            app(ProvisionWordPressDatabase::class)->execute($ssh, $site, $server, $releaseDir);
 
             // Step 4: Symlink shared wp-content/uploads
             $safeUploadsShared = escapeshellarg("{$sharedDir}/wp-content/uploads");

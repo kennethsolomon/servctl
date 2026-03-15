@@ -17,6 +17,8 @@ interface Template {
     siteType: string;
     requirements: string[];
     icon: string;
+    sourceType: string;
+    sourceUrl: string | null;
 }
 
 interface Server {

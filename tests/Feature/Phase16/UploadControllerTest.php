@@ -9,11 +9,13 @@ use App\DTOs\DeploymentPlan;
 use App\Models\Project;
 use App\Models\Server;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
+use ZipArchive;
 
 final class UploadControllerTest extends TestCase
 {
@@ -92,6 +94,52 @@ final class UploadControllerTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('server_id');
+    }
+
+    public function test_it_rejects_another_users_server_id(): void
+    {
+        Storage::fake('local');
+        Carbon::setTestNow(now());
+
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $other->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $zipFile = UploadedFile::fake()->create('app.zip', 100, 'application/zip');
+
+        $response = $this->actingAs($user)->post(route('projects.sites.upload.scan', $project), [
+            'server_id' => $server->id,
+            'file' => $zipFile,
+        ]);
+
+        $response->assertSessionHasErrors('server_id');
+    }
+
+    public function test_it_rejects_zip_with_path_traversal_entries(): void
+    {
+        Carbon::setTestNow(now());
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $tmpZip = tempnam(sys_get_temp_dir(), 'test_zip_').'.zip';
+        $zip = new ZipArchive;
+        $zip->open($tmpZip, ZipArchive::CREATE);
+        $zip->addFromString('../../../etc/cron.d/evil', 'malicious content');
+        $zip->close();
+
+        $maliciousZip = new UploadedFile($tmpZip, 'malicious.zip', 'application/zip', null, true);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.upload.scan', $project), [
+            'server_id' => $server->id,
+            'file' => $maliciousZip,
+        ]);
+
+        $response->assertStatus(422);
+
+        @unlink($tmpZip);
     }
 
     public function test_it_can_upload_zip_and_returns_deployment_plan(): void

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Phase16;
 
 use App\Jobs\DeployWordPress;
-use App\Jobs\DeploySite;
 use App\Jobs\ProvisionSiteJob;
 use App\Models\Deployment;
 use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -276,6 +276,86 @@ final class DeployFromPlanTest extends TestCase
 
         $response = $this->actingAs($user)->post(route('projects.sites.github.scan', $project), [
             'server_id' => $server->id,
+        ]);
+
+        $response->assertSessionHasErrors('repository');
+    }
+
+    public function test_it_rejects_lowercase_env_var_keys(): void
+    {
+        Carbon::setTestNow(now());
+        Bus::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'test.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'repository' => 'https://github.com/user/repo',
+            'env_vars' => ['invalid_key' => 'value'],
+        ]);
+
+        $response->assertSessionHasErrors('env_vars');
+    }
+
+    public function test_it_accepts_valid_uppercase_env_var_keys(): void
+    {
+        Carbon::setTestNow(now());
+        Bus::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'test.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'repository' => 'https://github.com/user/repo',
+            'env_vars' => ['APP_KEY' => 'value', 'DB_PASSWORD' => 'secret'],
+        ]);
+
+        $response->assertSessionDoesntHaveErrors('env_vars');
+    }
+
+    public function test_it_rejects_file_scheme_repository_url(): void
+    {
+        Carbon::setTestNow(now());
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'test.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'repository' => 'file:///etc/passwd',
+        ]);
+
+        $response->assertSessionHasErrors('repository');
+    }
+
+    public function test_it_rejects_git_scheme_repository_url(): void
+    {
+        Carbon::setTestNow(now());
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'test.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'repository' => 'git://github.com/user/repo',
         ]);
 
         $response->assertSessionHasErrors('repository');

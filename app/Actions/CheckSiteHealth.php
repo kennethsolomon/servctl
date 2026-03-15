@@ -50,7 +50,7 @@ final class CheckSiteHealth
                 description: 'Could not connect to the site — DNS may not be resolving yet.',
                 suggestion: 'Wait for DNS propagation or check your domain\'s A record.',
                 steps: [
-                    'Check DNS: `dig {$site->domain}`',
+                    "Check DNS: `dig {$site->domain}`",
                     'Verify the A record points to your server IP',
                     'DNS propagation can take up to 24-48 hours',
                 ],

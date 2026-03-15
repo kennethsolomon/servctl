@@ -39,8 +39,10 @@ final class UploadController extends Controller
         $file = $request->file('file');
 
         // Extract ZIP to temp dir
-        $tempDir = sys_get_temp_dir().'/servctl_upload_'.uniqid();
-        mkdir($tempDir);
+        $tempDir = sys_get_temp_dir().'/servctl_upload_'.uniqid('', true);
+        if (! mkdir($tempDir, 0755, true)) {
+            abort(500, 'Failed to create temporary directory for scanning.');
+        }
 
         try {
             $zip = new ZipArchive;

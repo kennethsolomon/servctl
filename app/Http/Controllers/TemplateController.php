@@ -41,8 +41,10 @@ final class TemplateController extends Controller
         $template = TemplateRegistry::find($validated['template_slug']);
 
         // Create a temp dir with minimal markers for the scanner
-        $tempDir = sys_get_temp_dir().'/servctl_template_'.uniqid();
-        mkdir($tempDir);
+        $tempDir = sys_get_temp_dir().'/servctl_template_'.uniqid('', true);
+        if (! mkdir($tempDir, 0755, true)) {
+            abort(500, 'Failed to create temporary directory for scanning.');
+        }
 
         try {
             // For WordPress, place wp-config-sample.php so scanner detects it
