@@ -369,3 +369,205 @@ Hide the Workers & Schedulers section entirely — static sites have no backgrou
 
 ### Open Questions
 - None — approach approved
+
+---
+
+## Phase 16: One-Click App Templates (2026-03-15)
+
+### Problem
+Deploying an app on servctl requires 5+ manual steps (create project, add server, create site, configure Git, deploy) and assumes Git knowledge. Non-technical users can't deploy common apps like WordPress without developer help. There's no way to upload a ZIP file, no pre-deploy validation, and no actionable error messages when deployments fail.
+
+### Current State
+- **Deployment is Git-only** — no file upload, no template gallery
+- **No pre-deploy validation** — deploys happen immediately, fail at runtime if config is missing
+- **Error messages are raw** — stderr from SSH commands shown as-is, no fix suggestions
+- **6 site types supported:** laravel, laravel-echo, nextjs, nuxtjs, nodejs, static
+- **Runtime detection exists** — `DetectProjectRuntime` reads composer.json/package.json/.nvmrc
+- **Default env vars exist** — `SetupDefaultEnvVars` sets framework-specific defaults
+- **WordPress not supported** — no download-from-source flow, no wp-config.php generation
+
+### Chosen Approach: Config-Based Templates + Scan Engine + 3-Layer Error Handling (Approach A)
+
+Three deployment sources that converge into a single Deployment Plan screen with smart dependency scanning, a blocking pre-deploy checklist, and actionable error messages with fix suggestions at every layer.
+
+#### Deployment Sources
+
+**1. Template Gallery** — Pre-built app templates (config-based PHP classes, not DB records)
+- v1 templates: WordPress, Laravel, Next.js, Nuxt.js, Static HTML
+- Each template defines: source (URL/repo), site type, default env vars, required services, linked dirs/files
+- One-click: select template → auto-fills everything → review checklist → deploy
+
+**2. GitHub Repo** — Connect existing repository
+- Enter repo URL (or select from connected GitHub account)
+- Clone to temp directory → scan → show Deployment Plan
+- Auto-detects framework, runtimes, dependencies, required env vars
+
+**3. ZIP Upload** — Upload application as ZIP file
+- Any framework supported (not WordPress-only)
+- Upload → extract to temp → scan → show Deployment Plan
+- Max size: 500MB, validates ZIP integrity
+- Auto-detects framework same as GitHub flow
+
+#### Site Creation Flow (Updated)
+
+```
+"New Site" button → Choose source:
+  ├─ Template Gallery → pick template → auto-fills everything
+  ├─ GitHub Repo → enter URL → clone to temp → scan
+  └─ ZIP Upload → upload → extract to temp → scan
+         │
+         ▼
+   Deployment Plan Screen (all 3 converge here)
+   ├─ Detected: framework, runtime versions, dependencies
+   ├─ Action Items (BLOCKING): missing env vars, required services
+   ├─ Auto-resolved: runtime install, extension install, DB creation
+   └─ [Deploy] button (disabled until all blocking items resolved)
+         │
+         ▼
+   Existing DeploySite pipeline (unchanged)
+```
+
+The existing "advanced" site creation flow (project → server → site → Git → deploy) remains available for power users.
+
+#### ProjectScanner — Smart Dependency Detection
+
+New `ProjectScanner` action that analyzes any project source and returns a `DeploymentPlan` DTO:
+
+**What it scans:**
+- `composer.json` → PHP version, extensions (`ext-gd`, `ext-redis`, etc.), framework detection
+- `package.json` → Node version, build scripts, framework detection (next, nuxt)
+- `.env.example` → required environment variables (keys without default values become action items)
+- `.nvmrc` / `.node-version` → exact Node version requirement
+- `Dockerfile` → detect if project expects Docker (surface as info, not error)
+- `wp-config-sample.php` → WordPress detection, DB requirement
+- `requirements.txt` / `Pipfile` → Python detection (future, surface as unsupported)
+
+**What it returns (DeploymentPlan DTO):**
+- `framework`: detected framework name
+- `runtimeRequirements`: array of {type, version, installed}
+- `extensionRequirements`: array of {name, installed}
+- `serviceRequirements`: array of {type: mysql|postgresql|redis, required, available}
+- `environmentVariables`: array of {key, value, required, description}
+- `actionItems`: array of {type, title, description, suggestion, blocking, resolved}
+- `warnings`: array of non-blocking info messages
+- `detectedBuildCommands`: array of detected build commands
+
+#### Pre-Deploy Checklist (Blocking)
+
+| Category | Example Item | How User Resolves |
+|----------|-------------|-------------------|
+| **Env Vars** | `STRIPE_SECRET_KEY` required but not set | User enters value in inline form |
+| **Database** | App requires MySQL but none linked | User clicks "Create Database" (inline) |
+| **PHP Extension** | `ext-gd` required but not installed | Auto-install button (runs via SSH) |
+| **Node Version** | Needs Node 22, server has Node 20 | Auto-upgrade button |
+| **Service** | Redis required but not running | Auto-install button |
+| **Manual** | "Set up Stripe webhook at dashboard.stripe.com" | User checks checkbox when done |
+
+Deploy button disabled until all blocking items show green checkmarks.
+
+#### WordPress Template — Special Handling
+
+1. Downloads latest WordPress from `wordpress.org/latest.zip`
+2. Extracts to release directory
+3. Auto-creates MySQL database + user (using existing `CreateDatabaseJob`)
+4. Generates `wp-config.php` with DB credentials + salts (from wordpress.org/secret-key API)
+5. Sets site type to PHP-FPM (same Nginx config as Laravel)
+6. User visits domain → sees WordPress setup wizard
+
+No WP-CLI, no plugin management — just install and hand off to the user.
+
+#### 3-Layer Error Handling with Fix Suggestions
+
+Every error: **What happened** → **Why** → **How to fix it**
+
+**Layer 1: Pre-Deploy Scan Errors (on Deployment Plan screen)**
+
+| Error | User Sees | Suggested Fix |
+|-------|-----------|---------------|
+| Missing PHP extension | "Your app requires `gd` but it's not installed." | "Click 'Install' to add it automatically." |
+| Node version mismatch | "Your app needs Node 22, server has Node 20." | "Click 'Upgrade' to install Node 22." |
+| Missing env var | "Your app requires `STRIPE_SECRET_KEY`." | "Enter your Stripe secret key. Find it at dashboard.stripe.com/apikeys" |
+| No database | "Your app needs MySQL but none available." | "Go to Server Settings to install MySQL first." |
+| ZIP too large | "File is 520MB. Maximum is 500MB." | "Remove node_modules, vendor, .git from your ZIP." |
+| Invalid ZIP | "Not a valid ZIP archive." | "Make sure you're uploading a .zip file." |
+| Git clone failed (auth) | "Can't access repository. May be private." | "Connect GitHub in Settings > Source Providers." |
+| Git clone failed (404) | "Repository not found." | "Check the URL: https://github.com/user/repo" |
+
+**Layer 2: Deploy-Time Errors (in deploy log)**
+
+| Error Pattern | Detection | Suggested Fix |
+|---------------|-----------|---------------|
+| composer install fails | Exit code, stderr | "Check `composer.json` for syntax errors. Run `composer validate` locally." |
+| npm ci fails | Exit code, stderr | "Lock file out of sync. Run `npm install` locally and commit lock file." |
+| npm run build fails | Exit code | "Build error — usually TypeScript or import. Fix locally, push again." |
+| migrate fails | SQL error in output | "Migration conflict. Check migration files for duplicate tables." |
+| Permission denied | stderr match | "Run: `chown -R www-data:www-data /home/deploy/{domain}` in Terminal." |
+| Disk full | `No space left on device` | "Delete old deployments or increase disk space." |
+| Port in use | `EADDRINUSE` | "Port 3000 taken. Change PORT in Environment Variables." |
+| Memory exhausted | `Allowed memory size` | "Add `COMPOSER_MEMORY_LIMIT=-1` to env vars, or increase RAM." |
+
+**Layer 3: Post-Deploy Health Check**
+
+After deploy succeeds, HTTP request to site. If unhealthy:
+
+| Error | Detection | Suggested Fix |
+|-------|-----------|---------------|
+| 502 Bad Gateway | HTTP 502 | "App not running. Check PM2 (Node) or PHP-FPM (Laravel) in Services." |
+| 500 Server Error | HTTP 500 | "App crashed. Check deploy log or Environment Variables." |
+| 404 Not Found | HTTP 404 | "Web root may be wrong. Laravel: `/public`, Next.js: `/`." |
+| DNS not resolving | Timeout | "Add A record: `{domain} → {server_ip}` at DNS provider." |
+| Blank page | 200 + empty body | "Empty response. Laravel: `php artisan config:cache`. Static: check `index.html`." |
+
+#### `DeploymentDiagnostics` Action
+
+Pattern-matches errors → actionable suggestions:
+- Input: error string + context (site type, domain, server)
+- Matches against expandable regex patterns
+- Returns `DiagnosticResult` DTO: severity, title, description, suggestion, docs_url
+- Fallback: "Something went wrong. Check the full log above."
+- Frontend renders diagnostic cards prominently in deploy log
+
+#### New Backend Pieces
+
+| Piece | Type | Purpose |
+|-------|------|---------|
+| `ProjectScanner` | Action | Scans project source → DeploymentPlan DTO |
+| `DeploymentPlan` | DTO | Framework, runtimes, extensions, env vars, action items |
+| `DiagnosticResult` | DTO | Error title, description, suggestion, severity |
+| `DeploymentDiagnostics` | Action | Pattern-match errors → fix suggestions |
+| `DownloadWordPress` | Action | Downloads + extracts WordPress from wordpress.org |
+| `GenerateWpConfig` | Action | Generates wp-config.php with DB creds + salts |
+| `TemplateController` | Controller | Template listing, template-based site creation |
+| `UploadController` | Controller | ZIP upload, extraction, scanning |
+| Template classes | Config | One PHP class per template |
+
+#### New Frontend Pieces
+
+| Piece | Type | Purpose |
+|-------|------|---------|
+| Template Gallery | Page | Grid of templates with descriptions |
+| Source Selector | Component | Choose: Template / GitHub / ZIP |
+| Deployment Plan | Page | Checklist with action items, env var inputs, auto-install buttons |
+| Diagnostic Card | Component | Error + suggestion in deploy log |
+| ZIP Upload Dropzone | Component | Drag-and-drop ZIP upload |
+| Health Check Banner | Component | Post-deploy diagnostics if unhealthy |
+
+#### Schema Changes
+
+- `sites` table: add `source_type` enum (`template`, `github`, `zip`) — nullable
+- `sites` table: add `template_slug` string — nullable, tracks which template
+- `deployments` table: add `diagnostics` JSON — nullable, stores diagnostic results
+
+### Key Decisions
+- Config-based templates (PHP classes) — version-controlled, tested, no DB table
+- ProjectScanner is framework-agnostic — works for all 3 sources
+- Pre-deploy checklist is BLOCKING — deploy button disabled until resolved
+- WordPress: download from wordpress.org, no Git, no WP-CLI, just install + wizard
+- 3-layer error handling: pre-deploy, deploy-time, post-deploy health check
+- Every error: what happened + why + how to fix
+- ZIP upload supports any framework
+- Existing advanced site creation flow preserved
+- `DeploymentDiagnostics` is pattern-based and expandable
+
+### Open Questions
+- None — approach approved
