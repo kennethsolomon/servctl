@@ -123,4 +123,89 @@ final class EnvironmentVariableTest extends TestCase
         $appName = $site->environmentVariables()->where('key', 'APP_NAME')->first();
         $this->assertSame('MyApp', Crypt::decryptString($appName->value_encrypted));
     }
+
+    public function test_bulk_import_skips_empty_lines(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
+
+        $content = "APP_NAME=MyApp\n\n\n  \nDB_HOST=localhost";
+
+        $response = $this->actingAs($user)->post(route('projects.sites.env.bulk', [$project, $site]), [
+            'content' => $content,
+        ]);
+
+        $response->assertRedirect();
+
+        $envVars = $site->environmentVariables()->pluck('key')->toArray();
+        $this->assertCount(2, $envVars);
+        $this->assertContains('APP_NAME', $envVars);
+        $this->assertContains('DB_HOST', $envVars);
+    }
+
+    public function test_bulk_import_skips_lines_without_equals_separator(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
+
+        $content = "APP_NAME=MyApp\nINVALID_LINE_NO_EQUALS\nDB_HOST=localhost";
+
+        $response = $this->actingAs($user)->post(route('projects.sites.env.bulk', [$project, $site]), [
+            'content' => $content,
+        ]);
+
+        $response->assertRedirect();
+
+        $envVars = $site->environmentVariables()->pluck('key')->toArray();
+        $this->assertCount(2, $envVars);
+        $this->assertContains('APP_NAME', $envVars);
+        $this->assertContains('DB_HOST', $envVars);
+        $this->assertNotContains('INVALID_LINE_NO_EQUALS', $envVars);
+    }
+
+    public function test_bulk_import_skips_comment_lines(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
+
+        $content = "# This is a comment\nAPP_NAME=MyApp\n# Another comment\nDB_HOST=localhost";
+
+        $response = $this->actingAs($user)->post(route('projects.sites.env.bulk', [$project, $site]), [
+            'content' => $content,
+        ]);
+
+        $response->assertRedirect();
+
+        $envVars = $site->environmentVariables()->pluck('key')->toArray();
+        $this->assertCount(2, $envVars);
+        $this->assertContains('APP_NAME', $envVars);
+        $this->assertContains('DB_HOST', $envVars);
+    }
+
+    public function test_bulk_import_skips_lines_with_empty_key(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
+
+        $content = "APP_NAME=MyApp\n=empty_key_value\nDB_HOST=localhost";
+
+        $response = $this->actingAs($user)->post(route('projects.sites.env.bulk', [$project, $site]), [
+            'content' => $content,
+        ]);
+
+        $response->assertRedirect();
+
+        $envVars = $site->environmentVariables()->pluck('key')->toArray();
+        $this->assertCount(2, $envVars);
+        $this->assertContains('APP_NAME', $envVars);
+        $this->assertContains('DB_HOST', $envVars);
+    }
 }
