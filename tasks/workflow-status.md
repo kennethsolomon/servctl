@@ -21,5 +21,5 @@
 | 17 | Review | `/review` | done | 1 warning (single-quoted string bug in CheckSiteHealth), 2 nitpicks — fixed, clean on attempt 2 |
 | 18 | Commit | `/smart-commit` | done | ecffa8c — review fixes: ProvisionWordPressDatabase action, dig command fix, mkdir checks, ZIP slip, 8 new tests |
 | 19 | Update | `/update-task` | done | Phase 16 marked complete — 57 checkboxes checked, progress logged |
-| 20 | Finalize | `/finish-feature` | >> next << | |
-| 21 | Release | `/release` | not yet | |
+| 20 | Finalize | `/finish-feature` | done | CHANGELOG updated, arch log created, PR #6 created |
+| 21 | Release | `/release` | >> next << | |
