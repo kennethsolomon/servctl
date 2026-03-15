@@ -50,7 +50,6 @@ final readonly class ManageWorker
         if (in_array($site->type, self::NODE_TYPES, true)) {
             $this->stopNode($ssh, $site);
         } else {
-            $safeDomain = escapeshellarg($site->domain);
             $ssh->exec('pkill -f '.escapeshellarg("queue:work.*{$site->domain}"));
         }
 
@@ -74,9 +73,9 @@ final readonly class ManageWorker
 
         if (in_array($site->type, self::NODE_TYPES, true)) {
             $workerName = escapeshellarg("{$site->domain}-worker");
-            $output = trim($ssh->exec("pm2 show {$workerName} 2>/dev/null | grep -c 'online'"));
+            $output = trim((string) $ssh->exec("pm2 show {$workerName} 2>/dev/null | grep -c 'online'"));
         } else {
-            $output = trim($ssh->exec('pgrep -f '.escapeshellarg("queue:work.*{$site->domain}").' | head -1'));
+            $output = trim((string) $ssh->exec('pgrep -f '.escapeshellarg("queue:work.*{$site->domain}").' | head -1'));
         }
 
         $ssh->disconnect();
@@ -116,7 +115,6 @@ final readonly class ManageWorker
             return;
         }
 
-        $safeDomain = escapeshellarg($site->domain);
         $workerName = escapeshellarg("{$site->domain}-worker");
         $safeCommand = escapeshellarg($command);
         $cwd = "/home/deploy/{$site->domain}/current";

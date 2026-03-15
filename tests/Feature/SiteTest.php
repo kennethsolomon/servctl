@@ -16,6 +16,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Services\SshService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -827,7 +828,7 @@ final class SiteTest extends TestCase
         $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $response = $this->actingAs($user)
-            ->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class)
+            ->withoutMiddleware(ThrottleRequests::class)
             ->post(route('projects.sites.database.create', [$project, $site]), [
                 'name' => 'my_database',
                 'type' => 'postgresql',
@@ -858,7 +859,7 @@ final class SiteTest extends TestCase
         $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $response = $this->actingAs($user)
-            ->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class)
+            ->withoutMiddleware(ThrottleRequests::class)
             ->post(route('projects.sites.database.create', [$project, $site]), [
                 'name' => '123invalid',
                 'type' => 'mysql',
@@ -875,7 +876,7 @@ final class SiteTest extends TestCase
         $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $response = $this->actingAs($user)
-            ->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class)
+            ->withoutMiddleware(ThrottleRequests::class)
             ->post(route('projects.sites.database.create', [$project, $site]), [
                 'name' => '',
                 'type' => 'mysql',
@@ -892,7 +893,7 @@ final class SiteTest extends TestCase
         $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $response = $this->actingAs($user)
-            ->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class)
+            ->withoutMiddleware(ThrottleRequests::class)
             ->post(route('projects.sites.database.create', [$project, $site]), [
                 'name' => 'valid_name',
                 'type' => 'sqlite',
@@ -910,7 +911,7 @@ final class SiteTest extends TestCase
         $site = Site::factory()->create(['user_id' => $otherUser->id, 'server_id' => $server->id, 'project_id' => $project->id]);
 
         $response = $this->actingAs($user)
-            ->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class)
+            ->withoutMiddleware(ThrottleRequests::class)
             ->post(route('projects.sites.database.create', [$project, $site]), [
                 'name' => 'hacked_db',
                 'type' => 'mysql',
@@ -1276,7 +1277,8 @@ final class SiteTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $this->assertEquals('node worker.js', $site->fresh()->worker_command);
+        $site->refresh();
+        $this->assertEquals('node worker.js', $site->worker_command);
     }
 
     public function test_it_rejects_worker_settings_while_running(): void
