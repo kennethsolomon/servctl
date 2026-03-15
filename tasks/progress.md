@@ -434,3 +434,20 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - `resources/js/pages/projects/sites/show.tsx` (WorkersCard component)
 - `tests/Unit/Actions/ManageWorkerTest.php` (23 tests)
 - `tests/Feature/SiteTest.php` (67 tests, +5 new)
+
+### [2026-03-15] Phase 16: One-Click App Templates — COMPLETED
+- Branch: `feat/one-click-app-templates`
+- Changes:
+  - 3 deployment sources: Template Gallery, GitHub Repo, ZIP Upload
+  - ProjectScanner action (334 LOC) — framework detection, dependency scanning, env var discovery
+  - 6 template classes (WordPress, Laravel, Next.js, Nuxt.js, Static, + registry)
+  - DeployWordPress job — full pipeline: PHP install, WP download, MySQL provisioning, nginx config, health check
+  - ProvisionWordPressDatabase + GenerateWpConfig actions
+  - DiagnoseDeployment action — 8 error patterns + fallback
+  - CheckSiteHealth action — SSRF-safe HTTP health check with IP filtering
+  - 5 new Inertia pages (source selector, template gallery, GitHub/ZIP inputs, deployment plan, upload)
+  - DeployFromPlanRequest — validates source_type, template_slug, repository, env_vars (uppercase enforcement)
+  - Security: IDOR protection, ZIP Slip prevention, SSRF prevention (RFC 1918/loopback/link-local), env var injection prevention, URL scheme validation
+- Tests: 1030 tests passing (3134+ assertions) — 122 new Phase 16 tests
+- Files changed: 48 committed + review fixes
+- Commits: 5d0dc50, e0a02d8, 417c385, 188d48a, ecffa8c

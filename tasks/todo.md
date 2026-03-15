@@ -815,18 +815,18 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
 ### Plan
 
 **Step 16.1: Schema — Add source tracking + diagnostics columns**
-- [ ] 16.1.1 New migration: add to `sites` table:
+- [x] 16.1.1 New migration: add to `sites` table:
   - `source_type` (string, nullable) — enum: `template`, `github`, `zip`
   - `template_slug` (string, nullable) — which template was used (e.g., `wordpress`, `laravel`)
-- [ ] 16.1.2 Same migration: add to `deployments` table:
+- [x] 16.1.2 Same migration: add to `deployments` table:
   - `diagnostics` (JSON, nullable) — stores diagnostic results for failed deploys
-- [ ] 16.1.3 Update Site model: add `source_type`, `template_slug` to `$fillable`
-- [ ] 16.1.4 Update Deployment model: add `diagnostics` to `$fillable` and cast as `array`
-- [ ] 16.1.5 Add `wordpress` to site type validation (update `StoreSiteRequest` to accept `wordpress` in the `type` `in:` rule)
-- [ ] 16.1.6 Run `php artisan migrate` — verify clean
+- [x] 16.1.3 Update Site model: add `source_type`, `template_slug` to `$fillable`
+- [x] 16.1.4 Update Deployment model: add `diagnostics` to `$fillable` and cast as `array`
+- [x] 16.1.5 Add `wordpress` to site type validation (update `StoreSiteRequest` to accept `wordpress` in the `type` `in:` rule)
+- [x] 16.1.6 Run `php artisan migrate` — verify clean
 
 **Step 16.2: DTOs — DeploymentPlan + DiagnosticResult**
-- [ ] 16.2.1 Create `app/DTOs/DeploymentPlan.php` — readonly class with:
+- [x] 16.2.1 Create `app/DTOs/DeploymentPlan.php` — readonly class with:
   - `framework` (string|null) — detected framework name
   - `siteType` (string) — mapped site type (laravel, nextjs, etc.)
   - `runtimeRequirements` (array) — [{type, version, installed}]
@@ -837,7 +837,7 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - `warnings` (array) — non-blocking info messages
   - `buildCommands` (array) — detected build commands
   - `toArray(): array` method for Inertia serialization
-- [ ] 16.2.2 Create `app/DTOs/DiagnosticResult.php` — readonly class with:
+- [x] 16.2.2 Create `app/DTOs/DiagnosticResult.php` — readonly class with:
   - `severity` (string) — `error`, `warning`, `info`
   - `title` (string)
   - `description` (string)
@@ -846,7 +846,7 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - `docsUrl` (string|null)
 
 **Step 16.3: Template System — Config-based template classes**
-- [ ] 16.3.1 Create `app/Templates/AppTemplate.php` — abstract class defining:
+- [x] 16.3.1 Create `app/Templates/AppTemplate.php` — abstract class defining:
   - `slug(): string` — unique identifier
   - `name(): string` — display name
   - `description(): string` — 1-2 sentence description
@@ -859,37 +859,37 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - `linkedFiles(): array` — persistent files
   - `source(): array` — {type: 'url'|'repo', url: string, branch?: string}
   - `toArray(): array` — for Inertia serialization
-- [ ] 16.3.2 Create `app/Templates/WordPressTemplate.php`:
+- [x] 16.3.2 Create `app/Templates/WordPressTemplate.php`:
   - slug: `wordpress`, type: `wordpress`, source: `https://wordpress.org/latest.zip`
   - Requirements: PHP 8.4, MySQL
   - Default env vars: none (wp-config.php handles it)
   - Linked dirs: `wp-content/uploads`
-- [ ] 16.3.3 Create `app/Templates/LaravelTemplate.php`:
+- [x] 16.3.3 Create `app/Templates/LaravelTemplate.php`:
   - slug: `laravel`, type: `laravel`, source: repo `laravel/laravel`
   - Requirements: PHP 8.4, Node 22, composer, npm
   - Default env vars: APP_NAME, APP_ENV, APP_DEBUG, APP_URL, etc.
   - Linked dirs: `storage`
-- [ ] 16.3.4 Create `app/Templates/NextJsTemplate.php`:
+- [x] 16.3.4 Create `app/Templates/NextJsTemplate.php`:
   - slug: `nextjs`, type: `nextjs`, source: repo starter
   - Requirements: Node 22
   - Default env vars: NODE_ENV=production, PORT=3000
-- [ ] 16.3.5 Create `app/Templates/NuxtJsTemplate.php`:
+- [x] 16.3.5 Create `app/Templates/NuxtJsTemplate.php`:
   - slug: `nuxtjs`, type: `nuxtjs`, source: repo starter
   - Requirements: Node 22
   - Default env vars: NODE_ENV=production, NUXT_PORT=3000
-- [ ] 16.3.6 Create `app/Templates/StaticTemplate.php`:
+- [x] 16.3.6 Create `app/Templates/StaticTemplate.php`:
   - slug: `static`, type: `static`, source: none (ZIP/GitHub only)
   - Requirements: none
-- [ ] 16.3.7 Create `app/Templates/TemplateRegistry.php`:
+- [x] 16.3.7 Create `app/Templates/TemplateRegistry.php`:
   - `all(): array` — returns all template instances
   - `find(string $slug): ?AppTemplate`
   - Registered in `AppServiceProvider` as singleton
 
 **Step 16.4: ProjectScanner Action — Smart dependency detection**
-- [ ] 16.4.1 Create `app/Actions/ScanProject.php` with `execute(string $projectPath, ?Server $server = null): DeploymentPlan`:
+- [x] 16.4.1 Create `app/Actions/ScanProject.php` with `execute(string $projectPath, ?Server $server = null): DeploymentPlan`:
   - Takes a local path (temp dir with cloned/extracted project files)
   - Optionally takes a Server to check installed capabilities
-- [ ] 16.4.2 Implement framework detection:
+- [x] 16.4.2 Implement framework detection:
   - `composer.json` with `laravel/framework` → `laravel`
   - `package.json` with `next` → `nextjs`
   - `package.json` with `nuxt` → `nuxtjs`
@@ -897,40 +897,40 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - `wp-config-sample.php` or `wp-includes/` → `wordpress`
   - No composer.json/package.json and has `index.html` → `static`
   - Fallback: `static`
-- [ ] 16.4.3 Implement runtime requirement detection:
+- [x] 16.4.3 Implement runtime requirement detection:
   - PHP version from `composer.json` → `require.php` (reuse logic from `DetectProjectRuntime`)
   - Node version from `.nvmrc`, `.node-version`, `package.json` → `engines.node`
   - Check installed status against server if provided
-- [ ] 16.4.4 Implement PHP extension detection:
+- [x] 16.4.4 Implement PHP extension detection:
   - Parse `composer.json` → `require` keys starting with `ext-`
   - Common extensions: gd, redis, imagick, intl, mbstring, xml, curl, zip, bcmath, pgsql, mysql
-- [ ] 16.4.5 Implement service requirement detection:
+- [x] 16.4.5 Implement service requirement detection:
   - `composer.json` has `predis/predis` or `phpredis` → Redis required
   - `composer.json` has `doctrine/dbal` or env has `DB_CONNECTION` → Database required
   - `.env.example` has `DB_CONNECTION=mysql` → MySQL specifically
   - `.env.example` has `DB_CONNECTION=pgsql` → PostgreSQL specifically
   - `wp-config-sample.php` → MySQL required
-- [ ] 16.4.6 Implement env var scanning:
+- [x] 16.4.6 Implement env var scanning:
   - Parse `.env.example` line by line
   - Keys with empty values or placeholder values (e.g., `=`, `=null`, `=your-key-here`) → required action items
   - Keys with real defaults (e.g., `APP_ENV=production`) → auto-populated, not blocking
   - Known keys get descriptions (STRIPE_SECRET_KEY → "Stripe secret key", MAIL_MAILER → "Mail driver", etc.)
-- [ ] 16.4.7 Implement build command detection:
+- [x] 16.4.7 Implement build command detection:
   - `composer.json` exists → `composer install --no-dev --optimize-autoloader`
   - `package.json` exists → `npm ci`
   - `package.json` has `build` script → `npm run build`
   - Laravel → `php artisan migrate --force`, `php artisan config:cache`, etc.
-- [ ] 16.4.8 Assemble `DeploymentPlan` DTO with all detected items
+- [x] 16.4.8 Assemble `DeploymentPlan` DTO with all detected items
 
 **Step 16.5: DeploymentDiagnostics Action — Error pattern matching**
-- [ ] 16.5.1 Create `app/Actions/DiagnoseDeployment.php` with `execute(string $errorOutput, string $siteType, string $domain): array<DiagnosticResult>`:
+- [x] 16.5.1 Create `app/Actions/DiagnoseDeployment.php` with `execute(string $errorOutput, string $siteType, string $domain): array<DiagnosticResult>`:
   - Takes raw stderr/stdout from failed command
   - Returns array of matched diagnostics
-- [ ] 16.5.2 Implement error pattern registry — array of patterns, each with:
+- [x] 16.5.2 Implement error pattern registry — array of patterns, each with:
   - `pattern` (regex)
   - `severity` (error/warning/info)
   - `title`, `description`, `suggestion`, `steps`
-- [ ] 16.5.3 Add deploy-time patterns:
+- [x] 16.5.3 Add deploy-time patterns:
   - `composer install` failure → check composer.json syntax
   - `npm ci` failure → lock file out of sync
   - `npm run build` failure → TypeScript/import error
@@ -939,10 +939,10 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - `No space left on device` → disk full
   - `EADDRINUSE` → port conflict
   - `Allowed memory size` → memory limit
-- [ ] 16.5.4 Add fallback: unknown errors get generic "Check the full log" diagnostic
+- [x] 16.5.4 Add fallback: unknown errors get generic "Check the full log" diagnostic
 
 **Step 16.6: Health Check Action — Post-deploy verification**
-- [ ] 16.6.1 Create `app/Actions/CheckSiteHealth.php` with `execute(Site $site): DiagnosticResult|null`:
+- [x] 16.6.1 Create `app/Actions/CheckSiteHealth.php` with `execute(Site $site): DiagnosticResult|null`:
   - Makes HTTP GET to `$site->url` with 10s timeout
   - Returns null if healthy (2xx response with non-empty body)
   - Returns DiagnosticResult for each failure type:
@@ -951,44 +951,44 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
     - HTTP 404 → "Web root may be wrong"
     - Connection timeout → "DNS not resolving"
     - 200 + empty body → "Blank page"
-- [ ] 16.6.2 Integrate into `DeploySite` job:
+- [x] 16.6.2 Integrate into `DeploySite` job:
   - After successful deploy, call `CheckSiteHealth`
   - Store result in `deployment.diagnostics` JSON column
   - Broadcast health check result via existing `DeployLogUpdated` event
 
 **Step 16.7: WordPress Actions**
-- [ ] 16.7.1 Create `app/Actions/DownloadWordPress.php` with `execute(SSH2 $ssh, string $releaseDir): void`:
+- [x] 16.7.1 Create `app/Actions/DownloadWordPress.php` with `execute(SSH2 $ssh, string $releaseDir): void`:
   - Downloads `https://wordpress.org/latest.zip` to server temp dir
   - Extracts to release directory
   - Removes the zip file after extraction
   - Moves files from nested `wordpress/` subdirectory to release root
   - Sets permissions: `chown -R www-data:www-data`
-- [ ] 16.7.2 Create `app/Actions/GenerateWpConfig.php` with `execute(SSH2 $ssh, string $releaseDir, Database $database, DatabaseUser $dbUser): void`:
+- [x] 16.7.2 Create `app/Actions/GenerateWpConfig.php` with `execute(SSH2 $ssh, string $releaseDir, Database $database, DatabaseUser $dbUser): void`:
   - Reads `wp-config-sample.php` from release dir
   - Replaces DB_NAME, DB_USER, DB_PASSWORD, DB_HOST placeholders with actual values
   - Fetches unique salts from `https://api.wordpress.org/secret-key/1.1/salt/`
   - Replaces the salt placeholders with fetched values
   - Writes `wp-config.php` to release dir
-- [ ] 16.7.3 Update `app/Actions/ProvisionSite.php`:
+- [x] 16.7.3 Update `app/Actions/ProvisionSite.php`:
   - Add `wordpress` case to Nginx config generation — same as Laravel (PHP-FPM with try_files)
   - WordPress web root is `/` (not `/public`)
 
 **Step 16.8: Backend — TemplateController + routes**
-- [ ] 16.8.1 Create `app/Http/Controllers/TemplateController.php`:
+- [x] 16.8.1 Create `app/Http/Controllers/TemplateController.php`:
   - `index(Project $project)` → Inertia page listing all templates (from TemplateRegistry)
   - `scan(Request $request, Project $project)` → accepts template_slug + server_id + domain, creates temp dir, downloads/clones template source, runs ScanProject, returns Deployment Plan page
-- [ ] 16.8.2 Create `app/Http/Controllers/UploadController.php`:
+- [x] 16.8.2 Create `app/Http/Controllers/UploadController.php`:
   - `scan(Request $request, Project $project)` → accepts ZIP file + server_id + domain, validates (.zip, max 500MB), extracts to temp dir, runs ScanProject, returns Deployment Plan page
-- [ ] 16.8.3 Add scan endpoint to `SiteController`:
+- [x] 16.8.3 Add scan endpoint to `SiteController`:
   - `scanGithub(Request $request, Project $project)` → accepts repo URL + branch + server_id + domain, clones to temp dir, runs ScanProject, returns Deployment Plan page
-- [ ] 16.8.4 Add deploy-from-plan endpoint to `SiteController`:
+- [x] 16.8.4 Add deploy-from-plan endpoint to `SiteController`:
   - `deployFromPlan(Request $request, Project $project)` → accepts full plan data (type, source_type, template_slug, domain, server_id, env_vars, etc.)
   - Creates Site with source_type + template_slug
   - Sets up env vars from plan
   - For WordPress: dispatches WordPress-specific deploy job
   - For others: dispatches standard ProvisionSiteJob + DeploySite
   - Redirects to deployment show page
-- [ ] 16.8.5 Add `app/Http/Requests/DeployFromPlanRequest.php` — validation for plan deployment:
+- [x] 16.8.5 Add `app/Http/Requests/DeployFromPlanRequest.php` — validation for plan deployment:
   - server_id (required, exists)
   - domain (nullable, ValidDomain)
   - type (required, in: laravel, laravel-echo, nextjs, nuxtjs, nodejs, static, wordpress)
@@ -997,7 +997,7 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - repository (required_if source_type=github)
   - branch (nullable, string)
   - env_vars (nullable, array of key-value pairs)
-- [ ] 16.8.6 Add routes to `routes/web.php`:
+- [x] 16.8.6 Add routes to `routes/web.php`:
   - `GET /projects/{project}/sites/new` → source selector page
   - `GET /projects/{project}/sites/new/templates` → template gallery
   - `POST /projects/{project}/sites/new/templates/scan` → scan template
@@ -1009,7 +1009,7 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - `POST /projects/{project}/sites/new/deploy` → deploy from plan
 
 **Step 16.9: WordPress Deploy Job**
-- [ ] 16.9.1 Create `app/Jobs/DeployWordPress.php`:
+- [x] 16.9.1 Create `app/Jobs/DeployWordPress.php`:
   - Extends the deployment pipeline but replaces git clone with:
     1. Call `DownloadWordPress::execute()` — download + extract
     2. Call `InstallRuntime::install()` — ensure PHP-FPM
@@ -1023,14 +1023,14 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - Stores diagnostics on failure
 
 **Step 16.10: Update DeploySite job — Diagnostics integration**
-- [ ] 16.10.1 Wrap each deployment phase in try/catch
-- [ ] 16.10.2 On caught error: call `DiagnoseDeployment::execute()` with the error output
-- [ ] 16.10.3 Store diagnostic results in `deployment.diagnostics` JSON column
-- [ ] 16.10.4 After successful deploy: call `CheckSiteHealth::execute()`, store result in diagnostics
-- [ ] 16.10.5 Broadcast diagnostics via `DeployLogUpdated` event (new `diagnostics` field in payload)
+- [x] 16.10.1 Wrap each deployment phase in try/catch
+- [x] 16.10.2 On caught error: call `DiagnoseDeployment::execute()` with the error output
+- [x] 16.10.3 Store diagnostic results in `deployment.diagnostics` JSON column
+- [x] 16.10.4 After successful deploy: call `CheckSiteHealth::execute()`, store result in diagnostics
+- [x] 16.10.5 Broadcast diagnostics via `DeployLogUpdated` event (new `diagnostics` field in payload)
 
 **Step 16.11: Frontend — Source Selector page**
-- [ ] 16.11.1 Create `resources/js/pages/sites/new/index.tsx`:
+- [x] 16.11.1 Create `resources/js/pages/sites/new/index.tsx`:
   - Page heading: "New Site" with subtitle
   - Three clickable Card components in `grid grid-cols-1 sm:grid-cols-3 gap-4`
   - Cards: App Template (LayoutGrid icon), GitHub Repo (Github icon), Upload ZIP (Upload icon)
@@ -1038,14 +1038,14 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - Hover state: `hover:border-primary/50 transition-colors cursor-pointer`
   - Click navigates to sub-page via Inertia `router.visit()`
   - "Advanced setup" link at bottom to existing `/projects/{project}/sites/create`
-- [ ] 16.11.2 Update `Site` TypeScript type in `resources/js/types/`:
+- [x] 16.11.2 Update `Site` TypeScript type in `resources/js/types/`:
   - Add `source_type: 'template' | 'github' | 'zip' | null`
   - Add `template_slug: string | null`
-- [ ] 16.11.3 Update `Deployment` TypeScript type:
+- [x] 16.11.3 Update `Deployment` TypeScript type:
   - Add `diagnostics: DiagnosticResult[] | null`
 
 **Step 16.12: Frontend — Template Gallery page**
-- [ ] 16.12.1 Create `resources/js/pages/sites/new/templates.tsx`:
+- [x] 16.12.1 Create `resources/js/pages/sites/new/templates.tsx`:
   - Server select dropdown + Domain input (optional) above grid
   - Template cards in `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4`
   - Each card: logo area (48px with framework tint bg), name, version badge, description, requirement chips
@@ -1054,7 +1054,7 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - POST to `/projects/{project}/sites/new/templates/scan` on submit
 
 **Step 16.13: Frontend — GitHub Repo page**
-- [ ] 16.13.1 Create `resources/js/pages/sites/new/github.tsx`:
+- [x] 16.13.1 Create `resources/js/pages/sites/new/github.tsx`:
   - Server select + Domain input above card
   - Card with Tabs (variant="line"): "URL" and "My Repositories"
   - URL tab: repository URL input + branch input
@@ -1065,7 +1065,7 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - POST to `/projects/{project}/sites/new/github/scan` on submit
 
 **Step 16.14: Frontend — ZIP Upload page**
-- [ ] 16.14.1 Create `resources/js/pages/sites/new/upload.tsx`:
+- [x] 16.14.1 Create `resources/js/pages/sites/new/upload.tsx`:
   - Server select + Domain input above card
   - Dropzone component with native `<input type="file" accept=".zip">`:
     - Dashed border, UploadCloud icon, "Drag and drop" text, ".zip up to 500MB" hint
@@ -1077,7 +1077,7 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - Show loading spinner during upload + scan
 
 **Step 16.15: Frontend — Deployment Plan page**
-- [ ] 16.15.1 Create `resources/js/pages/sites/new/plan.tsx`:
+- [x] 16.15.1 Create `resources/js/pages/sites/new/plan.tsx`:
   - Detection Summary card at top:
     - Framework icon + name + version
     - Server name + domain
@@ -1097,7 +1097,7 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - Back button to return to source page
 
 **Step 16.16: Frontend — Diagnostic Card component**
-- [ ] 16.16.1 Create `resources/js/components/diagnostic-card.tsx`:
+- [x] 16.16.1 Create `resources/js/components/diagnostic-card.tsx`:
   - Props: `severity`, `title`, `description`, `suggestion`, `steps[]`
   - Renders `border-l-4` card with severity-based colors:
     - error: `border-destructive bg-destructive/5`
@@ -1109,19 +1109,19 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
   - "How to fix" section with numbered steps in `font-mono text-xs`
 
 **Step 16.17: Frontend — Health Check Banner + deploy page integration**
-- [ ] 16.17.1 Create `resources/js/components/health-check-banner.tsx`:
+- [x] 16.17.1 Create `resources/js/components/health-check-banner.tsx`:
   - Success: green border, CheckCircle2 icon, "Your site is live at {url}", response time
   - Unhealthy: amber border, AlertTriangle icon, error description + suggestion + action buttons
   - Action buttons: `Button variant="outline" size="sm"` linking to relevant pages
-- [ ] 16.17.2 Update `resources/js/pages/deployments/show.tsx`:
+- [x] 16.17.2 Update `resources/js/pages/deployments/show.tsx`:
   - Render DiagnosticCard components from `deployment.diagnostics` array
   - Show HealthCheckBanner at top after deployment completes (success or unhealthy)
   - Diagnostic cards appear inline after the terminal log output
 
 **Step 16.18: Update existing navigation**
-- [ ] 16.18.1 Update "Add Site" / "New Site" buttons across the app to link to `/projects/{project}/sites/new` instead of `/projects/{project}/sites/create`
-- [ ] 16.18.2 Keep `/projects/{project}/sites/create` route and page for "Advanced setup" link
-- [ ] 16.18.3 Add Wayfinder route generation for new routes (`npm run wayfinder` or equivalent)
+- [x] 16.18.1 Update "Add Site" / "New Site" buttons across the app to link to `/projects/{project}/sites/new` instead of `/projects/{project}/sites/create`
+- [x] 16.18.2 Keep `/projects/{project}/sites/create` route and page for "Advanced setup" link
+- [x] 16.18.3 Add Wayfinder route generation for new routes (`npm run wayfinder` or equivalent)
 
 ### Verification Commands
 ```bash

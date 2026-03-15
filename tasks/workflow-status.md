@@ -16,10 +16,10 @@
 | 12 | Commit | `/smart-commit` | done | e0a02d8 — lint fixes |
 | 13 | Verify Tests | `/laravel-test` | done | 1018 tests pass — fixed wayfinder imports in 5 pages, npm run build clean |
 | 14 | Commit | `/smart-commit` | done | 417c385 — wayfinder fix + @vitest/coverage-v8 |
-| 15 | Security | `/security-check` | >> next << | |
-| 16 | Commit | `/smart-commit` | not yet | |
-| 17 | Review | `/review` | not yet | |
-| 18 | Commit | `/smart-commit` | not yet | |
-| 19 | Update | `/update-task` | not yet | |
-| 20 | Finalize | `/finish-feature` | not yet | |
+| 15 | Security | `/security-check` | done | 14 findings (3 critical, 4 high, 4 medium, 3 low) — all fixed |
+| 16 | Commit | `/smart-commit` | done | 188d48a — all 14 security fixes |
+| 17 | Review | `/review` | done | 1 warning (single-quoted string bug in CheckSiteHealth), 2 nitpicks — fixed, clean on attempt 2 |
+| 18 | Commit | `/smart-commit` | done | ecffa8c — review fixes: ProvisionWordPressDatabase action, dig command fix, mkdir checks, ZIP slip, 8 new tests |
+| 19 | Update | `/update-task` | done | Phase 16 marked complete — 57 checkboxes checked, progress logged |
+| 20 | Finalize | `/finish-feature` | >> next << | |
 | 21 | Release | `/release` | not yet | |
