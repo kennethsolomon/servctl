@@ -108,6 +108,12 @@ final class Site extends Model
         return $this->hasMany(SiteDomain::class);
     }
 
+    /** @return HasMany<SiteDomain, $this> */
+    public function siteDomains(): HasMany
+    {
+        return $this->domains();
+    }
+
     /** @return HasOne<Database, $this> */
     public function linkedDatabase(): HasOne
     {

@@ -11,16 +11,13 @@ use App\Actions\TestServerConnection;
 use App\Http\Requests\StoreServerRequest;
 use App\Jobs\BootstrapServer;
 use App\Models\Server;
+use App\Services\SshService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
-use Throwable;
 
 final class ServerController extends Controller
 {
@@ -36,7 +33,7 @@ final class ServerController extends Controller
         return Inertia::render('servers/create');
     }
 
-    public function store(StoreServerRequest $request, GenerateSshKeyPair $generateSshKeyPair): RedirectResponse
+    public function store(StoreServerRequest $request, GenerateSshKeyPair $generateSshKeyPair, SshService $sshService): RedirectResponse
     {
         $validated = $request->validated();
         $rootPassword = $validated['root_password'] ?? null;
@@ -47,24 +44,20 @@ final class ServerController extends Controller
 
         // Install public key via password if provided
         if ($rootPassword !== null && $rootPassword !== '') {
-            try {
-                $ssh = new SSH2($server->ip, $server->ssh_port);
-                $ssh->setTimeout(15);
+            $ssh = $sshService->connectWithPassword($server->ip, $server->ssh_port, $server->ssh_user, $rootPassword);
 
-                if ($ssh->login($server->ssh_user, $rootPassword)) {
-                    $safeKey = escapeshellarg($sshKey->public_key);
-                    $ssh->exec("mkdir -p ~/.ssh && echo {$safeKey} >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && chmod 700 ~/.ssh");
-                    $ssh->disconnect();
-                }
-            } catch (Throwable $e) {
+            if ($ssh) {
+                $safeKey = escapeshellarg($sshKey->public_key);
+                $ssh->exec("mkdir -p ~/.ssh && echo {$safeKey} >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && chmod 700 ~/.ssh");
+                $ssh->disconnect();
+            } else {
                 Log::warning('Password-based SSH key install failed', [
                     'server_id' => $server->id,
-                    'error' => $e->getMessage(),
                 ]);
             }
 
             // Auto-test connection and bootstrap if key was installed
-            $testResult = (new TestServerConnection)->handle($server);
+            $testResult = app(TestServerConnection::class)->handle($server);
 
             if ($testResult['success']) {
                 BootstrapServer::dispatch($server);
@@ -149,7 +142,7 @@ final class ServerController extends Controller
         ]);
     }
 
-    public function executeCommand(Request $request, Server $server): JsonResponse
+    public function executeCommand(Request $request, Server $server, SshService $sshService): JsonResponse
     {
         $this->authorize('update', $server);
 
@@ -157,35 +150,20 @@ final class ServerController extends Controller
             'command' => ['required', 'string', 'max:2000'],
         ]);
 
-        $sshKey = $server->sshKey;
+        $ssh = $sshService->connectToServer($server);
 
-        if (! $sshKey) {
-            return response()->json(['output' => 'No SSH key found for this server.', 'exit_code' => 1]);
+        if (! $ssh) {
+            return response()->json(['output' => 'SSH connection failed.', 'exit_code' => 1]);
         }
 
-        try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
+        $output = $ssh->exec($validated['command']);
+        $exitCode = $ssh->getExitStatus();
+        $ssh->disconnect();
 
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(30);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                return response()->json(['output' => 'SSH authentication failed.', 'exit_code' => 1]);
-            }
-
-            $output = $ssh->exec($validated['command']);
-            $exitCode = $ssh->getExitStatus();
-            $ssh->disconnect();
-
-            return response()->json([
-                'output' => $output,
-                'exit_code' => $exitCode,
-            ]);
-        } catch (Throwable $e) {
-            return response()->json(['output' => "Error: {$e->getMessage()}", 'exit_code' => 1]);
-        }
+        return response()->json([
+            'output' => $output,
+            'exit_code' => $exitCode,
+        ]);
     }
 
     public function destroy(Server $server): RedirectResponse

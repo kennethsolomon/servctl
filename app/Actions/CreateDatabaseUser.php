@@ -7,15 +7,17 @@ namespace App\Actions;
 use App\Models\Database;
 use App\Models\DatabaseUser;
 use App\Models\Server;
+use App\Services\SshService;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
-use phpseclib3\Crypt\Common\PrivateKey;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
 use Throwable;
 
 final class CreateDatabaseUser
 {
+    public function __construct(
+        private readonly SshService $sshService,
+    ) {}
+
     public function handle(Database $database, string $username, string $password): DatabaseUser
     {
         /** @var DatabaseUser $dbUser */
@@ -38,24 +40,13 @@ final class CreateDatabaseUser
             return;
         }
 
-        $sshKey = $server->sshKey;
+        $ssh = $this->sshService->connectToServer($server);
 
-        if (! $sshKey) {
+        if (! $ssh) {
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, (int) $server->ssh_port);
-            $ssh->setTimeout(30);
-
-            /** @var PrivateKey $privateKey */
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                return;
-            }
 
             $name = preg_replace('/[^a-zA-Z0-9_]/', '', $database->name);
             $safeUser = preg_replace('/[^a-zA-Z0-9_]/', '', $username);

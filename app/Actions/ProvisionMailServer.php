@@ -5,17 +5,24 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\Server;
-use Illuminate\Support\Facades\Crypt;
+use App\Services\SshService;
 use Illuminate\Support\Facades\Log;
-use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
 use RuntimeException;
 
 final class ProvisionMailServer
 {
+    public function __construct(
+        private readonly SshService $sshService,
+    ) {}
+
     public function execute(Server $server, bool $withSpamFiltering = false): void
     {
-        $ssh = $this->connect($server);
+        $ssh = $this->sshService->connectToServer($server, 300);
+
+        if (! $ssh) {
+            throw new RuntimeException('SSH authentication failed.');
+        }
 
         try {
             // Install Postfix + Dovecot + OpenDKIM
@@ -33,28 +40,6 @@ final class ProvisionMailServer
         } finally {
             $ssh->disconnect();
         }
-    }
-
-    private function connect(Server $server): SSH2
-    {
-        $sshKey = $server->sshKey;
-
-        if (! $sshKey) {
-            throw new RuntimeException('No SSH key found for server.');
-        }
-
-        $privateKey = PublicKeyLoader::load(
-            Crypt::decryptString($sshKey->private_key_encrypted)
-        );
-
-        $ssh = new SSH2($server->ip, $server->ssh_port);
-        $ssh->setTimeout(300);
-
-        if (! $ssh->login($server->ssh_user, $privateKey)) {
-            throw new RuntimeException('SSH authentication failed.');
-        }
-
-        return $ssh;
     }
 
     private function installPackages(SSH2 $ssh, bool $withSpamFiltering): void

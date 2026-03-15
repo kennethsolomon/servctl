@@ -6,35 +6,28 @@ namespace App\Actions;
 
 use App\Events\ServiceStatusUpdated;
 use App\Models\Server;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
+use App\Services\SshService;
 use phpseclib3\Net\SSH2;
 use Throwable;
 
 final class CheckServiceStatus
 {
+    public function __construct(
+        private readonly SshService $sshService,
+    ) {}
+
     /**
      * @return array<string, string>
      */
     public function handle(Server $server): array
     {
-        $sshKey = $server->sshKey;
+        $ssh = $this->sshService->connectToServer($server, 15);
 
-        if (! $sshKey) {
+        if (! $ssh) {
             return [];
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(15);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                return [];
-            }
 
             $services = [];
 

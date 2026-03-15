@@ -9,6 +9,7 @@ use App\Actions\InstallRuntime;
 use App\Actions\ProvisionSite;
 use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
+use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,8 +18,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
 use Throwable;
 
 final class DeploySite implements ShouldQueue
@@ -29,46 +28,30 @@ final class DeploySite implements ShouldQueue
         public Deployment $deployment,
     ) {}
 
-    public function handle(): void
+    public function handle(SshService $sshService): void
     {
         $startTime = Carbon::now();
         $site = $this->deployment->site;
         $server = $site->server;
-        $sshKey = $server->sshKey;
         $log = '';
 
         $this->deployment->update(['status' => 'running']);
         $this->broadcastLog('', 'running');
 
-        if (! $sshKey) {
+        $ssh = $sshService->connectToServer($server, 120);
+
+        if (! $ssh) {
             $this->deployment->update([
                 'status' => 'failed',
-                'log' => 'No SSH key found for server.',
-                'duration' => 0,
+                'log' => 'SSH connection failed.',
+                'duration' => $startTime->diffInSeconds(Carbon::now()),
             ]);
-            $this->broadcastLog('No SSH key found for server.', 'failed');
+            $this->broadcastLog('SSH connection failed.', 'failed');
 
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(120);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                $this->deployment->update([
-                    'status' => 'failed',
-                    'log' => 'SSH authentication failed.',
-                    'duration' => $startTime->diffInSeconds(Carbon::now()),
-                ]);
-                $this->broadcastLog('SSH authentication failed.', 'failed');
-
-                return;
-            }
 
             $domain = $site->domain;
             $branch = $site->branch ?? 'main';

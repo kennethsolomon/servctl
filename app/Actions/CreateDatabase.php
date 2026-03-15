@@ -4,38 +4,28 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
-use Throwable;
 use App\Models\Database;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
+use App\Services\SshService;
+use Throwable;
 
 final class CreateDatabase
 {
+    public function __construct(
+        private readonly SshService $sshService,
+    ) {}
+
     public function handle(Database $database): void
     {
         $server = $database->server;
-        $sshKey = $server->sshKey;
+        $ssh = $this->sshService->connectToServer($server);
 
-        if (! $sshKey) {
+        if (! $ssh) {
             $database->update(['status' => 'failed']);
 
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(30);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                $database->update(['status' => 'failed']);
-
-                return;
-            }
 
             $name = preg_replace('/[^a-zA-Z0-9_]/', '', $database->name);
 

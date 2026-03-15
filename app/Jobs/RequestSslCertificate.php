@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Throwable;
 use App\Models\Site;
+use App\Services\SshService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
+use Throwable;
 
 final class RequestSslCertificate implements ShouldQueue
 {
@@ -24,32 +22,20 @@ final class RequestSslCertificate implements ShouldQueue
         public Site $site,
     ) {}
 
-    public function handle(): void
+    public function handle(SshService $sshService): void
     {
         $site = $this->site;
         $server = $site->server;
-        $sshKey = $server->sshKey;
 
-        if (! $sshKey) {
+        $ssh = $sshService->connectToServer($server, 60);
+
+        if (! $ssh) {
             $site->update(['ssl_status' => 'failed']);
 
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(60);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                $site->update(['ssl_status' => 'failed']);
-
-                return;
-            }
-
             $domain = escapeshellarg($site->domain);
             $output = $ssh->exec("certbot --nginx -d {$domain} --non-interactive --agree-tos --email admin@{$site->domain} --redirect 2>&1");
 

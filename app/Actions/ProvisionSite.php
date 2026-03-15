@@ -5,37 +5,27 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\Site;
-use Illuminate\Support\Facades\Crypt;
-use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Net\SSH2;
+use App\Services\SshService;
 use Throwable;
 
 final class ProvisionSite
 {
+    public function __construct(
+        private readonly SshService $sshService,
+    ) {}
+
     public function execute(Site $site): void
     {
         $server = $site->server;
-        $sshKey = $server->sshKey;
+        $ssh = $this->sshService->connectToServer($server);
 
-        if (! $sshKey) {
+        if (! $ssh) {
             $site->update(['status' => 'failed']);
 
             return;
         }
 
         try {
-            $privateKey = PublicKeyLoader::load(
-                Crypt::decryptString($sshKey->private_key_encrypted)
-            );
-
-            $ssh = new SSH2($server->ip, $server->ssh_port);
-            $ssh->setTimeout(30);
-
-            if (! $ssh->login($server->ssh_user, $privateKey)) {
-                $site->update(['status' => 'failed']);
-
-                return;
-            }
 
             $domain = $site->domain;
             $safeDomain = escapeshellarg($domain);
