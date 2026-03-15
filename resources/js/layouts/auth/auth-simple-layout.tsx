@@ -16,9 +16,7 @@ export default function AuthSimpleLayout({
                             href={home()}
                             className="flex items-center gap-2.5 font-medium"
                         >
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                                <span className="font-mono text-lg font-bold">S</span>
-                            </div>
+                            <img src="/images/servctl-logo.png" alt="servctl" className="h-9 w-9 object-contain" />
                             <span className="font-mono text-xl font-semibold">servctl</span>
                         </Link>
 
