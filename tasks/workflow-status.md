@@ -19,7 +19,7 @@
 | 15 | Security (/security-check) | done | 0 issues — all 6 findings fixed/accepted |
 | 16 | Commit (/smart-commit) | done | 30e3988 — security fixes |
 | 17 | Review (/review) | done | 0 critical/warning, 3 nitpicks fixed |
-| 18 | Commit (/smart-commit) | >> next << | |
-| 19 | Update | | |
-| 20 | Finalize (/finish-feature) | | |
-| 21 | Release (/release) | | |
+| 18 | Commit (/smart-commit) | done | 12b4648 — nitpick fixes |
+| 19 | Update | done | Phase 14 marked complete in todo.md |
+| 20 | Finalize (/finish-feature) | done | PR #3 created |
+| 21 | Release (/release) | >> next << | |
