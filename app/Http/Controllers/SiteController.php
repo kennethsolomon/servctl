@@ -135,6 +135,35 @@ final class SiteController extends Controller
         return to_route('projects.show', $project);
     }
 
+    public function updateWorkerSettings(Request $request, Project $project, Site $site): RedirectResponse
+    {
+        $this->authorize('update', $site);
+
+        if ($site->worker_enabled) {
+            return back()->with('flash', ['message' => 'Stop the worker before changing settings.']);
+        }
+
+        $isLaravel = in_array($site->type, ['laravel', 'laravel-echo'], true);
+
+        if ($isLaravel) {
+            $validated = $request->validate([
+                'worker_connection' => ['required', 'string', 'in:redis,database,sqs,beanstalkd'],
+                'worker_queue' => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z0-9_,\-]+$/'],
+                'worker_tries' => ['required', 'integer', 'min:1', 'max:100'],
+                'worker_timeout' => ['required', 'integer', 'min:0', 'max:86400'],
+                'worker_sleep' => ['required', 'integer', 'min:0', 'max:60'],
+            ]);
+        } else {
+            $validated = $request->validate([
+                'worker_command' => ['required', 'string', 'max:500', 'regex:/^[^;&|`$()]+$/'],
+            ]);
+        }
+
+        $site->update($validated);
+
+        return back()->with('flash', ['message' => 'Worker settings saved.']);
+    }
+
     public function startWorker(Project $project, Site $site, ManageWorker $manageWorker): RedirectResponse
     {
         $this->authorize('update', $site);

@@ -17,6 +17,10 @@ final readonly class ManageWorker
 
     private const ALLOWED_CONNECTIONS = ['redis', 'database', 'sync', 'sqs', 'beanstalkd'];
 
+    private const LARAVEL_TYPES = ['laravel', 'laravel-echo'];
+
+    private const NODE_TYPES = ['nextjs', 'nuxtjs', 'nodejs'];
+
     public function start(Site $site): void
     {
         $ssh = $this->connect($site);
@@ -25,26 +29,13 @@ final readonly class ManageWorker
             return;
         }
 
-        $safeDomain = escapeshellarg($site->domain);
-
-        $connection = $site->worker_connection ?? 'redis';
-        if (! in_array($connection, self::ALLOWED_CONNECTIONS, true)) {
-            $connection = 'redis';
+        if (in_array($site->type, self::LARAVEL_TYPES, true)) {
+            $this->startLaravel($ssh, $site);
+        } elseif (in_array($site->type, self::NODE_TYPES, true)) {
+            $this->startNode($ssh, $site);
         }
 
-        $queue = $site->worker_queue ?? 'default';
-        if (! preg_match('/^[a-zA-Z0-9_,\-]+$/', (string) $queue)) {
-            $queue = 'default';
-        }
-
-        $tries = max(1, (int) ($site->worker_tries ?? 3));
-
-        $safeConnection = escapeshellarg($connection);
-        $safeQueue = escapeshellarg($queue);
-
-        $ssh->exec("cd /home/deploy/{$safeDomain}/current && nohup php artisan queue:work {$safeConnection} --queue={$safeQueue} --tries={$tries} > /dev/null 2>&1 &");
         $ssh->disconnect();
-
         $site->update(['worker_enabled' => true]);
     }
 
@@ -56,11 +47,14 @@ final readonly class ManageWorker
             return;
         }
 
-        $safeDomain = escapeshellarg($site->domain);
+        if (in_array($site->type, self::NODE_TYPES, true)) {
+            $this->stopNode($ssh, $site);
+        } else {
+            $safeDomain = escapeshellarg($site->domain);
+            $ssh->exec('pkill -f '.escapeshellarg("queue:work.*{$site->domain}"));
+        }
 
-        $ssh->exec('pkill -f '.escapeshellarg("queue:work.*{$site->domain}"));
         $ssh->disconnect();
-
         $site->update(['worker_enabled' => false]);
     }
 
@@ -78,10 +72,63 @@ final readonly class ManageWorker
             return false;
         }
 
-        $output = trim($ssh->exec('pgrep -f '.escapeshellarg("queue:work.*{$site->domain}").' | head -1'));
+        if (in_array($site->type, self::NODE_TYPES, true)) {
+            $workerName = escapeshellarg("{$site->domain}-worker");
+            $output = trim($ssh->exec("pm2 show {$workerName} 2>/dev/null | grep -c 'online'"));
+        } else {
+            $output = trim($ssh->exec('pgrep -f '.escapeshellarg("queue:work.*{$site->domain}").' | head -1'));
+        }
+
         $ssh->disconnect();
 
-        return $output !== '';
+        return $output !== '' && $output !== '0';
+    }
+
+    private function startLaravel(SSH2 $ssh, Site $site): void
+    {
+        $safeDomain = escapeshellarg($site->domain);
+
+        $connection = $site->worker_connection ?? 'redis';
+        if (! in_array($connection, self::ALLOWED_CONNECTIONS, true)) {
+            $connection = 'redis';
+        }
+
+        $queue = $site->worker_queue ?? 'default';
+        if (! preg_match('/^[a-zA-Z0-9_,\-]+$/', (string) $queue)) {
+            $queue = 'default';
+        }
+
+        $tries = max(1, (int) ($site->worker_tries ?? 3));
+        $timeout = max(0, (int) ($site->worker_timeout ?? 90));
+        $sleep = max(0, (int) ($site->worker_sleep ?? 3));
+
+        $safeConnection = escapeshellarg($connection);
+        $safeQueue = escapeshellarg($queue);
+
+        $ssh->exec("cd /home/deploy/{$safeDomain}/current && nohup php artisan queue:work {$safeConnection} --queue={$safeQueue} --tries={$tries} --timeout={$timeout} --sleep={$sleep} > /dev/null 2>&1 &");
+    }
+
+    private function startNode(SSH2 $ssh, Site $site): void
+    {
+        $command = $site->worker_command;
+
+        if (empty($command)) {
+            return;
+        }
+
+        $safeDomain = escapeshellarg($site->domain);
+        $workerName = escapeshellarg("{$site->domain}-worker");
+        $safeCommand = escapeshellarg($command);
+        $cwd = "/home/deploy/{$site->domain}/current";
+        $safeCwd = escapeshellarg($cwd);
+
+        $ssh->exec("cd {$safeCwd} && pm2 start {$safeCommand} --name {$workerName} --cwd {$safeCwd} 2>/dev/null");
+    }
+
+    private function stopNode(SSH2 $ssh, Site $site): void
+    {
+        $workerName = escapeshellarg("{$site->domain}-worker");
+        $ssh->exec("pm2 delete {$workerName} 2>/dev/null");
     }
 
     private function connect(Site $site): ?SSH2

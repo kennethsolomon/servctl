@@ -49,6 +49,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('projects/{project}/sites/{site}/deployments/{deployment}', [DeployController::class, 'show'])->name('projects.deployments.show');
     Route::post('projects/{project}/sites/{site}/deployments/{deployment}/rollback', [DeployController::class, 'rollback'])->name('projects.deployments.rollback');
 
+    Route::put('projects/{project}/sites/{site}/worker/settings', [SiteController::class, 'updateWorkerSettings'])->name('projects.sites.worker.settings');
     Route::post('projects/{project}/sites/{site}/worker/start', [SiteController::class, 'startWorker'])->name('projects.sites.worker.start');
     Route::post('projects/{project}/sites/{site}/worker/stop', [SiteController::class, 'stopWorker'])->name('projects.sites.worker.stop');
     Route::post('projects/{project}/sites/{site}/scheduler/enable', [SiteController::class, 'enableScheduler'])->name('projects.sites.scheduler.enable');

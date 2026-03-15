@@ -1225,4 +1225,126 @@ final class SiteTest extends TestCase
         $this->get(route('projects.sites.settings', [$project, $site]))->assertRedirect(route('login'));
         $this->get(route('projects.sites.logs', [$project, $site]))->assertRedirect(route('login'));
     }
+
+    // --- Worker Settings ---
+
+    public function test_it_can_save_laravel_worker_settings(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'type' => 'laravel',
+            'worker_enabled' => false,
+        ]);
+
+        $response = $this->actingAs($user)->put(route('projects.sites.worker.settings', [$project, $site]), [
+            'worker_connection' => 'database',
+            'worker_queue' => 'emails,notifications',
+            'worker_tries' => 5,
+            'worker_timeout' => 120,
+            'worker_sleep' => 5,
+        ]);
+
+        $response->assertRedirect();
+        $site->refresh();
+        $this->assertEquals('database', $site->worker_connection);
+        $this->assertEquals('emails,notifications', $site->worker_queue);
+        $this->assertEquals(5, $site->worker_tries);
+        $this->assertEquals(120, $site->worker_timeout);
+        $this->assertEquals(5, $site->worker_sleep);
+    }
+
+    public function test_it_can_save_node_worker_settings(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'type' => 'nodejs',
+            'worker_enabled' => false,
+        ]);
+
+        $response = $this->actingAs($user)->put(route('projects.sites.worker.settings', [$project, $site]), [
+            'worker_command' => 'node worker.js',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertEquals('node worker.js', $site->fresh()->worker_command);
+    }
+
+    public function test_it_rejects_worker_settings_while_running(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'type' => 'laravel',
+            'worker_enabled' => true,
+        ]);
+
+        $response = $this->actingAs($user)->put(route('projects.sites.worker.settings', [$project, $site]), [
+            'worker_connection' => 'redis',
+            'worker_queue' => 'default',
+            'worker_tries' => 3,
+            'worker_timeout' => 90,
+            'worker_sleep' => 3,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.message', 'Stop the worker before changing settings.');
+    }
+
+    public function test_it_rejects_node_command_with_shell_metacharacters(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'type' => 'nodejs',
+            'worker_enabled' => false,
+        ]);
+
+        $response = $this->actingAs($user)->put(route('projects.sites.worker.settings', [$project, $site]), [
+            'worker_command' => 'node worker.js && rm -rf /',
+        ]);
+
+        $response->assertSessionHasErrors('worker_command');
+    }
+
+    public function test_it_rejects_invalid_laravel_connection(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'type' => 'laravel',
+            'worker_enabled' => false,
+        ]);
+
+        $response = $this->actingAs($user)->put(route('projects.sites.worker.settings', [$project, $site]), [
+            'worker_connection' => 'invalid',
+            'worker_queue' => 'default',
+            'worker_tries' => 3,
+            'worker_timeout' => 90,
+            'worker_sleep' => 3,
+        ]);
+
+        $response->assertSessionHasErrors('worker_connection');
+    }
 }
