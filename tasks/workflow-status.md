@@ -17,9 +17,9 @@
 | 13 | Commit (/smart-commit) | done | 4215480 — 12 new tests |
 | 14 | Debug (/debug) | skipped | No issues during implementation |
 | 15 | Security (/security-check) | done | 0 issues — all 6 findings fixed/accepted |
-| 16 | Commit (/smart-commit) | >> next << | |
-| 17 | Review (/review) | | |
-| 18 | Commit (/smart-commit) | | |
+| 16 | Commit (/smart-commit) | done | 30e3988 — security fixes |
+| 17 | Review (/review) | done | 0 critical/warning, 3 nitpicks fixed |
+| 18 | Commit (/smart-commit) | >> next << | |
 | 19 | Update | | |
 | 20 | Finalize (/finish-feature) | | |
 | 21 | Release (/release) | | |

@@ -129,20 +129,29 @@ final class ActivityLogTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user);
 
-        // ActivityLog model does NOT use LogsActivity trait
-        // Manually call the observer with a model that doesn't have the trait
+        // User model does NOT use LogsActivity trait — creating one via Eloquent
+        // should NOT produce an activity log (the observer checks for the trait)
+        $countBefore = ActivityLog::count();
+
+        User::factory()->create();
+
+        // Only the factory-created user itself should not generate an activity log
+        // (User model has no LogsActivity trait)
+        $this->assertDatabaseMissing('activity_logs', [
+            'action' => 'user.created',
+        ]);
+
+        // Also verify via direct observer call for explicit coverage
         $observer = new ActivityLogObserver;
         $activityLog = new ActivityLog([
             'user_id' => $user->id,
             'action' => 'test',
         ]);
 
-        // Should not throw, just return early
         $observer->created($activityLog);
         $observer->updated($activityLog);
         $observer->deleted($activityLog);
 
-        // No activity log should be created for ActivityLog model
         $this->assertDatabaseMissing('activity_logs', [
             'action' => 'activity_log.created',
         ]);
