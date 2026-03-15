@@ -28,6 +28,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\File;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -424,8 +426,8 @@ final class SiteController extends Controller
         $this->authorize('view', $project);
 
         $validated = $request->validate([
-            'server_id' => ['required', 'exists:servers,id'],
-            'repository' => ['required', 'string', 'url'],
+            'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $request->user()?->id)],
+            'repository' => ['required', 'string', 'url', 'starts_with:https://,http://'],
             'branch' => ['nullable', 'string'],
             'domain' => ['nullable', 'string'],
         ]);
@@ -439,9 +441,15 @@ final class SiteController extends Controller
         $safeRepo = escapeshellarg((string) $validated['repository']);
         $safeTempDir = escapeshellarg($tempDir);
 
-        exec("git clone --depth=1 -b {$safeBranch} {$safeRepo} {$safeTempDir} 2>/dev/null");
+        try {
+            exec("git clone --depth=1 -b {$safeBranch} {$safeRepo} {$safeTempDir} 2>/dev/null");
 
-        $plan = $scanProject->execute($tempDir);
+            $plan = $scanProject->execute($tempDir);
+        } finally {
+            if (is_dir($tempDir)) {
+                File::deleteDirectory($tempDir);
+            }
+        }
 
         return Inertia::render('sites/new/plan', [
             'project' => $project,

@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Database;
 use App\Models\DatabaseUser;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use phpseclib3\Net\SSH2;
@@ -25,7 +26,13 @@ final class GenerateWpConfig
         }
 
         $dbName = $database->name;
-        $dbUser = $dbUser->username;
+        $dbUserName = $dbUser->username;
+        $dbPassword = '';
+        try {
+            $dbPassword = Crypt::decryptString($dbUser->password_encrypted);
+        } catch (Throwable) {
+            // password stays empty if decryption fails (e.g., no password was stored)
+        }
         $dbHost = '127.0.0.1';
 
         // Fetch WordPress salts; fall back to random strings if API unavailable
@@ -33,8 +40,8 @@ final class GenerateWpConfig
 
         $config = (string) $sample;
         $config = str_replace('database_name_here', $dbName, $config);
-        $config = str_replace('username_here', $dbUser, $config);
-        $config = str_replace('password_here', '', $config);
+        $config = str_replace('username_here', $dbUserName, $config);
+        $config = str_replace('password_here', $dbPassword, $config);
         $config = str_replace('localhost', $dbHost, $config);
 
         // Replace salt placeholder block

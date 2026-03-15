@@ -8,6 +8,8 @@ use App\Actions\ScanProject;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use ZipArchive;
@@ -29,7 +31,7 @@ final class UploadController extends Controller
         $this->authorize('view', $project);
 
         $request->validate([
-            'server_id' => ['required', 'exists:servers,id'],
+            'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $request->user()?->id)],
             'file' => ['required', 'file', 'mimes:zip', 'max:512000'],
         ]);
 
@@ -40,13 +42,28 @@ final class UploadController extends Controller
         $tempDir = sys_get_temp_dir().'/servctl_upload_'.uniqid();
         mkdir($tempDir);
 
-        $zip = new ZipArchive;
-        if ($zip->open($file->getPathname()) === true) {
-            $zip->extractTo($tempDir);
-            $zip->close();
-        }
+        try {
+            $zip = new ZipArchive;
+            if ($zip->open($file->getPathname()) === true) {
+                // Zip slip prevention — reject entries with absolute paths or traversal sequences
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    $name = $zip->getNameIndex($i);
+                    if ($name !== false && (str_starts_with($name, '/') || str_contains($name, '..'))) {
+                        $zip->close();
+                        abort(422, 'The uploaded ZIP contains invalid file paths.');
+                    }
+                }
+                $zip->extractTo($tempDir);
+                $zip->close();
+            }
 
-        $plan = $scanProject->execute($tempDir);
+            $plan = $scanProject->execute($tempDir);
+        } finally {
+            // Belt-and-suspenders: clean up if scanProject didn't (e.g., zip validation threw before execute)
+            if (is_dir($tempDir)) {
+                File::deleteDirectory($tempDir);
+            }
+        }
 
         return Inertia::render('sites/new/plan', [
             'project' => $project,

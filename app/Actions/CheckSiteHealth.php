@@ -13,6 +13,11 @@ final class CheckSiteHealth
 {
     public function execute(Site $site): ?DiagnosticResult
     {
+        // SSRF prevention — skip health check for private/loopback/link-local IPs
+        if ($this->isPrivateHost($site->url)) {
+            return null;
+        }
+
         try {
             $response = Http::timeout(10)->get($site->url);
 
@@ -51,6 +56,22 @@ final class CheckSiteHealth
                 ],
             );
         }
+    }
+
+    private function isPrivateHost(string $url): bool
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+
+        if (! is_string($host) || $host === '') {
+            return true;
+        }
+
+        if (! filter_var($host, FILTER_VALIDATE_IP)) {
+            return false; // domain name — allow
+        }
+
+        // Block private (RFC 1918), loopback, and link-local (169.254.x / AWS metadata)
+        return ! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
     }
 
     private function diagnosticForStatus(int $status): DiagnosticResult

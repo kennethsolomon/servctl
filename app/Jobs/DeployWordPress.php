@@ -122,7 +122,7 @@ final class DeployWordPress implements ShouldQueue
             $this->broadcastLog('WordPress deployed. Visit your site to complete setup.', 'success');
         } catch (Throwable $e) {
             Log::error('WordPress deploy failed', ['deployment_id' => $this->deployment->id, 'error' => $e->getMessage()]);
-            $log .= "\nDeployment failed: {$e->getMessage()}\n";
+            $log .= "\nDeployment failed. Check server connectivity and configuration.\n";
 
             $this->deployment->update([
                 'status' => 'failed',

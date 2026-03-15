@@ -13,10 +13,10 @@
 | 9 | Implement | `/execute-plan` | done | 18 steps complete — 1018 tests pass (3113 assertions) |
 | 10 | Commit | `/smart-commit` | done | 5d0dc50 — 44 files, 4061 insertions |
 | 11 | Lint | `/laravel-lint` | done | Pint clean, PHPStan 0 errors, Rector 0 changes — clean on attempt 2 |
-| 12 | Commit | `/smart-commit` | >> next << | |
-| 13 | Verify Tests | `/laravel-test` | not yet | |
-| 14 | Commit | `/smart-commit` | not yet | |
-| 15 | Security | `/security-check` | not yet | |
+| 12 | Commit | `/smart-commit` | done | e0a02d8 — lint fixes |
+| 13 | Verify Tests | `/laravel-test` | done | 1018 tests pass — fixed wayfinder imports in 5 pages, npm run build clean |
+| 14 | Commit | `/smart-commit` | done | 417c385 — wayfinder fix + @vitest/coverage-v8 |
+| 15 | Security | `/security-check` | >> next << | |
 | 16 | Commit | `/smart-commit` | not yet | |
 | 17 | Review | `/review` | not yet | |
 | 18 | Commit | `/smart-commit` | not yet | |

@@ -8,6 +8,8 @@ use App\Actions\ScanProject;
 use App\Models\Project;
 use App\Templates\TemplateRegistry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,23 +33,29 @@ final class TemplateController extends Controller
         $validSlugs = array_map(fn ($t) => $t->slug(), TemplateRegistry::all());
 
         $validated = $request->validate([
-            'server_id' => ['required', 'exists:servers,id'],
-            'template_slug' => ['required', 'string', 'in:' . implode(',', $validSlugs)],
+            'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $request->user()?->id)],
+            'template_slug' => ['required', 'string', 'in:'.implode(',', $validSlugs)],
             'domain' => ['nullable', 'string'],
         ]);
 
         $template = TemplateRegistry::find($validated['template_slug']);
 
         // Create a temp dir with minimal markers for the scanner
-        $tempDir = sys_get_temp_dir() . '/servctl_template_' . uniqid();
+        $tempDir = sys_get_temp_dir().'/servctl_template_'.uniqid();
         mkdir($tempDir);
 
-        // For WordPress, place wp-config-sample.php so scanner detects it
-        if ($validated['template_slug'] === 'wordpress') {
-            file_put_contents($tempDir . '/wp-config-sample.php', '<?php');
-        }
+        try {
+            // For WordPress, place wp-config-sample.php so scanner detects it
+            if ($validated['template_slug'] === 'wordpress') {
+                file_put_contents($tempDir.'/wp-config-sample.php', '<?php');
+            }
 
-        $plan = $scanProject->execute($tempDir);
+            $plan = $scanProject->execute($tempDir);
+        } finally {
+            if (is_dir($tempDir)) {
+                File::deleteDirectory($tempDir);
+            }
+        }
 
         return Inertia::render('sites/new/plan', [
             'project' => $project,

@@ -29,7 +29,7 @@ final class DiagnoseDeployment
         }
 
         if ($results === []) {
-            $results[] = $this->fallback($errorOutput);
+            $results[] = $this->fallback();
         }
 
         return $results;
@@ -142,10 +142,8 @@ final class DiagnoseDeployment
         ];
     }
 
-    private function fallback(string $errorOutput): DiagnosticResult
+    private function fallback(): DiagnosticResult
     {
-        $preview = mb_substr($errorOutput, 0, 200);
-
         return new DiagnosticResult(
             severity: 'error',
             title: 'Deployment Error',
@@ -154,7 +152,6 @@ final class DiagnoseDeployment
             steps: [
                 'Review the complete deployment log above',
                 'SSH into the server and check system logs: `sudo journalctl -xe`',
-                "Error preview: {$preview}",
             ],
         );
     }
