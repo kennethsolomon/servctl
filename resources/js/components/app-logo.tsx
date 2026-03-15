@@ -1,9 +1,7 @@
 export default function AppLogo() {
     return (
         <>
-            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <span className="font-mono text-base font-bold">S</span>
-            </div>
+            <img src="/images/servctl-logo.png" alt="servctl" className="size-8 object-contain" />
             <div className="ml-1 grid flex-1 text-left text-sm">
                 <span className="mb-0.5 truncate leading-tight font-semibold font-mono">
                     servctl

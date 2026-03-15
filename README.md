@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/favicon.svg" alt="servctl" width="80">
+  <img src="public/images/servctl-logo.png" alt="servctl" width="200">
 </p>
 
 <h1 align="center">servctl</h1>
