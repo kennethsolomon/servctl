@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class ProviderCredential extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'user_id',
         'provider',
@@ -23,5 +26,10 @@ final class ProviderCredential extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function activityProperties(): array
+    {
+        return ['provider' => $this->provider, 'label' => $this->label];
     }
 }

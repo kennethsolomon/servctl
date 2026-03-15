@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\GenerateDkimKeyPair;
+use App\Actions\LogActivity;
 use App\Actions\RemoveMailAlias;
 use App\Actions\RemoveMailbox;
 use App\Actions\RemoveMailDomain;
@@ -152,6 +153,8 @@ final class MailController extends Controller
 
         $mailDomain->update(['dns_verified' => $allPassed]);
 
+        LogActivity::log('mail_domain.dns_verified', $mailDomain, ['domain' => $mailDomain->domain, 'passed' => $allPassed]);
+
         // Auto-request TLS cert when DNS passes and mail is provisioned
         if ($allPassed && $mailDomain->mail_mode !== MailMode::None && $mailDomain->mail_server_provisioned) {
             RequestMailCertificateJob::dispatch($mailDomain);
@@ -175,6 +178,8 @@ final class MailController extends Controller
             'dns_verified' => false,
         ]);
         $mailDomain->forceFill(['dkim_private_key_encrypted' => $dkim->privateKeyEncrypted])->save();
+
+        LogActivity::log('mail_domain.dkim_regenerated', $mailDomain, ['domain' => $mailDomain->domain]);
 
         return back()->with('flash', ['message' => 'DKIM key regenerated. Update your DNS records.']);
     }
@@ -220,6 +225,12 @@ final class MailController extends Controller
         if ($newMode !== MailMode::None) {
             ProvisionMailServerJob::dispatch($mailDomain);
         }
+
+        LogActivity::log('mail_domain.mode_changed', $mailDomain, [
+            'domain' => $mailDomain->domain,
+            'from' => $oldMode instanceof MailMode ? $oldMode->value : (string) $oldMode,
+            'to' => $newMode->value,
+        ]);
 
         $message = match ($newMode) {
             MailMode::None => 'Mail services disabled.',
@@ -313,6 +324,11 @@ final class MailController extends Controller
             'mail_mode' => $enabling ? MailMode::Full : MailMode::Standard,
         ]);
 
+        LogActivity::log('mail_domain.spam_filtering_toggled', $mailDomain, [
+            'domain' => $mailDomain->domain,
+            'enabled' => $enabling,
+        ]);
+
         ToggleSpamFilteringJob::dispatch($mailDomain, $enabling);
 
         $message = $enabling
@@ -330,6 +346,8 @@ final class MailController extends Controller
 
         $mailDomain->update(['webmail_enabled' => true]);
 
+        LogActivity::log('mail_domain.webmail_toggled', $mailDomain, ['domain' => $mailDomain->domain, 'enabled' => true]);
+
         ToggleWebmailJob::dispatch($mailDomain, true);
 
         return back()->with('flash', ['message' => 'Webmail is being enabled. Roundcube will be installed.']);
@@ -340,6 +358,8 @@ final class MailController extends Controller
         $this->authorize('update', $mailDomain);
 
         $mailDomain->update(['webmail_enabled' => false]);
+
+        LogActivity::log('mail_domain.webmail_toggled', $mailDomain, ['domain' => $mailDomain->domain, 'enabled' => false]);
 
         ToggleWebmailJob::dispatch($mailDomain, false);
 

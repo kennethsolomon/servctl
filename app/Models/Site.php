@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 final class Site extends Model
 {
     use HasFactory;
+    use LogsActivity;
 
     protected $fillable = [
         'server_id',
@@ -110,5 +112,10 @@ final class Site extends Model
     public function linkedDatabase(): HasOne
     {
         return $this->hasOne(Database::class, 'linked_site_id');
+    }
+
+    public function activityProperties(): array
+    {
+        return ['domain' => $this->domain, 'type' => $this->type];
     }
 }

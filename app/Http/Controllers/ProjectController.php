@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\LogActivity;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\Deployment;
 use App\Models\Project;
@@ -57,8 +56,6 @@ final class ProjectController extends Controller
     public function store(StoreProjectRequest $request): RedirectResponse
     {
         $project = $request->user()->projects()->create($request->validated());
-
-        LogActivity::log('project.created', $project, ['name' => $project->name]);
 
         return to_route('projects.show', $project)
             ->with('flash', ['message' => 'Project created.']);
@@ -114,8 +111,6 @@ final class ProjectController extends Controller
     public function destroy(Project $project): RedirectResponse
     {
         $this->authorize('delete', $project);
-
-        LogActivity::log('project.deleted', $project, ['name' => $project->name]);
 
         $project->delete();
 

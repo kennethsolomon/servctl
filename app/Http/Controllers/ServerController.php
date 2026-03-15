@@ -45,8 +45,6 @@ final class ServerController extends Controller
         $server = $request->user()->servers()->create($validated);
         $sshKey = $generateSshKeyPair->handle($server);
 
-        LogActivity::log('server.created', $server, ['name' => $server->name, 'ip' => $server->ip]);
-
         // Install public key via password if provided
         if ($rootPassword !== null && $rootPassword !== '') {
             try {
@@ -105,12 +103,16 @@ final class ServerController extends Controller
 
         $result = $testServerConnection->handle($server);
 
+        LogActivity::log('server.connection_tested', $server, ['name' => $server->name, 'success' => $result['success']]);
+
         return response()->json($result);
     }
 
     public function bootstrap(Server $server): RedirectResponse
     {
         $this->authorize('update', $server);
+
+        LogActivity::log('server.bootstrap_started', $server, ['name' => $server->name]);
 
         BootstrapServer::dispatch($server);
 
@@ -189,8 +191,6 @@ final class ServerController extends Controller
     public function destroy(Server $server): RedirectResponse
     {
         $this->authorize('delete', $server);
-
-        LogActivity::log('server.deleted', $server, ['name' => $server->name, 'ip' => $server->ip]);
 
         $server->delete();
 

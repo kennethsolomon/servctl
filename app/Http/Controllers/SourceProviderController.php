@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\LogActivity;
 use App\Models\SourceProvider;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -51,7 +52,7 @@ final class SourceProviderController extends Controller
         /** @var SocialiteUser $socialUser */
         $socialUser = Socialite::driver($provider)->user();
 
-        $user->sourceProviders()->updateOrCreate(
+        $sourceProvider = $user->sourceProviders()->updateOrCreate(
             [
                 'provider' => $provider,
                 'provider_user_id' => (string) $socialUser->getId(),
@@ -64,6 +65,11 @@ final class SourceProviderController extends Controller
                 'expires_at' => $socialUser->expiresIn ? now()->addSeconds((int) $socialUser->expiresIn) : null,
             ],
         );
+
+        LogActivity::log('source_provider.connected', $sourceProvider, [
+            'provider' => $provider,
+            'name' => $socialUser->getName() ?? $socialUser->getNickname() ?? 'Unknown',
+        ]);
 
         return to_route('source-providers.index')
             ->with('flash', ['message' => 'GitHub account connected.']);

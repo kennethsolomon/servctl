@@ -569,3 +569,130 @@ php artisan migrate    # New migration applies cleanly
 ### Risks / Unknowns
 - **Job chaining for site creation + DB creation:** Using `Bus::chain()` — `CreateDatabaseJob` runs first, then `LinkDatabaseToSiteJob` writes env vars only after DB + user are ready. If the chain fails midway, the database exists but isn't linked — user can retry linking manually from the site detail page.
 - **Auto-generated username uniqueness:** `{dbname}_user` could collide if a user creates the same DB name on different servers. This is fine — MySQL/PostgreSQL users are per-server, not global.
+
+---
+
+## Phase 14: Comprehensive Activity Logging
+
+### Goal
+Expand activity logging from 7 actions to full coverage of all user-facing operations using a model observer for CRUD + manual logging for custom actions. Add pagination and resource/action type filtering to the activity page.
+
+### Constraints (from lessons + findings)
+- Write tests during implementation (lesson: never defer tests)
+- Follow existing Action pattern — `LogActivity::log()` stays as the core logging method
+- Observer must handle missing auth context (queued jobs) — accept optional `$userId`
+- Remove existing manual `LogActivity::log()` CRUD calls to avoid duplicates once observer handles them
+- No over-engineering — trait + observer, not a full event-sourcing system
+
+### Plan
+
+**Step 14.1: `LogsActivity` trait + `ActivityLogObserver`**
+- [ ] 14.1.1 Create `app/Concerns/LogsActivity.php` trait:
+  - Requires `activityProperties(): array` method on model (returns loggable attributes)
+  - Optional `activityAction(): string` override (default: snake_case model name)
+  - The trait registers the observer via `booted()` static method
+- [ ] 14.1.2 Create `app/Observers/ActivityLogObserver.php`:
+  - Handles `created`, `updated`, `deleted` events
+  - Derives action key: `{model_snake}.created`, `{model_snake}.updated`, `{model_snake}.deleted`
+  - Calls `LogActivity::log()` with action, subject model, and `activityProperties()` result
+  - Skips logging if `Auth::id()` is null (queued jobs without user context)
+  - Skips `updated` if no dirty attributes changed (prevents noise)
+- [ ] 14.1.3 Write Pest tests for observer: created/updated/deleted events log correctly, skips when no auth
+
+**Step 14.2: Update `LogActivity` action for job context**
+- [ ] 14.2.1 Update `app/Actions/LogActivity.php`:
+  - Add optional `?int $userId = null` parameter to `log()` method
+  - Use `$userId ?? Auth::id()` — allows jobs to pass the initiating user
+  - Return null if neither is available
+- [ ] 14.2.2 Write Pest test: LogActivity with explicit userId
+
+**Step 14.3: Add `LogsActivity` trait to all models**
+- [ ] 14.3.1 Add trait + `activityProperties()` to: `Project`, `Server`, `Site`, `Deployment`
+- [ ] 14.3.2 Add trait + `activityProperties()` to: `Database`, `DatabaseUser`, `DatabaseBackup`
+- [ ] 14.3.3 Add trait + `activityProperties()` to: `MailDomain`, `Mailbox`, `MailAlias`
+- [ ] 14.3.4 Add trait + `activityProperties()` to: `SourceProvider`, `ProviderCredential`
+- [ ] 14.3.5 Add trait + `activityProperties()` to: `EnvironmentVariable`, `SiteDomain`, `Service`
+- [ ] 14.3.6 Write Pest tests: verify each model's trait integration creates activity logs
+
+**Step 14.4: Remove duplicate manual CRUD logging**
+- [ ] 14.4.1 Remove `LogActivity::log('project.created', ...)` and `LogActivity::log('project.deleted', ...)` from `ProjectController`
+- [ ] 14.4.2 Remove `LogActivity::log('server.created', ...)` and `LogActivity::log('server.deleted', ...)` from `ServerController`
+- [ ] 14.4.3 Remove `LogActivity::log('site.created', ...)` from `SiteController`
+- [ ] 14.4.4 Keep `LogActivity::log('site.deployed', ...)` and `LogActivity::log('site.rollback', ...)` in `DeployController` (custom actions, not CRUD)
+- [ ] 14.4.5 Remove `use App\Actions\LogActivity` imports where no longer needed
+
+**Step 14.5: Add manual logging for custom (non-CRUD) actions**
+- [ ] 14.5.1 `ServerController`: add logging for `connection_tested`, `bootstrap_started`
+- [ ] 14.5.2 `SiteController`: add logging for `ssl_requested`, `provisioned`
+- [ ] 14.5.3 `DatabaseController`: add logging for `backup_started`, `restore_started`, `linked_to_site`, `unlinked_from_site`
+- [ ] 14.5.4 `DatabaseController`: add logging for `password_reset` (on DatabaseUser)
+- [ ] 14.5.5 `MailController`: add logging for `dns_verified`, `dkim_regenerated`, `mode_changed`, `spam_filtering_toggled`, `webmail_toggled`
+- [ ] 14.5.6 `SourceProviderController`: add logging for `connected`
+- [ ] 14.5.7 Write Pest tests for each custom action log
+
+**Step 14.6: Backend — Pagination + filtering on ActivityController**
+- [ ] 14.6.1 Update `ActivityController::index()`:
+  - Replace `->limit(50)->get()` with `->paginate(25)`
+  - Accept `subject_type` query param — filter by morph class (map snake_case to FQCN)
+  - Accept `action` query param — filter by action string (e.g., `created`, `deleted`, `deployed`)
+  - Pass available filter options to frontend (resource types, action types)
+- [ ] 14.6.2 Write Pest tests: pagination returns correct structure, filters narrow results
+
+**Step 14.7: Frontend — Activity page with filters + pagination**
+- [ ] 14.7.1 Update `activity/index.tsx`:
+  - Add filter toolbar above card: Resource type `<Select>` + Action type `<Select>` + "Clear filters" button
+  - Filters use `router.get()` with query params (`preserveState: true`)
+  - Clear filters resets both selects and navigates without query params
+- [ ] 14.7.2 Update activity card:
+  - Show total count badge in CardHeader
+  - Add pagination controls at bottom: Previous/Next buttons + "Page X of Y" text
+  - Use Inertia pagination links from backend response
+  - Disable Previous on first page, Next on last page
+- [ ] 14.7.3 Extend `actionConfig` map with all new action types:
+  - Database: created, deleted, updated, backup_started, restore_started, linked_to_site, unlinked_from_site
+  - Database user: created, deleted, password_reset
+  - Mail domain: created, deleted, updated, dns_verified, dkim_regenerated, mode_changed, spam_filtering_toggled, webmail_toggled
+  - Mailbox: created, deleted
+  - Mail alias: created, deleted
+  - Provider: created, deleted
+  - Source provider: connected, deleted
+  - Environment variable: created, updated, deleted
+  - Site domain: created, deleted
+  - Service: updated
+  - Database backup: created, deleted
+  - Deployment: created
+  - Server: connection_tested, bootstrap_started, updated
+  - Site: deleted, updated, ssl_requested, provisioned
+- [ ] 14.7.4 Update `ActivityEntry` type to accept paginated response structure
+- [ ] 14.7.5 Handle empty state when filters return no results: "No activity matches your filters." + Clear filters link
+
+**Step 14.8: Lint + Test + Security**
+- [ ] 14.8.1 Run `/laravel-lint` — fix all issues
+- [ ] 14.8.2 Run `/laravel-test` — all green with 100% coverage on new code
+- [ ] 14.8.3 Run `/security-check` — 0 issues
+
+### Verification Commands
+```bash
+/laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
+/laravel-test          # All Pest tests green
+php artisan migrate    # No new migrations needed (activity_logs schema unchanged)
+```
+
+### Acceptance Criteria
+- [ ] Creating/updating/deleting any model with `LogsActivity` trait auto-logs to activity_logs
+- [ ] Observer skips logging when no authenticated user (queued jobs without context)
+- [ ] Observer skips `updated` events when no attributes actually changed
+- [ ] Custom actions (deploy, rollback, backup, etc.) logged with semantic action names
+- [ ] No duplicate logs — manual CRUD calls removed from controllers where observer handles them
+- [ ] Activity page paginates at 25 per page with Previous/Next controls
+- [ ] Resource type filter narrows results (e.g., show only Database activities)
+- [ ] Action type filter narrows results (e.g., show only "created" events)
+- [ ] Both filters combinable (e.g., Database + created)
+- [ ] Clear filters resets to unfiltered view
+- [ ] All 40+ action types have icons and labels in the frontend config
+- [ ] All lint, test, and security checks pass
+
+### Risks / Unknowns
+- **Observer + queued jobs**: Jobs run without auth context. CRUD operations triggered by jobs (e.g., `CreateDatabaseJob` creates a `DatabaseUser`) won't be logged by the observer since `Auth::id()` is null. This is acceptable — the initiating action (e.g., database creation) is already logged by the controller. If needed later, jobs can pass `$userId` to `LogActivity::log()` directly.
+- **High-frequency models**: `EnvironmentVariable` and `Service` may generate many `updated` events. The dirty-attribute check in the observer mitigates this, but monitor for noise.
+- **Existing tests**: Removing manual `LogActivity::log()` calls from controllers may break existing tests that assert on those calls. Update affected tests to verify observer-based logging instead.

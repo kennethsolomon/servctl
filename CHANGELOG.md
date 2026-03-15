@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Comprehensive activity logging** — observer-based auto-logging for all model CRUD + 17 custom actions
+- `LogsActivity` trait + `ActivityLogObserver` for automatic created/updated/deleted logging
+- Activity logging on 15 models: Project, Server, Site, Database, Mail, Provider, and more
+- Manual logging for custom actions: deploy, rollback, backup, restore, link/unlink, SSL, bootstrap, mail toggles
+- Optional `$userId` parameter on `LogActivity::log()` for queued job context
+- Activity page pagination (25 per page) with Previous/Next controls
+- Resource type filter (15 types) and action type filter (20+ actions) on activity page
+- 55+ action type configs with icons and color coding in frontend
+- Rate limiting (`throttle:60,1`) on activity endpoint
 - **Seamless database experience** — one-step database creation with auto-generated credentials
 - Auto-create database user (`{dbname}_user` + 32-char random password) on database creation
 - Framework-aware env var linking: Laravel format (`DB_CONNECTION`, etc.) + `DATABASE_URL` for Node/Nuxt
@@ -38,6 +47,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rate limiting on all mail provisioning and mutation endpoints
 
 ### Fixed
+- SQL injection in `sshChangePassword` — password now SQL-escaped before interpolation in SSH-exec'd SQL
+- Server `bootstrap_log` exposed via activity subject serialization — added to `$hidden`
+- Removed duplicate manual activity logging calls (observer handles CRUD automatically)
 - Security settings page redirected to Fortify's standalone "Confirm your password" page instead of loading inline within SettingsLayout — removed redundant `password.confirm` middleware
 - SSH key injection in ServerController — public key now escaped with `escapeshellarg()`
 - Supervisor config path traversal in DeploySite — file paths and program names escaped

@@ -1,17 +1,16 @@
-import { Head } from '@inertiajs/react';
-import {
-    Activity,
-    Database,
-    FolderOpen,
-    Globe,
-    Rocket,
-    RotateCcw,
-    Server,
-    Trash2,
-} from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
+import { actionConfig, actionTypeLabels, defaultActionConfig, resourceTypeLabels } from './action-config';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Activity', href: '/activity' },
@@ -31,16 +30,18 @@ type ActivityEntry = {
     } | null;
 };
 
-const actionConfig: Record<string, { icon: typeof Activity; label: string; color: string }> = {
-    'server.created': { icon: Server, label: 'Server added', color: 'text-green-500 bg-green-500/10' },
-    'server.deleted': { icon: Trash2, label: 'Server deleted', color: 'text-red-500 bg-red-500/10' },
-    'project.created': { icon: FolderOpen, label: 'Project created', color: 'text-blue-500 bg-blue-500/10' },
-    'project.deleted': { icon: Trash2, label: 'Project deleted', color: 'text-red-500 bg-red-500/10' },
-    'site.created': { icon: Globe, label: 'Site created', color: 'text-green-500 bg-green-500/10' },
-    'site.deployed': { icon: Rocket, label: 'Deployment started', color: 'text-blue-500 bg-blue-500/10' },
-    'site.rollback': { icon: RotateCcw, label: 'Rollback triggered', color: 'text-amber-500 bg-amber-500/10' },
-    'database.created': { icon: Database, label: 'Database created', color: 'text-green-500 bg-green-500/10' },
-    'database.deleted': { icon: Trash2, label: 'Database deleted', color: 'text-red-500 bg-red-500/10' },
+type PaginatedData = {
+    data: ActivityEntry[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    links: {
+        url: string | null;
+        label: string;
+        active: boolean;
+    }[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
 };
 
 function formatTime(dateString: string): string {
@@ -61,7 +62,35 @@ function formatDate(dateString: string): string {
     return new Date(dateString).toLocaleString();
 }
 
-export default function ActivityIndex({ activities }: { activities: ActivityEntry[] }) {
+type Props = {
+    activities: PaginatedData;
+    filters: {
+        resource_type: string | null;
+        action: string | null;
+    };
+    resourceTypes: string[];
+    actionTypes: string[];
+};
+
+export default function ActivityIndex({ activities, filters, resourceTypes, actionTypes }: Props) {
+    const hasFilters = filters.resource_type || filters.action;
+
+    function applyFilter(key: string, value: string | null) {
+        const params: Record<string, string> = {};
+        if (key === 'resource_type') {
+            if (value) params.resource_type = value;
+            if (filters.action) params.action = filters.action;
+        } else {
+            if (filters.resource_type) params.resource_type = filters.resource_type;
+            if (value) params.action = value;
+        }
+        router.get('/activity', params, { preserveState: true, preserveScroll: true });
+    }
+
+    function clearFilters() {
+        router.get('/activity', {}, { preserveState: true, preserveScroll: true });
+    }
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Activity" />
@@ -71,25 +100,80 @@ export default function ActivityIndex({ activities }: { activities: ActivityEntr
                     <p className="text-sm text-muted-foreground">Recent activity across your infrastructure.</p>
                 </div>
 
+                {/* Filter toolbar */}
+                <div className="flex items-center gap-3">
+                    <Select
+                        value={filters.resource_type ?? ''}
+                        onValueChange={(v) => applyFilter('resource_type', v || null)}
+                    >
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="All Resources" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {resourceTypes.map((type) => (
+                                <SelectItem key={type} value={type}>
+                                    {resourceTypeLabels[type] ?? type}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select
+                        value={filters.action ?? ''}
+                        onValueChange={(v) => applyFilter('action', v || null)}
+                    >
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="All Actions" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {actionTypes.map((type) => (
+                                <SelectItem key={type} value={type}>
+                                    {actionTypeLabels[type] ?? type}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    {hasFilters && (
+                        <button
+                            onClick={clearFilters}
+                            className="text-sm text-muted-foreground hover:text-foreground cursor-pointer"
+                        >
+                            Clear filters
+                        </button>
+                    )}
+                </div>
+
                 <Card>
-                    <CardHeader>
+                    <CardHeader className="flex-row items-center justify-between">
                         <CardTitle className="text-base font-semibold">Recent Activity</CardTitle>
+                        <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-mono">
+                            {activities.total}
+                        </span>
                     </CardHeader>
                     <CardContent className="p-0">
-                        {activities.length === 0 ? (
-                            <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
-                                No activity yet. Actions like creating servers, deploying sites, and managing databases will appear here.
+                        {activities.data.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-12 text-sm text-muted-foreground gap-2">
+                                {hasFilters ? (
+                                    <>
+                                        <span>No activity matches your filters.</span>
+                                        <button
+                                            onClick={clearFilters}
+                                            className="text-sm text-blue-500 hover:text-blue-400 cursor-pointer"
+                                        >
+                                            Clear filters
+                                        </button>
+                                    </>
+                                ) : (
+                                    'No activity yet. Actions like creating servers, deploying sites, and managing databases will appear here.'
+                                )}
                             </div>
                         ) : (
-                            activities.map((entry) => {
-                                const config = actionConfig[entry.action] ?? {
-                                    icon: Activity,
-                                    label: entry.action,
-                                    color: 'text-muted-foreground bg-muted',
-                                };
+                            activities.data.map((entry) => {
+                                const config = actionConfig[entry.action] ?? defaultActionConfig;
                                 const Icon = config.icon;
                                 const props = entry.properties ?? {};
-                                const detail = props.name ?? props.domain ?? props.ip ?? '';
+                                const detail = props.name ?? props.domain ?? props.ip ?? props.email ?? props.username ?? props.key ?? '';
 
                                 return (
                                     <div key={entry.id} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
@@ -100,14 +184,14 @@ export default function ActivityIndex({ activities }: { activities: ActivityEntr
                                             <p className="text-sm">
                                                 <span className="font-medium">{config.label}</span>
                                                 {detail && (
-                                                    <span className="ml-1.5 font-mono text-muted-foreground">{detail}</span>
+                                                    <span className="ml-1.5 font-mono text-muted-foreground">{String(detail)}</span>
                                                 )}
                                             </p>
                                             {Object.keys(props).length > 1 && (
                                                 <p className="text-xs text-muted-foreground mt-0.5">
                                                     {Object.entries(props)
-                                                        .filter(([k]) => k !== 'name' && k !== 'domain')
-                                                        .map(([k, v]) => `${k}: ${v}`)
+                                                        .filter(([k]) => k !== 'name' && k !== 'domain' && k !== 'email' && k !== 'username' && k !== 'key')
+                                                        .map(([k, v]) => `${k}: ${String(v)}`)
                                                         .join(' · ')}
                                                 </p>
                                             )}
@@ -119,6 +203,31 @@ export default function ActivityIndex({ activities }: { activities: ActivityEntr
                                     </div>
                                 );
                             })
+                        )}
+
+                        {/* Pagination */}
+                        {activities.last_page > 1 && (
+                            <div className="flex items-center justify-between px-6 py-3 border-t border-border">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={!activities.prev_page_url}
+                                    onClick={() => activities.prev_page_url && router.get(activities.prev_page_url, {}, { preserveState: true })}
+                                >
+                                    Previous
+                                </Button>
+                                <span className="text-sm text-muted-foreground">
+                                    Page {activities.current_page} of {activities.last_page}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={!activities.next_page_url}
+                                    onClick={() => activities.next_page_url && router.get(activities.next_page_url, {}, { preserveState: true })}
+                                >
+                                    Next
+                                </Button>
+                            </div>
                         )}
                     </CardContent>
                 </Card>

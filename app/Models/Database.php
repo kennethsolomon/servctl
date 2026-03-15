@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 final class Database extends Model
 {
     use HasFactory;
+    use LogsActivity;
 
     protected $table = 'databases';
 
@@ -55,5 +57,10 @@ final class Database extends Model
     public function backups(): HasMany
     {
         return $this->hasMany(DatabaseBackup::class);
+    }
+
+    public function activityProperties(): array
+    {
+        return ['name' => $this->name, 'type' => $this->type];
     }
 }

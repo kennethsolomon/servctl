@@ -709,6 +709,12 @@ parameters:
 			path: app/Http/Controllers/MailController.php
 
 		-
+			message: '#^Instanceof between string and App\\Enums\\MailMode will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/MailController.php
+
+		-
 			message: '#^Result of && is always false\.$#'
 			identifier: booleanAnd.alwaysFalse
 			count: 2
@@ -909,12 +915,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
 			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ServerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/ServerController.php
 
@@ -1033,12 +1033,6 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$domain\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/SiteController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1046,12 +1040,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$repository\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/SiteController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/SiteController.php
@@ -1693,6 +1681,12 @@ parameters:
 			path: app/Models/MailDomain.php
 
 		-
+			message: '#^Instanceof between string and App\\Enums\\MailMode will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Models/MailDomain.php
+
+		-
 			message: '#^Method App\\Models\\MailDomain\:\:mailAliases\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -1897,10 +1891,22 @@ parameters:
 			path: app/Models/User.php
 
 		-
+			message: '#^Type alias LoggableModel contains unresolvable type\.$#'
+			identifier: typeAlias.unresolvableType
+			count: 1
+			path: app/Observers/ActivityLogObserver.php
+
+		-
 			message: '#^Parameter \#1 \$value of static method Illuminate\\Support\\Str\:\:lower\(\) expects string, mixed given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Providers/FortifyServiceProvider.php
+
+		-
+			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertIsArray\(\) with string\|null will always evaluate to false\.$#'
+			identifier: method.impossibleType
+			count: 1
+			path: tests/Feature/ActivityLogTest.php
 
 		-
 			message: '#^Method Tests\\Feature\\Auth\\AuthenticationTest\:\:test_login_screen_can_be_rendered\(\) has no return type specified\.$#'
