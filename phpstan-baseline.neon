@@ -61,12 +61,6 @@ parameters:
 			path: app/Actions/InstallRuntime.php
 
 		-
-			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Actions/ManageWorker.php
-
-		-
 			message: '#^Cannot access property \$server on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -1869,7 +1863,7 @@ parameters:
 		-
 			message: '#^Cannot access property \$worker_enabled on App\\Models\\Site\|null\.$#'
 			identifier: property.nonObject
-			count: 5
+			count: 8
 			path: tests/Unit/Actions/ManageWorkerTest.php
 
 		-

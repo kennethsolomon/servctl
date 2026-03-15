@@ -37,6 +37,9 @@ final class Site extends Model
         'worker_connection',
         'worker_queue',
         'worker_tries',
+        'worker_timeout',
+        'worker_sleep',
+        'worker_command',
         'scheduler_enabled',
     ];
 
@@ -52,6 +55,8 @@ final class Site extends Model
             'dns_verified' => 'boolean',
             'worker_enabled' => 'boolean',
             'worker_tries' => 'integer',
+            'worker_timeout' => 'integer',
+            'worker_sleep' => 'integer',
             'scheduler_enabled' => 'boolean',
             'linked_dirs' => 'array',
             'linked_files' => 'array',

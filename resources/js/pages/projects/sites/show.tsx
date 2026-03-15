@@ -52,6 +52,9 @@ type Site = {
     worker_connection: string;
     worker_queue: string;
     worker_tries: number;
+    worker_timeout: number;
+    worker_sleep: number;
+    worker_command: string | null;
     scheduler_enabled: boolean;
     server: Server;
     deployments: Deployment[];
@@ -536,51 +539,10 @@ export default function SiteShow({
                     </CardContent>
                 </Card>
 
-                {/* Workers & Schedulers */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base font-semibold">Workers & Schedulers</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                        <div className="flex items-center justify-between">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <Play className="h-4 w-4 text-muted-foreground" />
-                                    <span className="text-sm font-medium">Queue Worker</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground">Connection: {site.worker_connection} | Queue: {site.worker_queue} | Tries: {site.worker_tries}</p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.worker_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
-                                    {site.worker_enabled ? 'Running' : 'Stopped'}
-                                </span>
-                                <Button variant="outline" size="sm" onClick={() => router.post(`${p}/worker/${site.worker_enabled ? 'stop' : 'start'}`)}>
-                                    {site.worker_enabled ? <Square className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
-                                    {site.worker_enabled ? 'Stop' : 'Start'}
-                                </Button>
-                            </div>
-                        </div>
-                        <div className="border-t border-border" />
-                        <div className="flex items-center justify-between">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <Clock className="h-4 w-4 text-muted-foreground" />
-                                    <span className="text-sm font-medium">Task Scheduler</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground">Runs artisan schedule:run every minute via cron</p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.scheduler_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
-                                    {site.scheduler_enabled ? 'Enabled' : 'Disabled'}
-                                </span>
-                                <Button variant="outline" size="sm" onClick={() => router.post(`${p}/scheduler/${site.scheduler_enabled ? 'disable' : 'enable'}`)}>
-                                    {site.scheduler_enabled ? <Square className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
-                                    {site.scheduler_enabled ? 'Disable' : 'Enable'}
-                                </Button>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                {/* Workers & Schedulers — hidden for static sites */}
+                {site.type !== 'static' && (
+                    <WorkersCard site={site} basePath={p} />
+                )}
             </div>
             {/* Add Database Dialog */}
             <Dialog open={addDbOpen} onOpenChange={setAddDbOpen}>
@@ -628,6 +590,206 @@ export default function SiteShow({
                 </DialogContent>
             </Dialog>
         </AppLayout>
+    );
+}
+
+function WorkersCard({ site, basePath }: { site: Site; basePath: string }) {
+    const isLaravel = site.type === 'laravel' || site.type === 'laravel-echo';
+    const isNode = site.type === 'nextjs' || site.type === 'nuxtjs' || site.type === 'nodejs';
+
+    const laravelForm = useForm({
+        worker_connection: site.worker_connection ?? 'redis',
+        worker_queue: site.worker_queue ?? 'default',
+        worker_tries: site.worker_tries ?? 3,
+        worker_timeout: site.worker_timeout ?? 90,
+        worker_sleep: site.worker_sleep ?? 3,
+    });
+
+    const nodeForm = useForm({
+        worker_command: site.worker_command ?? '',
+    });
+
+    const commandPreview = isLaravel
+        ? `php artisan queue:work ${laravelForm.data.worker_connection} --queue=${laravelForm.data.worker_queue} --tries=${laravelForm.data.worker_tries} --timeout=${laravelForm.data.worker_timeout} --sleep=${laravelForm.data.worker_sleep}`
+        : '';
+
+    function handleSaveSettings(e: FormEvent) {
+        e.preventDefault();
+        if (isLaravel) {
+            laravelForm.put(`${basePath}/worker/settings`);
+        } else {
+            nodeForm.put(`${basePath}/worker/settings`);
+        }
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base font-semibold">Workers & Schedulers</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                {/* Worker Header */}
+                <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                            <Play className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-sm font-medium">{isLaravel ? 'Queue Worker' : 'Background Worker'}</span>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.worker_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+                            {site.worker_enabled ? 'Running' : 'Stopped'}
+                        </span>
+                        <Button variant="outline" size="sm" onClick={() => router.post(`${basePath}/worker/${site.worker_enabled ? 'stop' : 'start'}`)}>
+                            {site.worker_enabled ? <Square className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
+                            {site.worker_enabled ? 'Stop' : 'Start'}
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Worker Settings Form */}
+                <form onSubmit={handleSaveSettings} className="space-y-4 pl-6">
+                    {site.worker_enabled && (
+                        <p className="text-xs text-yellow-500">Stop the worker to edit settings.</p>
+                    )}
+
+                    {isLaravel && (
+                        <>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="worker_connection">Connection</Label>
+                                    <Select
+                                        value={laravelForm.data.worker_connection}
+                                        onValueChange={(v) => laravelForm.setData('worker_connection', v)}
+                                        disabled={site.worker_enabled}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="redis">redis</SelectItem>
+                                            <SelectItem value="database">database</SelectItem>
+                                            <SelectItem value="sqs">sqs</SelectItem>
+                                            <SelectItem value="beanstalkd">beanstalkd</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={laravelForm.errors.worker_connection} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="worker_queue">Queue</Label>
+                                    <Input
+                                        id="worker_queue"
+                                        value={laravelForm.data.worker_queue}
+                                        onChange={(e) => laravelForm.setData('worker_queue', e.target.value)}
+                                        disabled={site.worker_enabled}
+                                        className="font-mono text-sm"
+                                        placeholder="default"
+                                    />
+                                    <InputError message={laravelForm.errors.worker_queue} />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-3 gap-4">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="worker_tries">Tries</Label>
+                                    <Input
+                                        id="worker_tries"
+                                        type="number"
+                                        min={1}
+                                        value={laravelForm.data.worker_tries}
+                                        onChange={(e) => laravelForm.setData('worker_tries', parseInt(e.target.value) || 1)}
+                                        disabled={site.worker_enabled}
+                                    />
+                                    <InputError message={laravelForm.errors.worker_tries} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="worker_timeout">Timeout (s)</Label>
+                                    <Input
+                                        id="worker_timeout"
+                                        type="number"
+                                        min={0}
+                                        value={laravelForm.data.worker_timeout}
+                                        onChange={(e) => laravelForm.setData('worker_timeout', parseInt(e.target.value) || 0)}
+                                        disabled={site.worker_enabled}
+                                    />
+                                    <InputError message={laravelForm.errors.worker_timeout} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="worker_sleep">Sleep (s)</Label>
+                                    <Input
+                                        id="worker_sleep"
+                                        type="number"
+                                        min={0}
+                                        value={laravelForm.data.worker_sleep}
+                                        onChange={(e) => laravelForm.setData('worker_sleep', parseInt(e.target.value) || 0)}
+                                        disabled={site.worker_enabled}
+                                    />
+                                    <InputError message={laravelForm.errors.worker_sleep} />
+                                </div>
+                            </div>
+                            {/* Command Preview */}
+                            <div className="rounded-md border border-border bg-zinc-950 px-3 py-2">
+                                <p className="font-mono text-xs text-zinc-400 break-all">{commandPreview}</p>
+                            </div>
+                        </>
+                    )}
+
+                    {isNode && (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="worker_command">Command</Label>
+                                <Input
+                                    id="worker_command"
+                                    value={nodeForm.data.worker_command}
+                                    onChange={(e) => nodeForm.setData('worker_command', e.target.value)}
+                                    disabled={site.worker_enabled}
+                                    className="font-mono text-sm"
+                                    placeholder="node worker.js"
+                                />
+                                <p className="text-xs text-muted-foreground">e.g., node worker.js, npx ts-node src/worker.ts</p>
+                                <InputError message={nodeForm.errors.worker_command} />
+                            </div>
+                            <p className="text-xs text-muted-foreground">Managed by pm2 — auto-restarts on crash.</p>
+                        </>
+                    )}
+
+                    <div className="flex justify-end">
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            size="sm"
+                            disabled={site.worker_enabled || (isLaravel ? !laravelForm.isDirty : !nodeForm.isDirty) || (isLaravel ? laravelForm.processing : nodeForm.processing)}
+                        >
+                            Save Settings
+                        </Button>
+                    </div>
+                </form>
+
+                {/* Scheduler — Laravel only */}
+                {isLaravel && (
+                    <>
+                        <div className="border-t border-border" />
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <Clock className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Task Scheduler</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground">Runs artisan schedule:run every minute via cron</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.scheduler_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+                                    {site.scheduler_enabled ? 'Enabled' : 'Disabled'}
+                                </span>
+                                <Button variant="outline" size="sm" onClick={() => router.post(`${basePath}/scheduler/${site.scheduler_enabled ? 'disable' : 'enable'}`)}>
+                                    {site.scheduler_enabled ? <Square className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
+                                    {site.scheduler_enabled ? 'Disable' : 'Enable'}
+                                </Button>
+                            </div>
+                        </div>
+                    </>
+                )}
+            </CardContent>
+        </Card>
     );
 }
 

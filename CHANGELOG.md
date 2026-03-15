@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Preset-based worker configuration** — two-track UX for queue workers based on site type
+- Laravel sites: structured form with connection, queue, tries, timeout, sleep fields + live command preview
+- Node sites: generic command field running under pm2 with auto-restart
+- `PUT /worker/settings` endpoint with per-type validation (regex blocks shell metacharacters for Node)
+- Worker settings locked while worker is running
+- Workers & Schedulers card hidden for static sites, scheduler hidden for Node sites
+- `worker_timeout`, `worker_sleep`, `worker_command` columns on sites table
 - **Comprehensive activity logging** — observer-based auto-logging for all model CRUD + 17 custom actions
 - `LogsActivity` trait + `ActivityLogObserver` for automatic created/updated/deleted logging
 - Activity logging on 15 models: Project, Server, Site, Database, Mail, Provider, and more

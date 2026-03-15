@@ -24,7 +24,7 @@ final class ManageWorkerTest extends TestCase
         $this->instance(SshService::class, $mock);
     }
 
-    // --- start ---
+    // --- Laravel start ---
 
     public function test_start_executes_queue_work_command(): void
     {
@@ -40,6 +40,7 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_enabled' => false,
         ]);
 
@@ -62,6 +63,7 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_connection' => 'database',
             'worker_enabled' => false,
         ]);
@@ -81,9 +83,9 @@ final class ManageWorkerTest extends TestCase
         $this->mockSshService($mockSsh);
 
         $server = Server::factory()->create();
-        // worker_connection gets DB default of 'redis'
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_enabled' => false,
         ]);
 
@@ -104,6 +106,7 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_connection' => 'invalid_driver',
             'worker_enabled' => false,
         ]);
@@ -125,6 +128,7 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_queue' => 'emails',
             'worker_enabled' => false,
         ]);
@@ -146,6 +150,7 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_queue' => 'invalid;queue',
             'worker_enabled' => false,
         ]);
@@ -167,7 +172,73 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_tries' => 5,
+            'worker_enabled' => false,
+        ]);
+
+        app(ManageWorker::class)->start($site);
+    }
+
+    public function test_start_includes_timeout_flag(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->once()
+            ->with(Mockery::pattern('/--timeout=120/'))
+            ->andReturn('');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mockSshService($mockSsh);
+
+        $server = Server::factory()->create();
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'laravel',
+            'worker_timeout' => 120,
+            'worker_enabled' => false,
+        ]);
+
+        app(ManageWorker::class)->start($site);
+    }
+
+    public function test_start_includes_sleep_flag(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->once()
+            ->with(Mockery::pattern('/--sleep=5/'))
+            ->andReturn('');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mockSshService($mockSsh);
+
+        $server = Server::factory()->create();
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'laravel',
+            'worker_sleep' => 5,
+            'worker_enabled' => false,
+        ]);
+
+        app(ManageWorker::class)->start($site);
+    }
+
+    public function test_start_uses_default_timeout_and_sleep(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->once()
+            ->with(Mockery::pattern('/--timeout=90 --sleep=3/'))
+            ->andReturn('');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mockSshService($mockSsh);
+
+        $server = Server::factory()->create();
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_enabled' => false,
         ]);
 
@@ -181,6 +252,77 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
+            'worker_enabled' => false,
+        ]);
+
+        app(ManageWorker::class)->start($site);
+
+        $this->assertFalse($site->fresh()->worker_enabled);
+    }
+
+    // --- Node start ---
+
+    public function test_start_node_uses_pm2(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->once()
+            ->with(Mockery::pattern('/pm2 start/'))
+            ->andReturn('');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mockSshService($mockSsh);
+
+        $server = Server::factory()->create();
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'nodejs',
+            'worker_command' => 'node worker.js',
+            'worker_enabled' => false,
+        ]);
+
+        app(ManageWorker::class)->start($site);
+
+        $this->assertTrue($site->fresh()->worker_enabled);
+    }
+
+    public function test_start_node_includes_worker_name(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->once()
+            ->with(Mockery::pattern('/--name/'))
+            ->andReturn('');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mockSshService($mockSsh);
+
+        $server = Server::factory()->create();
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'nextjs',
+            'domain' => 'myapp.com',
+            'worker_command' => 'node worker.js',
+            'worker_enabled' => false,
+        ]);
+
+        app(ManageWorker::class)->start($site);
+    }
+
+    public function test_start_node_does_nothing_without_command(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->never();
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mockSshService($mockSsh);
+
+        $server = Server::factory()->create();
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'nodejs',
+            'worker_command' => null,
             'worker_enabled' => false,
         ]);
 
@@ -191,7 +333,7 @@ final class ManageWorkerTest extends TestCase
 
     // --- stop ---
 
-    public function test_stop_kills_worker_process(): void
+    public function test_stop_kills_laravel_worker_process(): void
     {
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')
@@ -205,6 +347,30 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
+            'worker_enabled' => true,
+        ]);
+
+        app(ManageWorker::class)->stop($site);
+
+        $this->assertFalse($site->fresh()->worker_enabled);
+    }
+
+    public function test_stop_node_uses_pm2_delete(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->once()
+            ->with(Mockery::pattern('/pm2 delete/'))
+            ->andReturn('');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mockSshService($mockSsh);
+
+        $server = Server::factory()->create();
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'nodejs',
             'worker_enabled' => true,
         ]);
 
@@ -220,6 +386,7 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_enabled' => true,
         ]);
 
@@ -256,6 +423,7 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_enabled' => false,
         ]);
 
@@ -267,7 +435,7 @@ final class ManageWorkerTest extends TestCase
 
     // --- status ---
 
-    public function test_status_returns_true_when_worker_running(): void
+    public function test_status_returns_true_when_laravel_worker_running(): void
     {
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')
@@ -278,7 +446,10 @@ final class ManageWorkerTest extends TestCase
         $this->mockSshService($mockSsh);
 
         $server = Server::factory()->create();
-        $site = Site::factory()->create(['server_id' => $server->id]);
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'laravel',
+        ]);
 
         $result = app(ManageWorker::class)->status($site);
 
@@ -296,11 +467,35 @@ final class ManageWorkerTest extends TestCase
         $this->mockSshService($mockSsh);
 
         $server = Server::factory()->create();
-        $site = Site::factory()->create(['server_id' => $server->id]);
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'laravel',
+        ]);
 
         $result = app(ManageWorker::class)->status($site);
 
         $this->assertFalse($result);
+    }
+
+    public function test_status_node_uses_pm2_show(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->with(Mockery::pattern('/pm2 show/'))
+            ->andReturn('1');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mockSshService($mockSsh);
+
+        $server = Server::factory()->create();
+        $site = Site::factory()->create([
+            'server_id' => $server->id,
+            'type' => 'nodejs',
+        ]);
+
+        $result = app(ManageWorker::class)->status($site);
+
+        $this->assertTrue($result);
     }
 
     public function test_status_returns_false_when_ssh_fails(): void
@@ -327,6 +522,7 @@ final class ManageWorkerTest extends TestCase
         $server = Server::factory()->create();
         $site = Site::factory()->create([
             'server_id' => $server->id,
+            'type' => 'laravel',
             'worker_enabled' => false,
         ]);
 
