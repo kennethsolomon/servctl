@@ -143,6 +143,68 @@ final class DeleteSiteTest extends TestCase
         $this->assertDatabaseMissing('sites', ['id' => $site->id]);
     }
 
+    public function test_it_logs_warning_when_active_site_has_no_server(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'status' => 'active',
+        ]);
+
+        // Delete the server so $site->server returns null on fresh access
+        $server->delete();
+        $site->unsetRelation('server');
+
+        $this->mock(SshService::class)
+            ->shouldNotReceive('connectToServer');
+
+        Log::shouldReceive('warning')
+            ->once()
+            ->withArgs(fn (string $msg, array $ctx) => str_contains($msg, 'server not found') && isset($ctx['site_id']));
+
+        app(DeleteSite::class)->execute($site);
+
+        $this->assertDatabaseMissing('sites', ['id' => $site->id]);
+    }
+
+    public function test_it_logs_warning_when_database_ssh_drop_throws_exception(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        // Use pending so SSH site-cleanup is skipped — only DB drop SSH is attempted
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'status' => 'pending',
+        ]);
+        $database = Database::factory()->create([
+            'server_id' => $server->id,
+            'user_id' => $user->id,
+            'linked_site_id' => $site->id,
+        ]);
+
+        $this->mock(SshService::class, function ($mock) {
+            $mock->shouldReceive('connectToServer')
+                ->once()
+                ->andThrow(new \RuntimeException('DB drop failed'));
+        });
+
+        Log::shouldReceive('warning')
+            ->once()
+            ->withArgs(fn (string $msg, array $ctx) => str_contains($msg, 'database SSH drop failed') && isset($ctx['database_id']));
+
+        app(DeleteSite::class)->execute($site, deleteDatabase: true);
+
+        $this->assertDatabaseMissing('sites', ['id' => $site->id]);
+        $this->assertDatabaseMissing('databases', ['id' => $database->id]);
+    }
+
     // --- Database cleanup ---
 
     public function test_it_preserves_linked_database_when_flag_is_false(): void

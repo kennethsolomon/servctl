@@ -13,9 +13,9 @@
 | 9 | Implement | `/execute-plan` | done | All 12 tasks complete — 0 confirm() calls remain |
 | 10 | Commit | `/smart-commit` | done | edbc6e7 + 249dca4 |
 | 11 | Lint | `/lint` | done | clean on attempt 1 — PHPStan fix + Rector (string) cast in DeleteSite.php |
-| 12 | Commit | `/smart-commit` | >> next << | lint required fixes |
-| 13 | Verify Tests | `/test` | not yet | |
-| 14 | Commit | `/smart-commit` | not yet | |
+| 12 | Commit | `/smart-commit` | done | 3b9584c |
+| 13 | Verify Tests | `/test` | done | 1045 passed, 0 failed — DeleteSite.php 100%, DeleteSiteRequest.php 100% |
+| 14 | Commit | `/smart-commit` | >> next << | test fixes needed (restructured DeleteSite, added 2 coverage tests) |
 | 15 | Security | `/security-check` | not yet | |
 | 16 | Commit | `/smart-commit` | not yet | |
 | 17 | Review | `/review` | not yet | |
