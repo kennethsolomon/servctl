@@ -46,8 +46,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - DkimKeyPair DTO for type-safe DKIM key handling
 - Rate limiting on all mail provisioning and mutation endpoints
 
+### Changed
+- **SshService extraction** — centralized all SSH connections into `App\Services\SshService`, replacing duplicated boilerplate across 20 actions, 7 jobs, and 4 controllers (-374 lines)
+- 18 action classes refactored to `readonly class` (PHP 8.2) via Rector
+- DeploySite now resolves DetectProjectRuntime, InstallRuntime, ProvisionSite via DI container
+
 ### Fixed
 - SQL injection in `sshChangePassword` — password now SQL-escaped before interpolation in SSH-exec'd SQL
+- SQL injection in `CreateDatabaseUser` — password now SQL-escaped with `str_replace("'", "''")` in CREATE USER statements
+- Public key injection in OnboardingController — now uses `escapeshellarg()` (matching ServerController)
 - Server `bootstrap_log` exposed via activity subject serialization — added to `$hidden`
 - Removed duplicate manual activity logging calls (observer handles CRUD automatically)
 - Security settings page redirected to Fortify's standalone "Confirm your password" page instead of loading inline within SettingsLayout — removed redundant `password.confirm` middleware
@@ -65,6 +72,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Custom error pages for 404/403/500/503 (Inertia, dark theme)
 - Reusable `LoadingButton` component with spinner animation
 - Loading spinners on 7 key submit forms (servers, projects, sites, databases, mail, login)
+
+### Testing
+- **895 tests, 2868 assertions, 99.3% coverage** — up from 107 tests (23.8%)
+- 60+ new test files covering controllers, actions, jobs, models, policies, rules, events, commands
+- SSH-dependent code fully testable via mocked SshService
+- DNS verification testable via namespace function override
+- Added `dg/bypass-finals` and `phpstan/phpstan-mockery` dev dependencies
 
 ### Security
 - 3 security audit passes: 26 findings found and fixed across Critical, High, Medium, Low
