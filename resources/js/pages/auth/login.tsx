@@ -27,7 +27,7 @@ export default function Login({
 }: Props) {
     return (
         <AuthLayout
-            title="Welcome back"
+            title="Welcome back to servctl"
             description="Sign in to your servctl account."
         >
             <Head title="Log in" />

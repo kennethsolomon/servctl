@@ -11,13 +11,12 @@ export default function AuthSimpleLayout({
         <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
             <div className="w-full max-w-sm">
                 <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-start gap-6">
+                    <div className="flex flex-col items-center gap-6">
                         <Link
                             href={home()}
                             className="flex items-center gap-2.5 font-medium"
                         >
-                            <img src="/images/servctl-logo.png" alt="servctl" className="h-9 w-9 object-contain" />
-                            <span className="font-mono text-xl font-semibold">servctl</span>
+                            <img src="/images/servctl-logo.png" alt="servctl" className="h-48 w-48 object-cover" />
                         </Link>
 
                         <div className="space-y-1.5">
