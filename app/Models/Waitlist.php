@@ -15,6 +15,8 @@ final class Waitlist extends Model
     /** @use HasFactory<WaitlistFactory> */
     use HasFactory;
 
+    public const string SESSION_INVITE_KEY = 'waitlist_invite_token';
+
     protected $fillable = [
         'email',
         'name',

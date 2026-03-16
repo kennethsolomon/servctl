@@ -8,6 +8,7 @@ use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use App\Models\Waitlist;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -28,7 +29,7 @@ final class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        $token = Session::get('waitlist_invite_token');
+        $token = Session::get(Waitlist::SESSION_INVITE_KEY);
 
         abort_unless($token !== null, 403);
 
@@ -39,15 +40,20 @@ final class CreateNewUser implements CreatesNewUsers
 
         abort_if($entry === null, 403);
 
-        $user = User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
-        ]);
+        $user = DB::transaction(function () use ($input, $entry): User {
+            $user = User::create([
+                'name' => $input['name'],
+                'email' => $input['email'],
+                'password' => $input['password'],
+            ]);
 
-        $entry->redeemed_at = now();
-        $entry->save();
-        Session::forget('waitlist_invite_token');
+            $entry->redeemed_at = now();
+            $entry->save();
+
+            return $user;
+        });
+
+        Session::forget(Waitlist::SESSION_INVITE_KEY);
 
         return $user;
     }

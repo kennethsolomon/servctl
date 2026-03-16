@@ -9,6 +9,7 @@ use App\Models\Waitlist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 final class WaitlistTest extends TestCase
@@ -183,17 +184,18 @@ final class WaitlistTest extends TestCase
 
         $this->get($signedUrl)->assertOk();
 
-        $this->assertEquals($entry->invite_token, session('waitlist_invite_token'));
+        $this->assertEquals($entry->invite_token, session(Waitlist::SESSION_INVITE_KEY));
     }
 
     public function test_join_route_rejects_uninvited_entry(): void
     {
-        $entry = Waitlist::factory()->create(); // no invited_at
+        // Entry has invite_token but invited_at is null (token exists but invite not sent yet)
+        $entry = Waitlist::factory()->create(['invite_token' => Str::random(32)]);
 
         $signedUrl = URL::temporarySignedRoute(
             'waitlist.join',
             now()->addDays(7),
-            ['token' => $entry->referral_token]
+            ['token' => $entry->invite_token]
         );
 
         $response = $this->get($signedUrl);

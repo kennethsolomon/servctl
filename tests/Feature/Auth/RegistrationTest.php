@@ -128,6 +128,6 @@ final class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
         ]);
 
-        $this->assertNull(session('waitlist_invite_token'));
+        $this->assertNull(session(Waitlist::SESSION_INVITE_KEY));
     }
 }
