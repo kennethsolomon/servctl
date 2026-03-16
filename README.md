@@ -20,12 +20,14 @@
 ## Features
 
 **Server Management**
+
 - Connect any VPS via SSH (BYOV) or provision directly through DigitalOcean, Vultr, and Hetzner
 - Real-time server metrics collection and monitoring
 - Service status checks and server bootstrapping
 - Web-based terminal for remote command execution
 
 **Site & Deployment**
+
 - Multi-site hosting per server with automatic runtime detection
 - One-click deployments with rollback support and deploy logs
 - Worker and scheduler management (start/stop/enable/disable)
@@ -35,6 +37,7 @@
 - Real-time deploy logs via WebSocket
 
 **Database**
+
 - One-step database creation with auto-generated credentials
 - Database user management with password reset
 - Backup and restore with job queuing
@@ -42,6 +45,7 @@
 - On-demand credential reveal via rate-limited endpoint
 
 **Email**
+
 - Full mail server provisioning: Postfix + Dovecot + OpenDKIM
 - Three mail modes: None (0 RAM), Standard (~50MB), Full with spam filtering (~250MB)
 - Virtual mailboxes and aliases with server-side config management
@@ -50,6 +54,7 @@
 - TLS certificates for mail subdomains via certbot
 
 **Platform**
+
 - Project-centric architecture — organize servers, sites, and databases under projects
 - GitHub/GitLab OAuth source provider connections
 - Cloud provider credential management (encrypted API keys)
@@ -59,18 +64,18 @@
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Backend | Laravel 12, PHP 8.4 |
-| Frontend | React 19, TypeScript (strict), Tailwind CSS 4 |
-| Bridge | Inertia.js v2 |
-| Real-time | Laravel Reverb + Echo |
-| Auth | Laravel Fortify (custom shadcn UI) |
-| Components | shadcn/ui (Radix UI + CVA) |
-| Routing | Laravel Wayfinder (type-safe route generation) |
-| Testing | Pest v4 |
-| Code Quality | PHPStan (level 9), Pint, Rector |
-| CI | GitHub Actions (lint + tests on PHP 8.4 & 8.5) |
+| Layer        | Technology                                     |
+| ------------ | ---------------------------------------------- |
+| Backend      | Laravel 12, PHP 8.4                            |
+| Frontend     | React 19, TypeScript (strict), Tailwind CSS 4  |
+| Bridge       | Inertia.js v2                                  |
+| Real-time    | Laravel Reverb + Echo                          |
+| Auth         | Laravel Fortify (custom shadcn UI)             |
+| Components   | shadcn/ui (Radix UI + CVA)                     |
+| Routing      | Laravel Wayfinder (type-safe route generation) |
+| Testing      | Pest v4                                        |
+| Code Quality | PHPStan (level 9), Pint, Rector                |
+| CI           | GitHub Actions (lint + tests on PHP 8.4 & 8.5) |
 
 ## Requirements
 
@@ -108,14 +113,14 @@ Visit `http://servctl.test` (Herd) or `http://localhost:8000`.
 
 ## Environment Variables
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `DB_CONNECTION` | Database driver | `sqlite` |
-| `REVERB_APP_ID` | Reverb WebSocket app ID | — |
-| `REVERB_APP_KEY` | Reverb WebSocket app key | — |
-| `REVERB_APP_SECRET` | Reverb WebSocket app secret | — |
-| `GITHUB_CLIENT_ID` | GitHub OAuth client ID | — |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret | — |
+| Variable               | Description                 | Default  |
+| ---------------------- | --------------------------- | -------- |
+| `DB_CONNECTION`        | Database driver             | `sqlite` |
+| `REVERB_APP_ID`        | Reverb WebSocket app ID     | —        |
+| `REVERB_APP_KEY`       | Reverb WebSocket app key    | —        |
+| `REVERB_APP_SECRET`    | Reverb WebSocket app secret | —        |
+| `GITHUB_CLIENT_ID`     | GitHub OAuth client ID      | —        |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth client secret  | —        |
 
 ## Architecture
 
@@ -147,16 +152,16 @@ app/Actions/
 
 ### Routes
 
-| Section | Prefix | Description |
-|---------|--------|-------------|
-| Projects | `/projects` | CRUD, nested sites and databases |
-| Sites | `/projects/{project}/sites` | Deploy, env vars, domains, workers, logs |
-| Databases | `/projects/{project}/databases` | Create, users, backup/restore, link/unlink |
-| Servers | `/servers` | Connect, bootstrap, terminal, metrics |
-| Providers | `/providers` | Cloud provider credentials, server provisioning |
-| Mail | `/mail` | Domains, mailboxes, aliases, DKIM, spam, webmail |
-| Activity | `/activity` | Global audit log with type/action filters |
-| Source Providers | `/source-providers` | GitHub/GitLab OAuth connections |
+| Section          | Prefix                          | Description                                      |
+| ---------------- | ------------------------------- | ------------------------------------------------ |
+| Projects         | `/projects`                     | CRUD, nested sites and databases                 |
+| Sites            | `/projects/{project}/sites`     | Deploy, env vars, domains, workers, logs         |
+| Databases        | `/projects/{project}/databases` | Create, users, backup/restore, link/unlink       |
+| Servers          | `/servers`                      | Connect, bootstrap, terminal, metrics            |
+| Providers        | `/providers`                    | Cloud provider credentials, server provisioning  |
+| Mail             | `/mail`                         | Domains, mailboxes, aliases, DKIM, spam, webmail |
+| Activity         | `/activity`                     | Global audit log with type/action filters        |
+| Source Providers | `/source-providers`             | GitHub/GitLab OAuth connections                  |
 
 ## Development
 

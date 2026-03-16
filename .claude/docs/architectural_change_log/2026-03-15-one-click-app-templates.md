@@ -17,11 +17,13 @@ Feature Addition — new subsystem, new routes, new models columns, new actions,
 ## What Changed
 
 ### New Subsystem: App Template Registry
+
 - `app/Templates/AppTemplate.php` — abstract base class for all templates
 - `app/Templates/TemplateRegistry.php` — config-based registry (no DB records)
 - `app/Templates/WordPressTemplate.php`, `LaravelTemplate.php`, `NextJsTemplate.php`, `NuxtJsTemplate.php`, `StaticTemplate.php` — five concrete templates
 
 ### New Actions
+
 - `app/Actions/ScanProject.php` — ProjectScanner: detects framework, PHP extensions, services, env vars, build commands from cloned repo or extracted ZIP
 - `app/Actions/DiagnoseDeployment.php` — 8 error pattern matchers (composer, npm, build, SQL, permissions, disk, port, memory) + fallback
 - `app/Actions/CheckSiteHealth.php` — post-deploy HTTP health check with SSRF protection (RFC 1918, loopback, link-local filtering)
@@ -30,22 +32,27 @@ Feature Addition — new subsystem, new routes, new models columns, new actions,
 - `app/Actions/ProvisionWordPressDatabase.php` — creates MySQL DB + user via SSH, stores encrypted credentials, generates wp-config.php
 
 ### New Jobs
+
 - `app/Jobs/DeployWordPress.php` — full WordPress deployment pipeline: PHP runtime, WP download, MySQL provisioning, nginx config, permissions, health check
 
 ### New DTOs
+
 - `app/DTOs/DeploymentPlan.php` — serializable plan passed to Inertia for pre-deploy checklist (source_type, template, requirements, env_vars, etc.)
 - `app/DTOs/DiagnosticResult.php` — typed diagnostic result with severity, title, description, suggestion, steps
 
 ### New Controllers
+
 - `app/Http/Controllers/TemplateController.php` — template gallery index
 - `app/Http/Controllers/UploadController.php` — ZIP upload with ZIP Slip prevention, path traversal rejection
 
 ### Schema Changes
+
 - `sites.source_type` (nullable string) — 'template', 'github', 'upload'
 - `sites.template_slug` (nullable string) — e.g., 'wordpress', 'laravel'
 - `deployments.diagnostics` (nullable JSON) — array of DiagnosticResult
 
 ### New Routes (routes/web.php)
+
 ```
 GET  /sites/new                      → TemplateController@index    (source selector)
 GET  /sites/new/templates            → TemplateController@gallery  (template gallery)
@@ -57,6 +64,7 @@ POST /sites/new/deploy               → SiteController@deployFromPlan (execute)
 ```
 
 ### New Frontend Pages (resources/js/pages/sites/new/)
+
 - `index.tsx` — Source selector (3 cards: Template Gallery, GitHub Repo, ZIP Upload)
 - `templates.tsx` — Template gallery (5 templates with icons, features, requirements)
 - `github.tsx` — GitHub repo URL input with framework auto-detection
@@ -64,6 +72,7 @@ POST /sites/new/deploy               → SiteController@deployFromPlan (execute)
 - `plan.tsx` — Deployment Plan screen (checklist of requirements, env vars, build commands before deploy)
 
 ### New React Components
+
 - `resources/js/components/diagnostic-card.tsx` — shows a DiagnosticResult with severity color coding
 - `resources/js/components/health-check-banner.tsx` — post-deploy health status banner on deployment show page
 

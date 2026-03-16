@@ -12,21 +12,23 @@ Added a complete mail server provisioning subsystem to servctl. Users can now pr
 
 ### New Layers
 
-| Layer | Files | Purpose |
-|-------|-------|---------|
-| **Enum** | `app/Enums/MailMode.php` | Backed string enum: `none`, `standard`, `full` |
-| **DTO** | `app/DTOs/DkimKeyPair.php` | Readonly value object for DKIM key pairs |
-| **Actions (13)** | `app/Actions/{Provision,Configure,Remove,Enable,Disable,Request,Generate}*` | SSH provisioning logic — each action handles one concern |
-| **Jobs (5)** | `app/Jobs/{ProvisionMailServer,ProvisionMailbox,ProvisionMailAlias,ToggleSpamFiltering,ToggleWebmail}Job.php` | Queued wrappers around actions for non-blocking execution |
-| **Schema** | 2 new migrations | `mail_mode`, `dkim_private_key_encrypted`, `mail_server_provisioned`, `webmail_enabled`, `spam_filtering_enabled`, `provisioning_log`, `webmail_des_key_encrypted` on `mail_domains` |
+| Layer            | Files                                                                                                         | Purpose                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Enum**         | `app/Enums/MailMode.php`                                                                                      | Backed string enum: `none`, `standard`, `full`                                                                                                                                       |
+| **DTO**          | `app/DTOs/DkimKeyPair.php`                                                                                    | Readonly value object for DKIM key pairs                                                                                                                                             |
+| **Actions (13)** | `app/Actions/{Provision,Configure,Remove,Enable,Disable,Request,Generate}*`                                   | SSH provisioning logic — each action handles one concern                                                                                                                             |
+| **Jobs (5)**     | `app/Jobs/{ProvisionMailServer,ProvisionMailbox,ProvisionMailAlias,ToggleSpamFiltering,ToggleWebmail}Job.php` | Queued wrappers around actions for non-blocking execution                                                                                                                            |
+| **Schema**       | 2 new migrations                                                                                              | `mail_mode`, `dkim_private_key_encrypted`, `mail_server_provisioned`, `webmail_enabled`, `spam_filtering_enabled`, `provisioning_log`, `webmail_des_key_encrypted` on `mail_domains` |
 
 ### Before & After
 
 **Before:**
+
 - Email page was UI-only — CRUD saved to DB but nothing happened on the server
 - No mail software installed, no DKIM, no provisioning
 
 **After:**
+
 - Creating a mail domain in Standard/Full mode triggers `ProvisionMailServerJob` → installs Postfix, Dovecot, OpenDKIM on the VPS via SSH
 - Creating a mailbox dispatches `ProvisionMailboxJob` → creates virtual user in Dovecot + Postfix maps
 - Creating an alias dispatches `ProvisionMailAliasJob` → updates Postfix virtual alias maps

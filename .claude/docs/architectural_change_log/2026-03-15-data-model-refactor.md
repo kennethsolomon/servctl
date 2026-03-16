@@ -11,12 +11,15 @@ Added two-track worker configuration: Laravel sites get structured queue worker 
 ## What Changed
 
 **Database/Schema Changes (1):**
+
 - `database/migrations/2026_03_15_073912_add_worker_settings_to_sites_table.php` — adds `worker_timeout`, `worker_sleep`, `worker_command` to `sites`
 
 **API/Route Changes (1):**
+
 - `routes/web.php` — new `PUT /projects/{project}/sites/{site}/worker/settings` endpoint
 
 **Statistics:**
+
 - Lines added: 682
 - Lines removed: 85
 - Files modified: 10
@@ -34,12 +37,14 @@ The worker system was hardcoded to `php artisan queue:work` — useless for Node
 ## Before & After
 
 **Before:**
+
 - Single `ManageWorker::start()` that always runs `php artisan queue:work`
 - No timeout or sleep configuration
 - No support for Node/Next/Nuxt sites
 - Frontend: start/stop buttons only, no settings form
 
 **After:**
+
 - `ManageWorker` dispatches to `startLaravel()` or `startNode()` based on site type
 - Laravel: `--timeout` and `--sleep` flags added to artisan command
 - Node: `pm2 start {command} --name {domain}-worker` with auto-restart
