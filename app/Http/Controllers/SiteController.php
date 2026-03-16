@@ -136,6 +136,8 @@ final class SiteController extends Controller
 
     public function destroy(Project $project, Site $site, DeleteSiteRequest $request): RedirectResponse
     {
+        // Defense-in-depth: DeleteSiteRequest::authorize() already enforces SitePolicy::delete(),
+        // but we keep this explicit check so the controller never relies solely on FormRequest auth.
         $this->authorize('delete', $site);
 
         app(DeleteSite::class)->execute($site, deleteDatabase: $request->boolean('delete_database'));

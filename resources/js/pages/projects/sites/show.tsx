@@ -925,9 +925,7 @@ export default function SiteShow({
                             <ConfirmModal
                                 title="Delete site"
                                 description="This will stop the site, remove all server files and nginx configuration. This action cannot be undone."
-                                confirmText={
-                                    site.domain || site.server.ip || 'delete'
-                                }
+                                confirmText={site.domain}
                                 confirmLabel="Delete site"
                                 trigger={
                                     <Button variant="destructive" size="sm">

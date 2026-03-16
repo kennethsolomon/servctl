@@ -7,6 +7,7 @@ namespace Tests\Feature\Actions;
 use App\Actions\DeleteSite;
 use App\Models\Database;
 use App\Models\DatabaseUser;
+use App\Models\Deployment;
 use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
@@ -79,8 +80,14 @@ final class DeleteSiteTest extends TestCase
             'status' => 'active',
         ]);
 
+        $executedCommands = [];
         $mockSsh = Mockery::mock(SSH2::class);
-        $mockSsh->shouldReceive('exec')->atLeast()->times(4)->andReturn('');
+        $mockSsh->shouldReceive('exec')
+            ->andReturnUsing(function (string $cmd) use (&$executedCommands) {
+                $executedCommands[] = $cmd;
+
+                return '';
+            });
         $mockSsh->shouldReceive('disconnect');
 
         $this->mock(SshService::class, function ($mock) use ($mockSsh, $server) {
@@ -92,6 +99,9 @@ final class DeleteSiteTest extends TestCase
 
         app(DeleteSite::class)->execute($site);
 
+        $combined = implode(' ', $executedCommands);
+        $this->assertStringContainsString('nginx', $combined);
+        $this->assertStringContainsString('rm -rf', $combined);
         $this->assertDatabaseMissing('sites', ['id' => $site->id]);
     }
 
@@ -359,7 +369,7 @@ final class DeleteSiteTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $deployment = \App\Models\Deployment::factory()->create(['site_id' => $site->id]);
+        $deployment = Deployment::factory()->create(['site_id' => $site->id]);
 
         app(DeleteSite::class)->execute($site);
 

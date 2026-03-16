@@ -239,6 +239,25 @@ final class SiteTest extends TestCase
         $this->assertDatabaseHas('sites', ['id' => $site->id]);
     }
 
+    public function test_it_rejects_missing_confirmed_name_on_destroy(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response = $this->actingAs($user)->delete(
+            route('projects.sites.destroy', [$project, $site])
+        );
+
+        $response->assertSessionHasErrors('confirmed_name');
+        $this->assertDatabaseHas('sites', ['id' => $site->id]);
+    }
+
     public function test_it_prevents_other_users_from_deleting_a_site(): void
     {
         $owner = User::factory()->create();
