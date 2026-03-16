@@ -147,12 +147,16 @@ export default function DeploymentShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Deploy #${deployment.id}`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
                         <h1 className="text-3xl font-bold tracking-tight">
                             Deploy #{deployment.id}
                         </h1>
-                        <Badge variant={statusVariantMap[currentStatus] ?? 'inactive'}>
+                        <Badge
+                            variant={
+                                statusVariantMap[currentStatus] ?? 'inactive'
+                            }
+                        >
                             {currentStatus.charAt(0).toUpperCase() +
                                 currentStatus.slice(1)}
                         </Badge>

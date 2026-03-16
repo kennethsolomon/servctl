@@ -11,9 +11,9 @@
 | 7   | Migrate      | `/schema-migrate`       | skipped    | Frontend-only — no schema changes                                                 |
 | 8   | Write Tests  | `/write-tests`          | done       | Vitest setup + StatusDot tests (RED — fails on missing module as expected)         |
 | 9   | Implement    | `/execute-plan`         | done       | All 7 waves complete — 58 tasks, 57 pages, all components updated                 |
-| 10  | Commit       | `/smart-commit`         | >> next << |                                                                                   |
-| 11  | Lint         | `/lint`                 | not yet    |                                                                                   |
-| 12  | Commit       | `/smart-commit`         | not yet    |                                                                                   |
+| 10  | Commit       | `/smart-commit`         | done       | 2 commits: 75 files Phase 18 impl + 9 config/docs files                           |
+| 11  | Lint         | `/lint`                 | done       | Pint: clean, PHPStan: 0 errors, Rector: 0 changes, ESLint: 18 errors fixed        |
+| 12  | Commit       | `/smart-commit`         | >> next << |                                                                                   |
 | 13  | Verify Tests | `/test`                 | not yet    |                                                                                   |
 | 14  | Commit       | `/smart-commit`         | not yet    |                                                                                   |
 | 15  | Security     | `/security-check`       | not yet    |                                                                                   |

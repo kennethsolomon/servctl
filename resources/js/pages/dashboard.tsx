@@ -1,12 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import { FolderOpen, Globe, Server, ShieldCheck } from 'lucide-react';
 import { StatusDot } from '@/components/status-dot';
+import type { Status } from '@/components/status-dot';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
 import type { BreadcrumbItem } from '@/types';
-import type { Status } from '@/components/status-dot';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -142,12 +142,12 @@ export default function Dashboard({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div>
                         <h1 className="text-3xl font-bold tracking-tight">
                             Dashboard
                         </h1>
-                        <p className="text-sm text-muted-foreground mt-1">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Monitor your infrastructure at a glance.
                         </p>
                     </div>
@@ -248,7 +248,13 @@ export default function Dashboard({
                                     >
                                         {project.latest_deployment ? (
                                             <StatusDot
-                                                status={deployStatusMap[project.latest_deployment.status] ?? 'inactive'}
+                                                status={
+                                                    deployStatusMap[
+                                                        project
+                                                            .latest_deployment
+                                                            .status
+                                                    ] ?? 'inactive'
+                                                }
                                             />
                                         ) : (
                                             <StatusDot status="inactive" />
@@ -306,7 +312,19 @@ export default function Dashboard({
                                         className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0"
                                     >
                                         <StatusDot
-                                            status={(['active', 'online', 'pending', 'failed', 'offline', 'inactive', 'provisioning'].includes(server.status) ? server.status : 'inactive') as Status}
+                                            status={
+                                                ([
+                                                    'active',
+                                                    'online',
+                                                    'pending',
+                                                    'failed',
+                                                    'offline',
+                                                    'inactive',
+                                                    'provisioning',
+                                                ].includes(server.status)
+                                                    ? server.status
+                                                    : 'inactive') as Status
+                                            }
                                         />
                                         <div className="min-w-0 flex-1">
                                             <p className="font-mono text-sm font-medium">
@@ -376,7 +394,11 @@ export default function Dashboard({
                                         className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0"
                                     >
                                         <StatusDot
-                                            status={deployStatusMap[deploy.status] ?? 'inactive'}
+                                            status={
+                                                deployStatusMap[
+                                                    deploy.status
+                                                ] ?? 'inactive'
+                                            }
                                         />
                                         <div className="min-w-0 flex-1">
                                             <p className="text-sm font-medium">

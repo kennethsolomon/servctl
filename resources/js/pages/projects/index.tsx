@@ -67,12 +67,12 @@ export default function ProjectsIndex({ projects }: { projects: Project[] }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Projects" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div>
                         <h1 className="text-3xl font-bold tracking-tight">
                             Projects
                         </h1>
-                        <p className="text-sm text-muted-foreground mt-1">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Manage your applications and their resources.
                         </p>
                     </div>
@@ -126,7 +126,13 @@ export default function ProjectsIndex({ projects }: { projects: Project[] }) {
                                             </div>
                                             {project.latest_deployment && (
                                                 <StatusDot
-                                                    status={deployStatusMap[project.latest_deployment.status] ?? 'inactive'}
+                                                    status={
+                                                        deployStatusMap[
+                                                            project
+                                                                .latest_deployment
+                                                                .status
+                                                        ] ?? 'inactive'
+                                                    }
                                                     className="mt-1 ml-3 shrink-0"
                                                 />
                                             )}

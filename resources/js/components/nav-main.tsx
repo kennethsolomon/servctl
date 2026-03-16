@@ -25,7 +25,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                             className={
                                 isCurrentUrl(item.href)
                                     ? 'border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground'
-                                    : 'text-muted-foreground hover:bg-[var(--surface)] hover:text-foreground transition-colors duration-150'
+                                    : 'text-muted-foreground transition-colors duration-150 hover:bg-[var(--surface)] hover:text-foreground'
                             }
                         >
                             <Link href={item.href} prefetch>

@@ -73,7 +73,9 @@ export default function TemplatesPage({ project, servers, templates }: Props) {
             <Head title="Choose a Template" />
             <div className="mx-auto max-w-5xl space-y-6 p-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">App Templates</h1>
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        App Templates
+                    </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Choose a template to get started quickly.
                     </p>

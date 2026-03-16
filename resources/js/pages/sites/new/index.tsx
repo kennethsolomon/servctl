@@ -27,7 +27,9 @@ export default function NewSitePage({ project }: Props) {
             <Head title="New Site" />
             <div className="mx-auto max-w-3xl space-y-6 p-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">New Site</h1>
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        New Site
+                    </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Choose how you want to deploy your application.
                     </p>

@@ -1,6 +1,4 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { StatusDot } from '@/components/status-dot';
-import type { Status as DotStatus } from '@/components/status-dot';
 import {
     AlertTriangle,
     CheckCircle2,
@@ -21,6 +19,8 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
+import type { Status as DotStatus } from '@/components/status-dot';
+import { StatusDot } from '@/components/status-dot';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -83,13 +83,6 @@ function isIpAddress(value: string): boolean {
     return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value);
 }
 
-const statusColor: Record<string, string> = {
-    active: 'bg-green-500',
-    online: 'bg-green-500',
-    pending: 'bg-yellow-500',
-    failed: 'bg-red-500',
-};
-
 type BadgeVariant = 'active' | 'failed' | 'pending' | 'inactive';
 const badgeVariantMap: Record<string, BadgeVariant> = {
     active: 'active',
@@ -106,16 +99,6 @@ const badgeVariantMap: Record<string, BadgeVariant> = {
 function toBadgeVariant(status: string): BadgeVariant {
     return badgeVariantMap[status] ?? 'inactive';
 }
-
-const statusBadgeVariant: Record<string, string> = {
-    success:
-        'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
-    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-    pending:
-        'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
-    running:
-        'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
-};
 
 function formatDuration(seconds: number | null): string {
     if (seconds == null) {
@@ -212,13 +195,15 @@ export default function SiteShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={siteLabel} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-3xl font-bold tracking-tight font-mono">
+                        <h1 className="font-mono text-3xl font-bold tracking-tight">
                             {siteLabel}
                         </h1>
                         <StatusDot status={site.status as DotStatus} />
-                        <Badge variant={toBadgeVariant(site.status)}>{site.status}</Badge>
+                        <Badge variant={toBadgeVariant(site.status)}>
+                            {site.status}
+                        </Badge>
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -677,7 +662,11 @@ export default function SiteShow({
                                         }
                                     >
                                         <TableCell>
-                                            <StatusDot status={deployment.status as DotStatus} />
+                                            <StatusDot
+                                                status={
+                                                    deployment.status as DotStatus
+                                                }
+                                            />
                                         </TableCell>
                                         <TableCell className="font-mono text-muted-foreground">
                                             {deployment.commit_hash
@@ -699,7 +688,11 @@ export default function SiteShow({
                                             {formatDate(deployment.deployed_at)}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Badge variant={toBadgeVariant(deployment.status)}>
+                                            <Badge
+                                                variant={toBadgeVariant(
+                                                    deployment.status,
+                                                )}
+                                            >
                                                 {deployment.status}
                                             </Badge>
                                         </TableCell>

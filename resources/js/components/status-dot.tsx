@@ -1,6 +1,13 @@
 import { cn } from '@/lib/utils';
 
-type Status = 'active' | 'online' | 'pending' | 'provisioning' | 'failed' | 'offline' | 'inactive';
+type Status =
+    | 'active'
+    | 'online'
+    | 'pending'
+    | 'provisioning'
+    | 'failed'
+    | 'offline'
+    | 'inactive';
 
 const colorMap: Record<Status, string> = {
     active: 'bg-[var(--success)]',
@@ -36,7 +43,10 @@ function StatusDot({ status, className }: StatusDotProps) {
         <span
             aria-label={status}
             title={status}
-            className={cn('relative inline-flex h-4 w-4 items-center justify-center', className)}
+            className={cn(
+                'relative inline-flex h-4 w-4 items-center justify-center',
+                className,
+            )}
         >
             {isPulsing && (
                 <span
@@ -47,7 +57,12 @@ function StatusDot({ status, className }: StatusDotProps) {
                     )}
                 />
             )}
-            <span className={cn('relative z-10 h-1.5 w-1.5 rounded-full', colorMap[status])} />
+            <span
+                className={cn(
+                    'relative z-10 h-1.5 w-1.5 rounded-full',
+                    colorMap[status],
+                )}
+            />
         </span>
     );
 }

@@ -264,13 +264,21 @@ export default function DatabaseShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={database.name} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
                         <h1 className="font-mono text-3xl font-bold tracking-tight">
                             {database.name}
                         </h1>
                         <Badge variant="outline">{database.type}</Badge>
-                        <Badge variant={database.status === 'active' ? 'active' : database.status === 'failed' ? 'failed' : 'pending'}>
+                        <Badge
+                            variant={
+                                database.status === 'active'
+                                    ? 'active'
+                                    : database.status === 'failed'
+                                      ? 'failed'
+                                      : 'pending'
+                            }
+                        >
                             {database.status}
                         </Badge>
                         {database.linked_site && (
@@ -670,7 +678,18 @@ export default function DatabaseShow({
                                             {formatBytes(backup.size_bytes)}
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant={backup.status === 'completed' || backup.status === 'active' ? 'active' : backup.status === 'failed' ? 'failed' : 'pending'}>
+                                            <Badge
+                                                variant={
+                                                    backup.status ===
+                                                        'completed' ||
+                                                    backup.status === 'active'
+                                                        ? 'active'
+                                                        : backup.status ===
+                                                            'failed'
+                                                          ? 'failed'
+                                                          : 'pending'
+                                                }
+                                            >
                                                 {backup.status}
                                             </Badge>
                                         </TableCell>

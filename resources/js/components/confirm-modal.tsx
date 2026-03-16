@@ -40,11 +40,19 @@ export function ConfirmModal({
     const [inputValue, setInputValue] = useState<string>('');
 
     const isDestructive = variant === 'destructive';
-    const isConfirmed = confirmText ? inputValue === confirmText : !isDestructive;
+    const isConfirmed = confirmText
+        ? inputValue === confirmText
+        : !isDestructive;
 
-    const borderColor = isDestructive ? 'border-[var(--destructive)]' : 'border-[var(--warning)]';
-    const iconColor = isDestructive ? 'text-[var(--destructive)]' : 'text-[var(--warning)]';
-    const focusRing = isDestructive ? 'focus-visible:ring-[var(--destructive)]' : undefined;
+    const borderColor = isDestructive
+        ? 'border-[var(--destructive)]'
+        : 'border-[var(--warning)]';
+    const iconColor = isDestructive
+        ? 'text-[var(--destructive)]'
+        : 'text-[var(--warning)]';
+    const focusRing = isDestructive
+        ? 'focus-visible:ring-[var(--destructive)]'
+        : undefined;
 
     function handleOpenChange(next: boolean) {
         if (!next) {
@@ -92,7 +100,7 @@ export function ConfirmModal({
                                 id="confirm-input"
                                 value={inputValue}
                                 onChange={(e) => setInputValue(e.target.value)}
-                                className={`bg-[var(--surface)] border-[var(--border)] font-mono text-sm${focusRing ? ` ${focusRing}` : ''}`}
+                                className={`border-[var(--border)] bg-[var(--surface)] font-mono text-sm${focusRing ? ` ${focusRing}` : ''}`}
                             />
                         </div>
                     )}

@@ -49,7 +49,9 @@ export default function GithubPage({ project, servers }: Props) {
             <Head title="GitHub Repo" />
             <div className="mx-auto max-w-2xl space-y-6 p-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Deploy from GitHub</h1>
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        Deploy from GitHub
+                    </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Enter a repository URL to scan and deploy.
                     </p>

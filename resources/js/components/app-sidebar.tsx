@@ -85,8 +85,12 @@ const settingsNavItems: NavItem[] = [
 export function AppSidebar() {
     const { url } = usePage();
     const isActive = (href: string | { url: string } | undefined): boolean => {
-        if (!href) return false;
+        if (!href) {
+return false;
+}
+
         const hrefStr = typeof href === 'string' ? href : href.url;
+
         return url.startsWith(hrefStr);
     };
 
@@ -139,7 +143,7 @@ export function AppSidebar() {
                                         className={
                                             isActive(item.href)
                                                 ? 'border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground'
-                                                : 'text-muted-foreground hover:bg-[var(--surface)] hover:text-foreground transition-colors duration-150'
+                                                : 'text-muted-foreground transition-colors duration-150 hover:bg-[var(--surface)] hover:text-foreground'
                                         }
                                     >
                                         <Link href={item.href} prefetch>
@@ -165,7 +169,7 @@ export function AppSidebar() {
                                     className={
                                         isActive(item.href)
                                             ? 'border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground'
-                                            : 'text-muted-foreground hover:bg-[var(--surface)] hover:text-foreground transition-colors duration-150'
+                                            : 'text-muted-foreground transition-colors duration-150 hover:bg-[var(--surface)] hover:text-foreground'
                                     }
                                 >
                                     <Link href={item.href} prefetch>
@@ -190,7 +194,7 @@ export function AppSidebar() {
                                     className={
                                         isActive(item.href)
                                             ? 'border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground'
-                                            : 'text-muted-foreground hover:bg-[var(--surface)] hover:text-foreground transition-colors duration-150'
+                                            : 'text-muted-foreground transition-colors duration-150 hover:bg-[var(--surface)] hover:text-foreground'
                                     }
                                 >
                                     <Link href={item.href} prefetch>

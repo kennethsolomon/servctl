@@ -4,8 +4,8 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -89,13 +89,14 @@ export default function SiteDomains({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${site.domain} - Domains`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div>
                         <h1 className="text-3xl font-bold tracking-tight">
                             Domains
                         </h1>
-                        <p className="text-sm text-muted-foreground mt-1">
-                            Manage domains for <span className="font-mono">{site.domain}</span>.
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Manage domains for{' '}
+                            <span className="font-mono">{site.domain}</span>.
                         </p>
                     </div>
                     <div className="flex items-center gap-4">
@@ -281,7 +282,11 @@ export default function SiteDomains({
                                             </Button>
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant={toSslBadgeVariant(siteDomain.ssl_status)}>
+                                            <Badge
+                                                variant={toSslBadgeVariant(
+                                                    siteDomain.ssl_status,
+                                                )}
+                                            >
                                                 {siteDomain.ssl_status}
                                             </Badge>
                                         </TableCell>

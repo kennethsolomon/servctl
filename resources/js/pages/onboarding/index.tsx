@@ -115,14 +115,14 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
                                               ? 'bg-primary text-primary-foreground'
                                               : 'bg-muted text-muted-foreground'
                                     }`}
-                                style={
-                                    isComplete
-                                        ? {
-                                              backgroundColor:
-                                                  'var(--success)',
-                                          }
-                                        : undefined
-                                }
+                                    style={
+                                        isComplete
+                                            ? {
+                                                  backgroundColor:
+                                                      'var(--success)',
+                                              }
+                                            : undefined
+                                    }
                                 >
                                     {isComplete ? (
                                         <Check className="h-4 w-4" />

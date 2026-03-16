@@ -51,12 +51,12 @@ export default function CreateSite({ servers }: { servers: Server[] }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Site" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div>
                         <h1 className="text-3xl font-bold tracking-tight">
                             Create Site
                         </h1>
-                        <p className="text-sm text-muted-foreground mt-1">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Deploy a new site to one of your servers.
                         </p>
                     </div>

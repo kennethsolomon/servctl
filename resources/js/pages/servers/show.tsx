@@ -1,7 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import Echo from 'laravel-echo';
-import { StatusDot } from '@/components/status-dot';
-import type { Status } from '@/components/status-dot';
 import {
     Check,
     Copy,
@@ -19,6 +17,8 @@ import {
 import Pusher from 'pusher-js';
 import React, { useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
+import type { Status } from '@/components/status-dot';
+import { StatusDot } from '@/components/status-dot';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -260,7 +260,15 @@ export default function ServerShow({ server }: { server: Server }) {
         }
     }
 
-    const validStatuses = new Set(['active', 'online', 'pending', 'failed', 'offline', 'inactive', 'provisioning']);
+    const validStatuses = new Set([
+        'active',
+        'online',
+        'pending',
+        'failed',
+        'offline',
+        'inactive',
+        'provisioning',
+    ]);
 
     const cpuUsage = server.cpu_usage ?? 0;
     const ramUsage = server.ram_usage ?? 0;
@@ -270,13 +278,17 @@ export default function ServerShow({ server }: { server: Server }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={server.name} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
                         <h1 className="font-mono text-3xl font-bold tracking-tight">
                             {server.name}
                         </h1>
                         <StatusDot
-                            status={(validStatuses.has(server.status) ? server.status : 'inactive') as Status}
+                            status={
+                                (validStatuses.has(server.status)
+                                    ? server.status
+                                    : 'inactive') as Status
+                            }
                         />
                         <Badge variant="outline">{server.status}</Badge>
                     </div>
@@ -390,14 +402,10 @@ export default function ServerShow({ server }: { server: Server }) {
                                 </div>
                             )}
                             {currentStatus === 'active' && (
-                                <Badge variant="active">
-                                    Complete
-                                </Badge>
+                                <Badge variant="active">Complete</Badge>
                             )}
                             {currentStatus === 'failed' && (
-                                <Badge variant="failed">
-                                    Failed
-                                </Badge>
+                                <Badge variant="failed">Failed</Badge>
                             )}
                         </CardHeader>
                         <CardContent>
@@ -522,7 +530,11 @@ export default function ServerShow({ server }: { server: Server }) {
                                     className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0"
                                 >
                                     <StatusDot
-                                        status={(validStatuses.has(site.status) ? site.status : 'inactive') as Status}
+                                        status={
+                                            (validStatuses.has(site.status)
+                                                ? site.status
+                                                : 'inactive') as Status
+                                        }
                                     />
                                     <span className="text-sm font-medium">
                                         {site.domain}
@@ -561,8 +573,10 @@ export default function ServerShow({ server }: { server: Server }) {
                         ) : (
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {services.map((service) => {
-
-                                    const badgeVariant: Record<string, 'active' | 'failed' | 'inactive'> = {
+                                    const badgeVariant: Record<
+                                        string,
+                                        'active' | 'failed' | 'inactive'
+                                    > = {
                                         active: 'active',
                                         inactive: 'failed',
                                         'not-installed': 'inactive',
@@ -575,13 +589,25 @@ export default function ServerShow({ server }: { server: Server }) {
                                         >
                                             <div className="flex items-center gap-2">
                                                 <StatusDot
-                                                    status={(validStatuses.has(service.status) ? service.status : 'inactive') as Status}
+                                                    status={
+                                                        (validStatuses.has(
+                                                            service.status,
+                                                        )
+                                                            ? service.status
+                                                            : 'inactive') as Status
+                                                    }
                                                 />
                                                 <span className="text-sm font-medium capitalize">
                                                     {service.name}
                                                 </span>
                                             </div>
-                                            <Badge variant={badgeVariant[service.status] ?? 'inactive'}>
+                                            <Badge
+                                                variant={
+                                                    badgeVariant[
+                                                        service.status
+                                                    ] ?? 'inactive'
+                                                }
+                                            >
                                                 {service.status}
                                             </Badge>
                                         </div>

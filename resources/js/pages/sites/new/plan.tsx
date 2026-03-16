@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import {
     CheckCircle2,
     AlertTriangle,
@@ -85,7 +85,9 @@ export default function PlanPage({ project, plan, source }: Props) {
             <Head title="Deployment Plan" />
             <div className="mx-auto max-w-3xl space-y-6 p-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Deployment Plan</h1>
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        Deployment Plan
+                    </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Review the detected configuration before deploying.
                     </p>

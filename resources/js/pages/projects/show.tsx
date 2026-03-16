@@ -64,9 +64,20 @@ type Project = {
     status: string;
 };
 
-const validStatuses = new Set(['active', 'online', 'pending', 'failed', 'offline', 'inactive', 'provisioning']);
+const validStatuses = new Set([
+    'active',
+    'online',
+    'pending',
+    'failed',
+    'offline',
+    'inactive',
+    'provisioning',
+]);
 
-const deployBadgeVariant: Record<string, 'active' | 'failed' | 'pending' | 'inactive'> = {
+const deployBadgeVariant: Record<
+    string,
+    'active' | 'failed' | 'pending' | 'inactive'
+> = {
     success: 'active',
     failed: 'failed',
     pending: 'pending',
@@ -121,7 +132,7 @@ export default function ProjectShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={project.name} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div>
                         <div className="flex items-center gap-3">
                             <h1 className="text-3xl font-bold tracking-tight">
@@ -224,7 +235,13 @@ export default function ProjectShow({
                                     >
                                         <TableCell>
                                             <StatusDot
-                                                status={(validStatuses.has(site.status) ? site.status : 'inactive') as Status}
+                                                status={
+                                                    (validStatuses.has(
+                                                        site.status,
+                                                    )
+                                                        ? site.status
+                                                        : 'inactive') as Status
+                                                }
                                             />
                                         </TableCell>
                                         <TableCell className="font-medium">
@@ -272,7 +289,16 @@ export default function ProjectShow({
                                         }
                                     >
                                         <StatusDot
-                                            status={deployBadgeVariant[deploy.status] ?? (validStatuses.has(deploy.status) ? deploy.status as Status : 'inactive')}
+                                            status={
+                                                deployBadgeVariant[
+                                                    deploy.status
+                                                ] ??
+                                                (validStatuses.has(
+                                                    deploy.status,
+                                                )
+                                                    ? (deploy.status as Status)
+                                                    : 'inactive')
+                                            }
                                         />
                                         <div className="min-w-0 flex-1">
                                             <p className="text-sm font-medium">
@@ -289,7 +315,13 @@ export default function ProjectShow({
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <Badge variant={deployBadgeVariant[deploy.status] ?? 'inactive'}>
+                                            <Badge
+                                                variant={
+                                                    deployBadgeVariant[
+                                                        deploy.status
+                                                    ] ?? 'inactive'
+                                                }
+                                            >
                                                 {deploy.status}
                                             </Badge>
                                             <span className="text-xs text-muted-foreground">
@@ -338,7 +370,11 @@ export default function ProjectShow({
                                         }
                                     >
                                         <StatusDot
-                                            status={(validStatuses.has(db.status) ? db.status : 'inactive') as Status}
+                                            status={
+                                                (validStatuses.has(db.status)
+                                                    ? db.status
+                                                    : 'inactive') as Status
+                                            }
                                         />
                                         <div className="min-w-0 flex-1">
                                             <p className="font-mono text-sm font-medium">

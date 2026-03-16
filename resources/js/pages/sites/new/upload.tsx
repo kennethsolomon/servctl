@@ -71,10 +71,7 @@ export default function UploadPage({ project, servers }: Props) {
         formData.append('domain', domain);
         formData.append('file', file);
 
-        router.post(
-            uploadRoutes.scan.url(project.id),
-            formData,
-        );
+        router.post(uploadRoutes.scan.url(project.id), formData);
     }
 
     const formatSize = (bytes: number) => {
@@ -90,7 +87,9 @@ export default function UploadPage({ project, servers }: Props) {
             <Head title="Upload ZIP" />
             <div className="mx-auto max-w-2xl space-y-6 p-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Upload a ZIP</h1>
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        Upload a ZIP
+                    </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Upload a .zip file of your project to scan and deploy.
                     </p>

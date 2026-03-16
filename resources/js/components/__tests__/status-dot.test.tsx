@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { StatusDot } from '../status-dot';
@@ -6,7 +6,16 @@ import { StatusDot } from '../status-dot';
 describe('StatusDot', () => {
     describe('rendering', () => {
         it('renders without crashing for every status value', () => {
-            const statuses = ['active', 'online', 'pending', 'provisioning', 'failed', 'offline', 'inactive'] as const;
+            const statuses = [
+                'active',
+                'online',
+                'pending',
+                'provisioning',
+                'failed',
+                'offline',
+                'inactive',
+            ] as const;
+
             for (const status of statuses) {
                 const { unmount } = render(<StatusDot status={status} />);
                 unmount();
@@ -62,14 +71,18 @@ describe('StatusDot', () => {
         it('renders an aria-label or title reflecting the status', () => {
             const { container } = render(<StatusDot status="active" />);
             const el = container.firstElementChild;
-            const label = el?.getAttribute('aria-label') ?? el?.getAttribute('title');
+            const label =
+                el?.getAttribute('aria-label') ?? el?.getAttribute('title');
             expect(label).toBeTruthy();
         });
 
         it('aria-label matches the status value', () => {
             const { container } = render(<StatusDot status="offline" />);
             const el = container.firstElementChild;
-            const label = el?.getAttribute('aria-label') ?? el?.getAttribute('title') ?? '';
+            const label =
+                el?.getAttribute('aria-label') ??
+                el?.getAttribute('title') ??
+                '';
             expect(label.toLowerCase()).toContain('offline');
         });
     });

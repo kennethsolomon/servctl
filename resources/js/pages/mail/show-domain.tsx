@@ -172,7 +172,7 @@ export default function ShowMailDomain({
             <Head title={mailDomain.domain} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
                 {/* Header */}
-                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
                         <h1 className="font-mono text-3xl font-bold tracking-tight">
                             {mailDomain.domain}
@@ -927,7 +927,11 @@ function StatusBadge({ status }: { status: string }) {
               ? 'failed'
               : 'pending';
 
-    return <Badge variant={variant as 'active' | 'failed' | 'pending'}>{status}</Badge>;
+    return (
+        <Badge variant={variant as 'active' | 'failed' | 'pending'}>
+            {status}
+        </Badge>
+    );
 }
 
 function MailboxStatusBadge({ status }: { status: string }) {
@@ -947,5 +951,9 @@ function MailboxStatusBadge({ status }: { status: string }) {
               ? 'failed'
               : 'inactive';
 
-    return <Badge variant={variant as 'active' | 'failed' | 'inactive'}>{status}</Badge>;
+    return (
+        <Badge variant={variant as 'active' | 'failed' | 'inactive'}>
+            {status}
+        </Badge>
+    );
 }
