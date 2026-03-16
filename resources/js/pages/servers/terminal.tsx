@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { getCsrfToken } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 type Server = {
@@ -26,15 +27,6 @@ type HistoryEntry = {
     duration: number;
     timestamp: string;
 };
-
-function getCsrfToken(): string {
-    const token = document.cookie
-        .split('; ')
-        .find((row) => row.startsWith('XSRF-TOKEN='))
-        ?.split('=')[1];
-
-    return token ? decodeURIComponent(token) : '';
-}
 
 function formatDuration(ms: number): string {
     if (ms < 1000) {
@@ -143,9 +135,13 @@ export default function ServerTerminal({ server }: { server: Server }) {
         const startTime = performance.now();
 
         try {
-            // Track cwd: prepend cd to the actual command if user changed dirs
+            // Track cwd: prepend cd to the actual command if user changed dirs.
+            // Shell-quote cwd to prevent injection via server-returned paths.
+            const quotedCwd = `'${cwd.replace(/'/g, "'\\''")}'`;
             const fullCmd =
-                cwd !== '~' ? `cd ${cwd} && ${cmd} && pwd` : `${cmd} && pwd`;
+                cwd !== '~'
+                    ? `cd ${quotedCwd} && ${cmd} && pwd`
+                    : `${cmd} && pwd`;
 
             const response = await fetch(`/servers/${server.id}/terminal`, {
                 method: 'POST',
@@ -169,10 +165,12 @@ export default function ServerTerminal({ server }: { server: Server }) {
                 const lines = output.trimEnd().split('\n');
                 const lastLine = lines[lines.length - 1];
 
+                // Only accept absolute paths with no shell metacharacters
                 if (
                     lastLine.startsWith('/') &&
                     !cmd.startsWith('cat ') &&
-                    !cmd.startsWith('echo ')
+                    !cmd.startsWith('echo ') &&
+                    !/[;&|`$<>\\!"{}()*?[\]]/.test(lastLine)
                 ) {
                     setCwd(lastLine);
                     output = lines.slice(0, -1).join('\n');

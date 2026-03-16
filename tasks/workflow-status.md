@@ -13,11 +13,11 @@
 | 9   | Implement    | `/execute-plan`         | done       | All 7 waves complete — 58 tasks, 57 pages, all components updated                 |
 | 10  | Commit       | `/smart-commit`         | done       | 2 commits: 75 files Phase 18 impl + 9 config/docs files                           |
 | 11  | Lint         | `/lint`                 | done       | Pint: clean, PHPStan: 0 errors, Rector: 0 changes, ESLint: 18 errors fixed        |
-| 12  | Commit       | `/smart-commit`         | >> next << |                                                                                   |
-| 13  | Verify Tests | `/test`                 | not yet    |                                                                                   |
-| 14  | Commit       | `/smart-commit`         | not yet    |                                                                                   |
-| 15  | Security     | `/security-check`       | not yet    |                                                                                   |
-| 16  | Commit       | `/smart-commit`         | not yet    |                                                                                   |
+| 12  | Commit       | `/smart-commit`         | done       | lint fixes committed                                                              |
+| 13  | Verify Tests | `/test`                 | done       | BE: 1047 passed; FE: 10 passed — line 59 gap is v8/JSX artifact (closing delim)  |
+| 14  | Commit       | `/smart-commit`         | skipped    | tests passed first try — no fixes needed                                          |
+| 15  | Security     | `/security-check`       | done       | All fixed: 5 Medium + 4 Low resolved; 1 false positive; 2 accepted low-risk      |
+| 16  | Commit       | `/smart-commit`         | >> next << |                                                                                   |
 | 17  | Review       | `/review`               | not yet    |                                                                                   |
 | 18  | Commit       | `/smart-commit`         | not yet    |                                                                                   |
 | 19  | Update       | `/update-task`          | not yet    |                                                                                   |

@@ -35,6 +35,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { isSafeUrl } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 type Deployment = {
@@ -289,14 +290,20 @@ export default function SiteShow({
                                     <Globe className="h-4 w-4 text-blue-500" />
                                     <span>
                                         Your site is accessible at{' '}
-                                        <a
-                                            href={site.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="font-mono text-blue-600 hover:underline dark:text-blue-400"
-                                        >
-                                            {site.url}
-                                        </a>
+                                        {isSafeUrl(site.url) ? (
+                                            <a
+                                                href={site.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="font-mono text-blue-600 hover:underline dark:text-blue-400"
+                                            >
+                                                {site.url}
+                                            </a>
+                                        ) : (
+                                            <span className="font-mono">
+                                                {site.url}
+                                            </span>
+                                        )}
                                     </span>
                                 </div>
                                 <p className="pl-6 text-xs text-muted-foreground">
@@ -399,14 +406,20 @@ export default function SiteShow({
                         {hasCustomDomain && site.ssl_status === 'active' && (
                             <div className="flex items-center gap-2 text-sm">
                                 <Lock className="h-4 w-4 text-green-500" />
-                                <a
-                                    href={site.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="font-mono text-green-600 hover:underline dark:text-green-400"
-                                >
-                                    {site.url}
-                                </a>
+                                {isSafeUrl(site.url) ? (
+                                    <a
+                                        href={site.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-mono text-green-600 hover:underline dark:text-green-400"
+                                    >
+                                        {site.url}
+                                    </a>
+                                ) : (
+                                    <span className="font-mono">
+                                        {site.url}
+                                    </span>
+                                )}
                                 <span className="text-muted-foreground">
                                     -- SSL active
                                 </span>

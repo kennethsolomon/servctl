@@ -44,6 +44,7 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/app-layout';
+import { getCsrfToken } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 type Project = {
@@ -191,7 +192,10 @@ export default function DatabaseShow({
         setLoadingCredentials(true);
 
         try {
-            const res = await fetch(`${p}/credentials`);
+            const res = await fetch(`${p}/credentials`, {
+                headers: { 'X-XSRF-TOKEN': getCsrfToken() },
+                credentials: 'same-origin',
+            });
 
             if (res.ok) {
                 const data = await res.json();

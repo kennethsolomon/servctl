@@ -1,5 +1,6 @@
 import { AlertTriangle, XCircle, Info } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { isSafeUrl } from '@/lib/utils';
 
 export interface DiagnosticResult {
     severity: 'error' | 'warning' | 'info';
@@ -78,16 +79,17 @@ export function DiagnosticCard({ diagnostic }: Props) {
                                 </ol>
                             </div>
                         )}
-                        {diagnostic.docsUrl && (
-                            <a
-                                href={diagnostic.docsUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-xs text-[var(--primary)] hover:underline"
-                            >
-                                View documentation →
-                            </a>
-                        )}
+                        {diagnostic.docsUrl &&
+                            isSafeUrl(diagnostic.docsUrl) && (
+                                <a
+                                    href={diagnostic.docsUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-xs text-[var(--primary)] hover:underline"
+                                >
+                                    View documentation →
+                                </a>
+                            )}
                     </div>
                 </div>
             </CardContent>

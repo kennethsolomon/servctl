@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import AppLayout from '@/layouts/app-layout';
+import { getCsrfToken } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 declare global {
@@ -201,16 +202,11 @@ export default function ServerShow({ server }: { server: Server }) {
         setTestingConnection(true);
         setConnectionResult(null);
 
-        const csrfToken = document.cookie
-            .split('; ')
-            .find((row) => row.startsWith('XSRF-TOKEN='))
-            ?.split('=')[1];
-
         fetch(`/servers/${server.id}/test-connection`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-XSRF-TOKEN': csrfToken ? decodeURIComponent(csrfToken) : '',
+                'X-XSRF-TOKEN': getCsrfToken(),
                 Accept: 'application/json',
             },
             credentials: 'same-origin',

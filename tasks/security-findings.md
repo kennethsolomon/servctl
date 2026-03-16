@@ -1,3 +1,108 @@
+# Security Audit — 2026-03-16 (Phase 18: Full UI Redesign — Deep Space) — ALL FIXED
+
+**Scope:** Changed files on branch `feature/ui-redesign-deep-space`
+**Stack:** Laravel 12 / React 19 / TypeScript (frontend-only phase)
+**Files audited:** 57 React/TS/CSS files
+**Note:** Phase 18 was a visual/design overhaul only — no new business logic, no PHP changes. All findings below are pre-existing issues in files touched for styling; none were introduced by Phase 18.
+
+## Critical (must fix before deploy)
+
+None.
+
+## High (fix before production)
+
+None.
+
+## All Findings — Now Fixed
+
+- **[FIXED]** Medium: `diagnostic-card.tsx:83` — `docsUrl` used as href without protocol check → guarded with `isSafeUrl()`
+- **[FIXED]** Medium: `health-check-banner.tsx:30,42,68` — `url`/`siteUrl` as href without protocol check → guarded with `isSafeUrl()`
+- **[FIXED]** Medium: `sites/show.tsx:293,403` + `projects/sites/show.tsx:383,486` — `site.url` as href without protocol check → guarded with `isSafeUrl()`
+- **[FIXED]** Medium: `servers/show.tsx:204-213` — XSRF-TOKEN `split('=')[1]` truncates base64 tokens → replaced with shared `getCsrfToken()` from `lib/utils.ts` using `slice(1).join('=')`
+- **[FIXED]** Medium: `terminal.tsx:147-148` — server `cwd` interpolated unsanitized into shell command → shell-quoted with `'${cwd.replace(/'/g, "'\\''")}'`; `cwd` setter now rejects paths with shell metacharacters
+- **[FIXED]** Low: `projects/databases/show.tsx:194` + `projects/sites/show.tsx:230` — credentials fetch without XSRF header → added `X-XSRF-TOKEN: getCsrfToken()` + `credentials: 'same-origin'`
+- **[FALSE POSITIVE]** Low: `deploy-settings.tsx` webhookSecret in page props — backend already sends `'********'` not the real secret (DeploySettingsController.php:25); real secret only sent in flash on regeneration. No fix needed.
+- **[ACCEPTED]** Low: `env.tsx` env values in page props — by design for an env editor; endpoint is auth + policy-gated
+- **[ACCEPTED]** Low: `upload.tsx:56` — extension-only client-side check; backend validates `mimes:zip` (per prior audit). Informational.
+- **[ACCEPTED]** Informational: `terminal.tsx` sessionStorage — same-origin bounded; acceptable for UX
+- **[ACCEPTED]** Informational: `VITE_REVERB_APP_KEY` — public Pusher key, not a secret
+
+## Medium (should fix)
+
+- **[resources/js/components/diagnostic-card.tsx:83]** `diagnostic.docsUrl` (server-supplied string) rendered directly as `href` on an `<a>` tag with no protocol validation. A `javascript:` URI would execute on click.
+  **Standard:** OWASP A03 — Injection (XSS via javascript: URI, CWE-79)
+  **Risk:** If backend ever returns a `javascript:` URL, clicking the link executes arbitrary JS in the user's browser.
+  **Recommendation:** Guard with `href.startsWith('https://') || href.startsWith('http://')` before rendering, or use a utility `isSafeUrl()` helper across all server-supplied hrefs.
+
+- **[resources/js/components/health-check-banner.tsx:30,42,68]** `props.url` and `props.siteUrl` used directly as `href` without protocol check. Same issue as above.
+  **Standard:** OWASP A03 — Injection (XSS via javascript: URI, CWE-79)
+  **Risk:** Same — `javascript:` URI execution on click.
+  **Recommendation:** Same protocol allowlist guard.
+
+- **[resources/js/pages/sites/show.tsx:293,403]** and **[resources/js/pages/projects/sites/show.tsx:383,486]** `site.url` rendered as `href` with no client-side URL scheme validation. Value comes from Inertia page props.
+  **Standard:** OWASP A03 — Injection (CWE-79)
+  **Risk:** If `site.url` can be set to `javascript:` by a user (depends on backend validation), this is a stored XSS vector.
+  **Recommendation:** Validate `site.url` starts with `https://` or `http://` client-side before rendering as `href`. Also confirm backend `ValidDomain` rule enforces safe URL format.
+
+- **[resources/js/pages/servers/show.tsx:204-213]** XSRF-TOKEN cookie parsed with `.split('=')[1]` — tokens containing `=` (base64 characters) are silently truncated, potentially producing a malformed CSRF header.
+  **Standard:** OWASP A05 — Security Misconfiguration (CWE-352)
+  **Risk:** Malformed CSRF token causes CSRF protection to fail for the affected XHR requests on the server details page.
+  **Recommendation:** Replace `split('=')[1]` with `split('=').slice(1).join('=')` to correctly handle base64-encoded tokens with `=` padding.
+
+- **[resources/js/pages/servers/terminal.tsx:147-148]** Server-returned `cwd` value (from command output) interpolated unsanitized into shell command string: `` `cd ${cwd} && ${cmd} && pwd` ``. This string is sent to the backend terminal endpoint.
+  **Standard:** OWASP A03 — Injection (Command Injection, CWE-77)
+  **Risk:** A compromised backend or MITM response could return a crafted `cwd` containing shell metacharacters (`;`, `&&`, `$(...)`) that are sent verbatim as part of the next command. The actual execution risk is server-side.
+  **Recommendation:** Sanitize `cwd` received from server output before interpolation — reject values containing shell metacharacters, or pass `cwd` and `cmd` as separate parameters to the backend instead of concatenating them client-side.
+
+## Low / Informational
+
+- **[resources/js/pages/projects/databases/show.tsx:194]** and **[resources/js/pages/projects/sites/show.tsx:230]** Credentials fetch (`revealCredentials`) uses bare `fetch()` without `credentials: 'same-origin'` or `X-XSRF-TOKEN` header. GET requests don't require CSRF, but the response contains sensitive cleartext credentials — consistent cookie handling prevents edge cases.
+  **Standard:** OWASP A02 (defensive hygiene)
+  **Recommendation:** Follow the pattern in `logs.tsx:99` — add `credentials: 'same-origin'` and the XSRF header.
+
+- **[resources/js/pages/sites/deploy-settings.tsx:42-47]** `webhookSecret` included in Inertia page props on every page load rather than fetched on explicit reveal action.
+  **Standard:** OWASP A02 — Cryptographic Failures (unnecessary secret exposure)
+  **Recommendation:** Return `webhookSecret: null` by default; add a separate endpoint to fetch it on demand (like the credentials reveal pattern used elsewhere).
+
+- **[resources/js/pages/sites/env.tsx:45]** All env var plaintext values (including `APP_KEY`, `DB_PASSWORD`, etc.) included in Inertia page props on page load. This is by design for an env editor, but means secrets are in the initial HTML response.
+  **Standard:** OWASP A02 — Cryptographic Failures (informational)
+  **Recommendation:** Confirm this route is properly auth/policy-gated. Consider lazy-loading env values on first edit rather than at page load.
+
+- **[resources/js/pages/sites/new/upload.tsx:56]** File type validated by `.zip` filename extension only (client-side). Trivially bypassable.
+  **Standard:** OWASP A04 — Insecure Design (CWE-434)
+  **Recommendation:** Backend already validates `mimes:zip` per prior audit — this is consistent. Frontend check is informational only.
+
+- **[resources/js/pages/servers/terminal.tsx:63-76]** Command history and `cwd` persisted to `sessionStorage` keyed by `server.id`. Same-origin bounded — no cross-site access.
+  **Standard:** Informational
+  **Recommendation:** Consider clearing on logout.
+
+- **[resources/js/pages/deployments/show.tsx:102]** and **[resources/js/pages/projects/deployments/show.tsx:107]** `VITE_REVERB_APP_KEY` in client bundle — this is the public Pusher/Reverb app key, intended to be public. Not a secret.
+  **Standard:** Informational — ensure no `VITE_`-prefixed secrets are ever added to `.env`.
+
+## Passed Checks
+
+- No `dangerouslySetInnerHTML` usage anywhere in 57 audited files
+- No `eval()`, `document.write`, or `innerHTML` assignments
+- No hardcoded API keys, tokens, or secrets in source code
+- No prototype pollution patterns
+- CSRF: Inertia forms use built-in CSRF protection automatically
+- React JSX auto-escapes all interpolated values (no stored XSS via text nodes)
+- Integer IDs used in URL construction throughout — no string injection risk
+- `package.json`: `private: true`, no suspicious install scripts, all deps well-known
+
+## Summary
+
+| Severity      | Count |
+| ------------- | ----- |
+| Critical      | 0     |
+| High          | 0     |
+| Medium        | 5     |
+| Low           | 4     |
+| Informational | 3     |
+| **Total**     | **12** |
+
+---
+
 # Security Audit — 2026-03-16 (Phase 17: Delete Site with Confirmation Modal) — ALL FIXED
 
 **Scope:** Changed files on branch `feat/delete-site-cleanup`
