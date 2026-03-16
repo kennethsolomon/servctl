@@ -2,6 +2,19 @@
 
 ## 2026-03-16
 
+[19A.1] Added CSS landing page animations to resources/css/app.css
+[19C.1] Created app/Http/Controllers/RoadmapController.php — 3 groups, 13 items total
+[19C.2] Added /roadmap, /waitlist (POST), /join/{token} routes to routes/web.php
+[19A.2] Created resources/js/layouts/landing-layout.tsx — fixed nav (logo, Roadmap, Pricing links, Sign in, Get started) + footer (3 columns, no social icons)
+[19B.2] Verified Resend config in .env.example and config/mail.php
+[19B.3] Created app/Models/Waitlist.php — fillable, casts, referredBy/referrals relations, isInvited()
+[19A.3] Replaced resources/js/pages/welcome.tsx — full Deep Space landing page: Hero (scan-beam, WaitlistForm), Connect (browser mockup), Deploy (terminal animation), Feature Grid (8 cards), Stats Bar, CTA Banner (WaitlistForm)
+[19B.4] Created database/factories/WaitlistFactory.php — email, name, referral_token, position, invited() state
+[19B.5] Created StoreWaitlistRequest — email required+unique, name nullable
+[19B.6] Created JoinWaitlist action — handle(email, name, referralToken), creates entry, sends mail
+[19B.7] Created WaitlistConfirmationMail + blade template
+[19B.11] Created WaitlistController — store() + join() with signed URL validation
+
 ### Phase 18 — Full UI Redesign — Deep Space — COMPLETED
 - Branch: `feature/ui-redesign-deep-space`
 - Changes: Deep Space design system applied across all 57 pages and shared components — OKLCH palette, Syne + Outfit fonts, StatusDot component, semantic Badge variants, Echo consolidation, security hardening (isSafeUrl, getCsrfToken, shell injection prevention), review fixes (router.visit, res.json catch, button CVA, card shadow CSS var, status-dot memo)
@@ -650,3 +663,17 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - Before Phase 18: 15 pre-existing errors
 - After Phase 18: 9 errors (all pre-existing, 6 fixed by our refactoring)
 - 0 new errors introduced
+
+[19B.8] Created InviteFromWaitlist action — signed URL (7-day), sets invited_at, sends WaitlistInviteMail
+[19B.9] Created WaitlistInviteMail + blade template
+[19B.10] Created waitlist:invite artisan command — batch limit, ordered by position, calls InviteFromWaitlist
+[19C.3] Created resources/js/pages/roadmap.tsx — 3-column kanban (Shipped/In Progress/Coming Soon), StatusDot indicators, LandingLayout
+[19B.13] Created resources/js/components/waitlist-form.tsx — inline email+submit, success state, error display, submitLabel prop
+[19B.14] Created resources/js/pages/join.tsx — invite ready card, create account CTA, 7-day expiry notice
+
+### 2026-03-17 Phase 19: Landing Page + Waitlist + Roadmap — COMPLETED
+- Branch: `feature/landing-page-waitlist-roadmap`
+- Changes: Landing page (Deep Space design, Mission Control narrative, hero + steps + features + CTA), waitlist system (model, factory, migration, actions, mails, controller, command, routes), roadmap page, join invite page, DB transaction atomicity fix, SESSION_INVITE_KEY constant, test correctness fix
+- Tests: 1097 BE (Pest) + 20 FE (Vitest) passed — 100% coverage on all Phase 19 files
+- Files changed: 25 implementation + 4 test files + 8 commit fixes
+- Commits: 70590b1 → 73c66e3 → b4c1e85 → 2dd4333 → 0e8c35a → 829e268

@@ -169,7 +169,7 @@ export default function ServerShow({ server }: { server: Server }) {
 
             echo.disconnect();
         };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [server.id]); // currentStatus checked at mount — reload brings fresh component state
 
     // Auto-scroll bootstrap terminal

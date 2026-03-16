@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Marketing landing page** — "Mission Control" Deep Space landing page replacing the placeholder welcome screen; hero with animated scan-beam + dot-grid, step-by-step narrative (Connect → Deploy → Monitor → Scale) with UI mockup panels, feature grid (8 cards), stats bar, and CTA banner
+- **Waitlist system** — full early-access funnel: `POST /waitlist` stores email + generates referral token + sends confirmation email; `waitlist:invite --batch=N` CLI command invites up to 500 entries per run with signed 7-day URLs; `/join/{token}` invite landing page; `redeemed_at` single-use gate prevents token reuse
+- **Invite-gated registration** — `CreateNewUser` Fortify action validates `waitlist_invite_token` session key (set by `/join/{token}`), confirms the invite exists and is unredeemed, atomically creates user + marks invite redeemed in a DB transaction; direct `/register` access returns 403 without a valid session token
+- **Public roadmap page** — `/roadmap` with Shipped / In Progress / Coming Soon columns using `StatusDot` indicators; static data, no auth required
+- **Rate limiting on public endpoints** — `throttle:5,1` on `POST /waitlist`; `throttle:20,1` on `GET /join/{token}`
+- `Waitlist` model with `referredBy` + `referrals` self-referential relationships, `isInvited()` helper, `SESSION_INVITE_KEY` constant, and separate `referral_token` (12-char public) vs `invite_token` (32-char private one-use) tokens
+- `WaitlistForm` React component — inline email+submit pill with loading state, success confirmation, and field-level error display
+- `LandingLayout` — fixed blurred nav, footer with product/resources/legal columns
+
+### Fixed
+
+- **Waitlist registration atomicity** — `User::create()` and invite `redeemed_at` update wrapped in `DB::transaction()`, preventing partial state if save fails after user creation
+
 ### Changed
 
 - **Full UI Redesign — Deep Space** — complete visual overhaul across all 57 pages and shared components

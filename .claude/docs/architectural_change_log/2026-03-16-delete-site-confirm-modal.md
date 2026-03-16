@@ -11,16 +11,20 @@ Added SSH-cleanup site deletion with a reusable type-to-confirm modal component.
 ## What Changed
 
 **New Backend Files:**
+
 - `app/Actions/DeleteSite.php` — single-action class; SSH cleanup (workers, supervisor, nginx, files) + optional DB/user drop; try-catch SSH with Log::warning, always runs `$site->delete()`
 - `app/Http/Requests/DeleteSiteRequest.php` — `SitePolicy::delete()` authorization, `delete_database` boolean, `confirmed_name` server-side validation via `Rule::in([$site->domain])`
 
 **Updated Backend:**
+
 - `app/Http/Controllers/SiteController::destroy()` — now injects `DeleteSiteRequest`, delegates to `DeleteSite::execute()`
 
 **New Frontend Files:**
+
 - `resources/js/components/confirm-modal.tsx` — generic Dialog wrapper: type-to-confirm input gate, `children` slot, `onClose` cleanup hook, `variant` (destructive/default), accessible trigger pattern
 
 **Updated Frontend (12 pages):**
+
 - `sites/show.tsx`, `projects/sites/show.tsx` — Danger Zone card with ConfirmModal + linked DB checkbox
 - `databases/show.tsx`, `projects/databases/show.tsx`, `mail/show-domain.tsx` — destructive operations
 - `sites/domains.tsx`, `sites/env.tsx`, `sites/deploy-settings.tsx` — record deletions
@@ -28,18 +32,21 @@ Added SSH-cleanup site deletion with a reusable type-to-confirm modal component.
 - `projects/show.tsx`, `deployments/show.tsx`, `projects/deployments/show.tsx`, `servers/show.tsx` — delete project, rollback, delete server
 
 **New Tests:**
+
 - `tests/Feature/Actions/DeleteSiteTest.php` — 12 tests covering all SSH/DB/cascade paths
 - `tests/Feature/SiteTest.php` — 5 new destroy tests (confirmed_name validation, rejection cases)
 
 ## Before & After
 
 **Before:**
+
 - `SiteController::destroy()` called `$site->delete()` directly — no SSH cleanup, no DB drop
 - 23 `window.confirm()` / `window.alert()` calls across the app — browser-native, no type-to-confirm safety
 - MySQL db names used `str_replace('`', '``', ...)` before SQL embedding
 - PostgreSQL usernames/db names used `escapeshellarg()` before SQL embedding (wrong layer)
 
 **After:**
+
 - `SiteController::destroy()` delegates to `DeleteSite::execute()` — full SSH lifecycle, optional DB drop
 - All destructive operations use `ConfirmModal` — consistent UX, keyboard accessible, type-to-confirm for consequential actions
 - All MySQL/PostgreSQL SQL identifiers sanitized with `preg_replace('/[^a-zA-Z0-9_]/', '', ...)` — allowlist approach, correct for SQL context

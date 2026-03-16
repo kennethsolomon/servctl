@@ -1,25 +1,25 @@
-# Workflow Status — Phase 18: Full UI Redesign — Deep Space
+# Workflow Status — Phase 19: Landing Page + Waitlist + Roadmap
 
-| #   | Step         | Command                 | Status     | Notes                                                                           |
-| --- | ------------ | ----------------------- | ---------- | ------------------------------------------------------------------------------- |
-| 1   | Read Todo    | read `tasks/todo.md`    | done       | New phase — Phase 18 added during brainstorm                                    |
-| 2   | Read Lessons | read `tasks/lessons.md` | done       | Write tests alongside new code                                                  |
-| 3   | Explore      | `/brainstorm`           | done       | Approach A: Deep Space — logo-derived blue palette, precision dark surfaces     |
-| 4   | Design       | `/frontend-design`      | done       | Deep Space spec complete; Pencil mockup built — Dashboard, Servers Index, Login |
-| 5   | Plan         | `/write-plan`           | done       | 58 tasks across 7 waves written to tasks/todo.md                                |
-| 6   | Branch       | `/branch`               | done       | feature/ui-redesign-deep-space created from main                                |
-| 7   | Migrate      | `/schema-migrate`       | skipped    | Frontend-only — no schema changes                                               |
-| 8   | Write Tests  | `/write-tests`          | done       | Vitest setup + StatusDot tests (RED — fails on missing module as expected)      |
-| 9   | Implement    | `/execute-plan`         | done       | All 7 waves complete — 58 tasks, 57 pages, all components updated               |
-| 10  | Commit       | `/smart-commit`         | done       | 2 commits: 75 files Phase 18 impl + 9 config/docs files                         |
-| 11  | Lint         | `/lint`                 | done       | Pint: clean, PHPStan: 0 errors, Rector: 0 changes, ESLint: 18 errors fixed      |
-| 12  | Commit       | `/smart-commit`         | done       | lint fixes committed                                                            |
-| 13  | Verify Tests | `/test`                 | done       | BE: 1047 passed; FE: 10 passed — line 59 gap is v8/JSX artifact (closing delim) |
-| 14  | Commit       | `/smart-commit`         | skipped    | tests passed first try — no fixes needed                                        |
-| 15  | Security     | `/security-check`       | done       | All fixed: 5 Medium + 4 Low resolved; 1 false positive; 2 accepted low-risk     |
-| 16  | Commit       | `/smart-commit`         | done       | security fixes committed (09f43ca)                                              |
-| 17  | Review       | `/review`               | done       | 2 Critical + 5 Warning + 1 Nitpick found and fixed (e71b15b)                    |
-| 18  | Commit       | `/smart-commit`         | done       | review fixes committed (e71b15b)                                                |
-| 19  | Update       | `/update-task`          | >> next << |                                                                                 |
-| 20  | Finalize     | `/finish-feature`       | not yet    |                                                                                 |
-| 21  | Release      | `/release`              | not yet    |                                                                                 |
+| #   | Step         | Command                 | Status     | Notes                                                                                      |
+| --- | ------------ | ----------------------- | ---------- | ------------------------------------------------------------------------------------------ |
+| 1   | Read Todo    | read `tasks/todo.md`    | done       | Phase 19 — Landing Page + Waitlist + Roadmap                                               |
+| 2   | Read Lessons | read `tasks/lessons.md` | done       | Write tests alongside new code                                                             |
+| 3   | Explore      | `/brainstorm`           | done       | Mission Control narrative approach chosen; waitlist + roadmap scope confirmed              |
+| 4   | Design       | `/frontend-design`      | done       | Deep Space spec + Pencil mockup built — docs/design/landing-page.pen                       |
+| 5   | Plan         | `/write-plan`           | done       | 29 tasks across 3 milestones (19A Landing, 19B Waitlist, 19C Roadmap) written to todo.md  |
+| 6   | Branch       | `/branch`               | done       | feature/landing-page-waitlist-roadmap created from feature/ui-redesign-deep-space          |
+| 7   | Migrate      | `/schema-migrate`       | done       | create_waitlists_table — 🟢 safe, SQLite, applied 2.76ms                                   |
+| 8   | Write Tests  | `/write-tests`          | done       | 4 files, 31 BE + 8 FE tests — RED as expected (missing classes/components)                 |
+| 9   | Implement    | `/execute-plan`         | done       | 24 tasks complete — landing page, waitlist (model/actions/mail/command/controller), roadmap  |
+| 10  | Commit       | `/smart-commit`         | done       | 2 commits: 70590b1 (25 files impl) + 73c66e3 (tasks)                                       |
+| 11  | Lint         | `/lint`                 | done       | Pint ✅ Prettier ✅ Rector ✅ ESLint ✅ PHPStan ✅ (fixed 6 errors, clean on attempt 2) composer/npm audit clean |
+| 12  | Commit       | `/smart-commit`         | done       | b4c1e85 — style: fix phpstan type annotations and prettier formatting                      |
+| 13  | Verify Tests | `/test`                 | done       | 1086 BE passed, 20 FE passed — all Phase 19 files 100% coverage. Fixed run() timing + added 8 missing tests |
+| 14  | Commit       | `/smart-commit`         | done       | 2dd4333 — test(waitlist): fix PendingCommand timing and add missing coverage tests          |
+| 15  | Security     | `/security-check`       | done       | All 11 findings resolved: 1 high + 4 medium + 4 low — 0 open issues                       |
+| 16  | Commit       | `/smart-commit`         | done       | 0e8c35a — fix(waitlist): resolve all security findings from audit                          |
+| 17  | Review       | `/review`               | done       | 3 fixed: DB transaction atomicity, dead code (redundant sig check), test token type bug. Simplify: SESSION_INVITE_KEY constant extracted. 0 open issues. |
+| 18  | Commit       | `/smart-commit`         | done       | 829e268 — fix(waitlist): address review findings — atomicity, dead code, test correctness  |
+| 19  | Update       | `/update-task`          | done       | Phase 19 all subtasks confirmed complete; completion logged to progress.md                 |
+| 20  | Finalize     | `/finish-feature`       | >> next << |                                                                                            |
+| 21  | Release      | `/release`              | not yet    |                                                                                            |

@@ -2,6 +2,98 @@
 
 ---
 
+## Phase 19: Landing Page — "Mission Control" (2026-03-16)
+
+### Problem
+
+The current `welcome.tsx` uses hardcoded hex colors incompatible with the Deep Space palette and has no marketing content. The product needs a conversion-focused landing page that shows the actual product UI before signup.
+
+### Chosen Approach: Approach B — "Mission Control" Narrative
+
+Step-by-step storytelling arc: Connect → Deploy → Monitor → Scale. Each section pairs left/right text with a rendered browser-chrome UI mockup panel. Deep Space color scheme throughout.
+
+### Design Decisions
+
+**File**: `docs/design/landing-page.pen` (save from active Pencil canvas)
+
+**Sections** (top to bottom):
+1. **Fixed Nav** — logo (AppLogoIcon + "servctl" JetBrains Mono) + Docs/Pricing/Changelog + Sign In + Get Started
+2. **Hero** — radial blue bloom gradient, dot-grid bg, Syne 76px headline (white line 1, `--primary-bright` line 2), Outfit 18px subheadline, dual CTAs
+3. **Connect (Step 01)** — text left, browser chrome mockup right (Add Server form: name, IP, SSH key card, Test Connection button)
+4. **Deploy (Step 02)** — terminal panel left, text right (staggered `$` commands, `✓` success lines, deploy complete indicator)
+5. **Feature Grid** — header + 2 rows × 4 cards: Sites, Databases, Workers, Email, SSL, Monitoring, Providers, Activity Log
+6. **Stats Bar** — 4 metrics: 10,000+ / 99.9% / <60s / 5 providers
+7. **CTA Banner** — radial glow bg, Syne 52px headline, dual buttons
+8. **Footer** — logo + tagline, 3 link columns, divider, copyright + social
+
+**Color tokens used** (all Deep Space CSS variables):
+- `--background #080D17`, `--surface #0E1628`, `--surface-raised #131D33`
+- `--border #1B2D52`, `--border-active #2C7BE8`
+- `--primary #2C7BE8`, `--primary-bright #52B4F8`, `--primary-deep #1A3B7A`
+- `--success #22C585`, `--warning #E8B84B`
+- `--foreground #F0F4FF`, `--muted-foreground #6B7FA8`
+
+**Typography**:
+- Display/headings: Syne 700, tracking -0.02em to -0.03em
+- Body: Outfit 400/500/600
+- Code/data: JetBrains Mono
+
+**Animations** (CSS-only, no framer-motion):
+- Hero scan beam: `@keyframes scan-beam` translating 1px horizontal line across hero vertically (10s loop)
+- Mockup float: `@keyframes float-panel` translateY 0→-10px→0 (5s ease-in-out)
+- Terminal line reveal: staggered `animation-delay` + `@keyframes fade-in` (opacity + translateY 4px)
+- Feature card hover: `transition-all duration-200`, border + bg shift
+- Primary button glow: `hover:shadow-[0_0_24px_oklch(0.58_0.22_220_/_0.45)]`
+
+**Implementation notes**:
+- Replace `welcome.tsx` entirely (current file has incompatible hardcoded hex colors)
+- Dot grid background: inline `style` prop with `radial-gradient` + `backgroundSize: '32px 32px'`
+- Section anchors: `#connect`, `#deploy`, `#monitor`, `#scale`
+- Terminal animation: CSS `animation-fill-mode: forwards` + staggered `animation-delay` per line
+- Responsive: `grid-cols-1 md:grid-cols-2` on narrative sections, `grid-cols-2 lg:grid-cols-4` on feature grid
+
+### Early Access / Waitlist Decision
+
+**Approach:** DIY Laravel + Loops.so for email sequences
+
+**CTA copy:** "Request Early Access" (not "Join Waitlist" — sounds exclusive, professional)
+
+**Form placement:** Inline in hero + inline in CTA banner (both mocked)
+
+**Trust line:** "No credit card required · First 100 users get lifetime pricing"
+
+**Schema:** `waitlists` table — `id`, `email`, `name` (nullable), `referral_token`, `referred_by_id`, `position`, `invited_at`, `timestamps`
+
+**Email:** Resend for transactional (free tier: 100/day), Loops.so ($20/mo) for sequences
+
+**Referral mechanic:** unique `?ref=TOKEN` link in confirmation email — tracks referrals, moves user up queue
+
+**Batch invites:** `php artisan waitlist:invite --batch=50` command — converts oldest entries to trial users weekly
+
+**This is a separate implementation phase** from the landing page — implement after landing page is live.
+
+### Roadmap Page
+
+**Route:** `/roadmap` (public, no auth)
+**Layout:** Same nav as landing page, "Roadmap" link active state
+**Three columns:**
+- **Shipped** (green badge) — Server Mgmt, Deployments, Databases + Workers, Email Server, Monitoring
+- **In Progress** (blue badge) — Landing Page + Waitlist, Activity Log v2, Roadmap Page
+- **Coming Soon** (muted badge) — Team Collaboration, Billing (Stripe), Documentation (Mintlify), Kubernetes Support
+
+**Pencil mockup:** `Roadmap Page` frame in `docs/design/landing-page.pen`
+
+### Confirmed Decisions
+
+1. **Early access invite** — Magic link (`/join/{token}`), single-use, 7-day expiry, `php artisan waitlist:invite --batch=50`
+2. **Secondary CTA** — "View Roadmap" (links to `/roadmap`)
+3. **Docs** — Skip for now; add **Mintlify** as future task after launch
+
+### Open Questions
+- None — design is decision-complete.
+
+---
+
 ## Phase 18: Full UI Redesign — Deep Space (2026-03-16)
 
 ### Problem
