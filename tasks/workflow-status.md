@@ -21,5 +21,5 @@
 | 17  | Review       | `/review`               | done       | 3 fixed: DB transaction atomicity, dead code (redundant sig check), test token type bug. Simplify: SESSION_INVITE_KEY constant extracted. 0 open issues. |
 | 18  | Commit       | `/smart-commit`         | done       | 829e268 — fix(waitlist): address review findings — atomicity, dead code, test correctness  |
 | 19  | Update       | `/update-task`          | done       | Phase 19 all subtasks confirmed complete; completion logged to progress.md                 |
-| 20  | Finalize     | `/finish-feature`       | >> next << |                                                                                            |
-| 21  | Release      | `/release`              | not yet    |                                                                                            |
+| 20  | Finalize     | `/finish-feature`       | done       | CHANGELOG + arch log + security findings updated; PR #9 created → github.com/kennethsolomon/servctl/pull/9 |
+| 21  | Release      | `/release`              | skipped    | PR #9 merged to main — release skipped for now                                             |
