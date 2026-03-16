@@ -16,21 +16,21 @@ Logo-derived blue palette. Precision dark surfaces. Mission-control aesthetic.
 
 The logo contains a blue gradient: bright cyan-blue highlights (outer icons) → mid blue (middle ring) → deep indigo-blue (center). Palette derived from this:
 
-| Token | OKLCH | Approx Hex | Usage |
-|-------|-------|-----------|-------|
-| Background | `oklch(0.09 0.015 240)` | `#080D17` | Page background |
-| Surface | `oklch(0.13 0.018 240)` | `#0E1628` | Card backgrounds |
-| Surface Raised | `oklch(0.16 0.018 240)` | `#131D33` | Hover/elevated cards |
-| Border | `oklch(0.22 0.025 240)` | `#1B2D52` | Default borders |
-| Border Active | `oklch(0.50 0.22 220)` | `#2C7BE8` | Hover/active borders |
-| Primary (mid-blue) | `oklch(0.58 0.22 220)` | `#2C7BE8` | Primary actions, active states |
-| Primary Bright (glow) | `oklch(0.72 0.18 215)` | `#52B4F8` | Highlights, glow effects |
-| Primary Deep | `oklch(0.35 0.20 245)` | `#1B3E9F` | Deep accent, sidebar gradient |
-| Foreground | `oklch(0.95 0.005 240)` | `#EEF2FF` | Primary text |
-| Muted Foreground | `oklch(0.55 0.02 240)` | `#8896B3` | Secondary text |
-| Success | `oklch(0.65 0.17 155)` | `#22D3A0` | Active/online (teal-green, not plain green) |
-| Warning | `oklch(0.78 0.16 65)` | `#F59E0B` | Warning states |
-| Destructive | `oklch(0.60 0.22 25)` | `#EF4444` | Error/destructive |
+| Token                 | OKLCH                   | Approx Hex | Usage                                       |
+| --------------------- | ----------------------- | ---------- | ------------------------------------------- |
+| Background            | `oklch(0.09 0.015 240)` | `#080D17`  | Page background                             |
+| Surface               | `oklch(0.13 0.018 240)` | `#0E1628`  | Card backgrounds                            |
+| Surface Raised        | `oklch(0.16 0.018 240)` | `#131D33`  | Hover/elevated cards                        |
+| Border                | `oklch(0.22 0.025 240)` | `#1B2D52`  | Default borders                             |
+| Border Active         | `oklch(0.50 0.22 220)`  | `#2C7BE8`  | Hover/active borders                        |
+| Primary (mid-blue)    | `oklch(0.58 0.22 220)`  | `#2C7BE8`  | Primary actions, active states              |
+| Primary Bright (glow) | `oklch(0.72 0.18 215)`  | `#52B4F8`  | Highlights, glow effects                    |
+| Primary Deep          | `oklch(0.35 0.20 245)`  | `#1B3E9F`  | Deep accent, sidebar gradient               |
+| Foreground            | `oklch(0.95 0.005 240)` | `#EEF2FF`  | Primary text                                |
+| Muted Foreground      | `oklch(0.55 0.02 240)`  | `#8896B3`  | Secondary text                              |
+| Success               | `oklch(0.65 0.17 155)`  | `#22D3A0`  | Active/online (teal-green, not plain green) |
+| Warning               | `oklch(0.78 0.16 65)`   | `#F59E0B`  | Warning states                              |
+| Destructive           | `oklch(0.60 0.22 25)`   | `#EF4444`  | Error/destructive                           |
 
 ### Typography Changes
 
@@ -62,6 +62,7 @@ The logo contains a blue gradient: bright cyan-blue highlights (outer icons) →
 ### Status Indicators (replace plain dots)
 
 Replace `h-2 w-2 rounded-full bg-green-500` pattern with 3-layer structure:
+
 - Inner dot: 6px, solid color
 - Outer ring: 10px, 20% opacity of same color, absolute positioned
 - Active states: CSS `@keyframes pulse` animation on outer ring
@@ -104,14 +105,14 @@ Replace `h-2 w-2 rounded-full bg-green-500` pattern with 3-layer structure:
 
 ### Micro-animations
 
-| Element | Animation |
-|---------|-----------|
-| Status dot (active) | Outer ring pulse, 2s infinite |
-| Card hover | Border-color + inner glow, 200ms ease |
-| Button hover | translate-y(-1px) + box-shadow, 150ms |
-| Sidebar nav item | Background fade, 150ms |
-| Skeleton loading | Shimmer sweep, 1.5s infinite |
-| Page transitions | None (Inertia handles, keep fast) |
+| Element             | Animation                             |
+| ------------------- | ------------------------------------- |
+| Status dot (active) | Outer ring pulse, 2s infinite         |
+| Card hover          | Border-color + inner glow, 200ms ease |
+| Button hover        | translate-y(-1px) + box-shadow, 150ms |
+| Sidebar nav item    | Background fade, 150ms                |
+| Skeleton loading    | Shimmer sweep, 1.5s infinite          |
+| Page transitions    | None (Inertia handles, keep fast)     |
 
 ### Scope — All 57 Pages + 30 UI Components
 
@@ -125,16 +126,16 @@ Replace `h-2 w-2 rounded-full bg-green-500` pattern with 3-layer structure:
 
 ### Key Decisions
 
-| Decision | Choice | Reason |
-|----------|--------|--------|
-| Color source | Logo-derived OKLCH palette | Consistent brand identity |
-| Background tint | Blue-tinted dark, not neutral gray | Cohesive with logo colors |
-| Success color | Teal-green (not green-500) | Distinguishable from generic |
-| Card hover | Top border glow, not shadow | Subtle, not overdone |
-| Status dots | 3-layer with pulse | Modern but not distracting |
-| Tables | Full-bleed in cards | Cleaner, more data-forward |
-| Typography | Larger headings, tight tracking | More hierarchy and presence |
-| Glass/blur | No — approach A only | Approach B risk: visual noise on data-dense pages |
+| Decision        | Choice                             | Reason                                            |
+| --------------- | ---------------------------------- | ------------------------------------------------- |
+| Color source    | Logo-derived OKLCH palette         | Consistent brand identity                         |
+| Background tint | Blue-tinted dark, not neutral gray | Cohesive with logo colors                         |
+| Success color   | Teal-green (not green-500)         | Distinguishable from generic                      |
+| Card hover      | Top border glow, not shadow        | Subtle, not overdone                              |
+| Status dots     | 3-layer with pulse                 | Modern but not distracting                        |
+| Tables          | Full-bleed in cards                | Cleaner, more data-forward                        |
+| Typography      | Larger headings, tight tracking    | More hierarchy and presence                       |
+| Glass/blur      | No — approach A only               | Approach B risk: visual noise on data-dense pages |
 
 ### Open Questions
 

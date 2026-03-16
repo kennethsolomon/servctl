@@ -92,13 +92,13 @@ None.
 
 ## Summary
 
-| Severity      | Count |
-| ------------- | ----- |
-| Critical      | 0     |
-| High          | 0     |
-| Medium        | 5     |
-| Low           | 4     |
-| Informational | 3     |
+| Severity      | Count  |
+| ------------- | ------ |
+| Critical      | 0      |
+| High          | 0      |
+| Medium        | 5      |
+| Low           | 4      |
+| Informational | 3      |
 | **Total**     | **12** |
 
 ---

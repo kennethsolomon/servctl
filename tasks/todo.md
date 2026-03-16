@@ -1405,21 +1405,21 @@ Replace the default shadcn/Zinc aesthetic with a logo-derived "Deep Space" desig
 
 **Color Palette (OKLCH):**
 
-| CSS Variable | Value | Usage |
-|---|---|---|
-| `--background` | `oklch(0.09 0.015 240)` | Page background (`#080D17`) |
-| `--surface` | `oklch(0.13 0.018 240)` | Card backgrounds (`#0E1628`) |
-| `--surface-raised` | `oklch(0.16 0.018 240)` | Hover/elevated (`#131D33`) |
-| `--border` | `oklch(0.22 0.025 240)` | Default borders (`#1B2D52`) |
-| `--border-active` | `oklch(0.50 0.22 220)` | Hover/active borders (`#2C7BE8`) |
-| `--primary` | `oklch(0.58 0.22 220)` | Primary actions (`#2C7BE8`) |
-| `--primary-bright` | `oklch(0.72 0.18 215)` | Glow/highlights (`#52B4F8`) |
-| `--primary-deep` | `oklch(0.35 0.20 245)` | Sidebar gradient (`#1B3E9F`) |
-| `--foreground` | `oklch(0.95 0.005 240)` | Primary text (`#EEF2FF`) |
-| `--muted-foreground` | `oklch(0.55 0.02 240)` | Secondary text (`#8896B3`) |
-| `--success` | `oklch(0.65 0.17 155)` | Active/online teal-green (`#22D3A0`) |
-| `--warning` | `oklch(0.78 0.16 65)` | Warning amber (`#F59E0B`) |
-| `--destructive` | `oklch(0.60 0.22 25)` | Error/destructive red (`#EF4444`) |
+| CSS Variable         | Value                   | Usage                                |
+| -------------------- | ----------------------- | ------------------------------------ |
+| `--background`       | `oklch(0.09 0.015 240)` | Page background (`#080D17`)          |
+| `--surface`          | `oklch(0.13 0.018 240)` | Card backgrounds (`#0E1628`)         |
+| `--surface-raised`   | `oklch(0.16 0.018 240)` | Hover/elevated (`#131D33`)           |
+| `--border`           | `oklch(0.22 0.025 240)` | Default borders (`#1B2D52`)          |
+| `--border-active`    | `oklch(0.50 0.22 220)`  | Hover/active borders (`#2C7BE8`)     |
+| `--primary`          | `oklch(0.58 0.22 220)`  | Primary actions (`#2C7BE8`)          |
+| `--primary-bright`   | `oklch(0.72 0.18 215)`  | Glow/highlights (`#52B4F8`)          |
+| `--primary-deep`     | `oklch(0.35 0.20 245)`  | Sidebar gradient (`#1B3E9F`)         |
+| `--foreground`       | `oklch(0.95 0.005 240)` | Primary text (`#EEF2FF`)             |
+| `--muted-foreground` | `oklch(0.55 0.02 240)`  | Secondary text (`#8896B3`)           |
+| `--success`          | `oklch(0.65 0.17 155)`  | Active/online teal-green (`#22D3A0`) |
+| `--warning`          | `oklch(0.78 0.16 65)`   | Warning amber (`#F59E0B`)            |
+| `--destructive`      | `oklch(0.60 0.22 25)`   | Error/destructive red (`#EF4444`)    |
 
 **Typography:** Syne (headings) + Outfit (body) + JetBrains Mono (mono)
 
@@ -1512,6 +1512,7 @@ Replace the default shadcn/Zinc aesthetic with a logo-derived "Deep Space" desig
 #### Wave 5a — Core Domain Pages: Dashboard + Servers + Projects (depends on Wave 4, parallel tasks)
 
 All pages in this wave share these common changes:
+
 - Page title: `text-3xl font-bold tracking-tight` (Syne via `font-display` or heading rule)
 - Page subtitle: `text-sm text-muted-foreground mt-1`
 - Page header layout: `flex items-start justify-between pb-6 border-b border-[var(--border)]`

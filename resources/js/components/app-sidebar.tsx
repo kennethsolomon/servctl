@@ -86,8 +86,8 @@ export function AppSidebar() {
     const { url } = usePage();
     const isActive = (href: string | { url: string } | undefined): boolean => {
         if (!href) {
-return false;
-}
+            return false;
+        }
 
         const hrefStr = typeof href === 'string' ? href : href.url;
 

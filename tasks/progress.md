@@ -5,11 +5,11 @@
 ### Phase 18 — Deep Space UI Redesign (Tasks 18.8–18.10)
 
 - Task 18.8 — `app-sidebar.tsx`:
-  - Added `bg-gradient-to-b from-[var(--primary-deep)] to-[var(--surface)]` to `SidebarHeader`
-  - Added `isActive` helper using `url.startsWith()` for infrastructure/settings/project nav groups
-  - Applied `border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground` to active items
-  - Applied `text-muted-foreground hover:bg-[var(--surface)] hover:text-foreground transition-colors duration-150` to inactive items
-  - Added `border-t border-[var(--border)]` to `SidebarFooter`
+    - Added `bg-gradient-to-b from-[var(--primary-deep)] to-[var(--surface)]` to `SidebarHeader`
+    - Added `isActive` helper using `url.startsWith()` for infrastructure/settings/project nav groups
+    - Applied `border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground` to active items
+    - Applied `text-muted-foreground hover:bg-[var(--surface)] hover:text-foreground transition-colors duration-150` to inactive items
+    - Added `border-t border-[var(--border)]` to `SidebarFooter`
 - Task 18.8 (also) — `nav-main.tsx`: same active/inactive className pattern applied to `NavMain` items
 - Task 18.9 — `app-logo.tsx`: verified `font-mono` already present on "servctl" wordmark (no change needed)
 - Task 18.9 — `app-logo-icon.tsx`: verified renders correctly (no change needed)
@@ -20,13 +20,13 @@
 
 - Branch: `feat/delete-site-cleanup`
 - Changes:
-  - Created `app/Actions/DeleteSite.php` — SSH cleanup (workers, supervisor, nginx, files), optional DB drop, always soft-fails on SSH error
-  - Created `app/Http/Requests/DeleteSiteRequest.php` — SitePolicy authorization, `delete_database` boolean, `confirmed_name` server-side validation
-  - Created `resources/js/components/confirm-modal.tsx` — reusable Dialog with type-to-confirm input, `onClose` cleanup hook, `children` slot
-  - Updated `SiteController::destroy()` — delegates to `DeleteSite` action
-  - Updated `resources/js/pages/sites/show.tsx` + `projects/sites/show.tsx` — Danger Zone with ConfirmModal
-  - Replaced all 23 native `confirm()`/`window.alert()` calls across 12 pages with `ConfirmModal`
-  - Security: `preg_replace` allowlist for all MySQL/PostgreSQL SQL identifiers; `escapeshellarg` for all shell args
+    - Created `app/Actions/DeleteSite.php` — SSH cleanup (workers, supervisor, nginx, files), optional DB drop, always soft-fails on SSH error
+    - Created `app/Http/Requests/DeleteSiteRequest.php` — SitePolicy authorization, `delete_database` boolean, `confirmed_name` server-side validation
+    - Created `resources/js/components/confirm-modal.tsx` — reusable Dialog with type-to-confirm input, `onClose` cleanup hook, `children` slot
+    - Updated `SiteController::destroy()` — delegates to `DeleteSite` action
+    - Updated `resources/js/pages/sites/show.tsx` + `projects/sites/show.tsx` — Danger Zone with ConfirmModal
+    - Replaced all 23 native `confirm()`/`window.alert()` calls across 12 pages with `ConfirmModal`
+    - Security: `preg_replace` allowlist for all MySQL/PostgreSQL SQL identifiers; `escapeshellarg` for all shell args
 - Tests: 1046 passed (110 in SiteTest + DeleteSiteTest) — 100% coverage on new files
 - Files changed: 41 (6 new, 35 modified)
 - Security audit: 0 Critical / 0 High / 0 Medium / 0 Low (14 findings fixed across 2 audit rounds)
@@ -590,10 +590,12 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 ## Phase 18: Full UI Redesign — Deep Space
 
 ### Wave 1 — Foundation (✓)
+
 - **18.1**: `npm install @fontsource/syne @fontsource/outfit` — installed successfully
 - **18.2**: Replaced `resources/css/app.css` — 13 OKLCH Deep Space tokens in `.dark`, Outfit/Syne font imports, `--font-display: 'Syne'` CSS var, `pulse-ring`/`shimmer` keyframes, heading letter-spacing rule, new `--color-surface/surface-raised/border-active/primary-bright/primary-deep/success/warning` in `@theme`
 
 ### Wave 2 — Core shadcn Components (✓)
+
 - **18.3 card.tsx**: Border-t-2 top accent + hover:border-t-[--border-active] + inset shadow
 - **18.4 button.tsx**: Hover lift (-translate-y-px) + glow shadow on primary/destructive; ghost uses --surface-raised
 - **18.5 badge.tsx**: 4 new variants: active (--success), pending (--warning), failed (--destructive), inactive (muted)
@@ -601,11 +603,13 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - **18.7 input.tsx**: bg-[--surface], placeholder opacity 50%, focus ring uses --border-active
 
 ### Wave 3 — Layout Shell (✓)
+
 - **18.8 app-sidebar.tsx**: Gradient header (--primary-deep → --surface); active nav = 2px left border + --surface bg; footer border-t
 - **18.9 app-logo**: font-mono already present, no changes
 - **18.10 auth-simple-layout.tsx**: Radial gradient bg-[radial-gradient(ellipse_80%_50%...)] overlay added
 
 ### Wave 4 — Shared Components (✓)
+
 - **18.11 status-dot.tsx**: Created new component — 7 statuses, inner dot + outer pulse ring (active/online only), aria-label
 - **18.12 loading-button.tsx**: No changes needed — inherits button styles
 - **18.13 diagnostic-card.tsx**: amber-500 → var(--warning), blue-500 → var(--primary)
@@ -613,24 +617,30 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - **18.15 confirm-modal.tsx**: red/amber → var(--destructive)/var(--warning), DialogContent bg-[--surface], input bg-[--surface]
 
 ### Wave 5a — Dashboard + Servers + Projects (✓)
+
 - 9 files updated: dashboard.tsx, servers/index.tsx, servers/show.tsx, servers/create.tsx, servers/terminal.tsx, projects/index.tsx, projects/show.tsx, projects/create.tsx, projects/edit.tsx
 - All: text-3xl font-bold tracking-tight headings, border-b header pattern, StatusDot/Badge semantic variants
 
 ### Wave 5b — Sites Pages (✓)
+
 - 15 files updated: sites/index.tsx, sites/show.tsx, sites/create.tsx, sites/deploy-settings.tsx, sites/domains.tsx, sites/env.tsx, sites/settings.tsx, sites/new/index.tsx, sites/new/templates.tsx, sites/new/github.tsx, sites/new/upload.tsx, sites/new/plan.tsx, projects/sites/{create,deploy-settings,domains,env,settings,show,logs}.tsx
 
 ### Wave 5c+5d — Databases + Deployments + Mail + Activity + Misc (✓)
+
 - 13 files updated: databases/{index,show,create}.tsx, projects/databases/{show,create}.tsx, deployments/{index,show}.tsx, projects/deployments/show.tsx, mail/{index,show-domain,create-domain}.tsx, activity/index.tsx, providers/index.tsx, source-providers/index.tsx, ssh-keys/index.tsx
 
 ### Wave 6+7 — Auth + Error + Misc (✓)
+
 - errors/error.tsx: error code → text-8xl + color: var(--primary-bright)
 - onboarding/index.tsx: green-500 → var(--success), current step → var(--primary)
 - Auth pages: no changes needed (inherit auth-simple-layout gradient + card styles)
 
 ### Vitest Tests (✓)
+
 - 10/10 pass: StatusDot renders all 7 statuses, pulse ring on active/online only, no ring on others, aria-label correct
 
 ### TypeScript
+
 - Before Phase 18: 15 pre-existing errors
 - After Phase 18: 9 errors (all pre-existing, 6 fixed by our refactoring)
 - 0 new errors introduced
