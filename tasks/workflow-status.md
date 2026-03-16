@@ -20,6 +20,6 @@
 | 16  | Commit       | `/smart-commit`         | done       | security fixes committed (09f43ca)                                              |
 | 17  | Review       | `/review`               | done       | 2 Critical + 5 Warning + 1 Nitpick found and fixed (e71b15b)                    |
 | 18  | Commit       | `/smart-commit`         | done       | review fixes committed (e71b15b)                                                |
-| 19  | Update       | `/update-task`          | >> next << |                                                                                 |
-| 20  | Finalize     | `/finish-feature`       | not yet    |                                                                                 |
-| 21  | Release      | `/release`              | not yet    |                                                                                 |
+| 19  | Update       | `/update-task`          | done       | Phase 18 marked complete in todo.md + progress.md                               |
+| 20  | Finalize     | `/finish-feature`       | done       | CHANGELOG updated; PR #8 created — github.com/kennethsolomon/servctl/pull/8    |
+| 21  | Release      | `/release`              | skipped    | Not deploying yet                                                               |
