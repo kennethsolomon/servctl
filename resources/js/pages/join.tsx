@@ -1,11 +1,7 @@
 import { Link } from '@inertiajs/react';
 import LandingLayout from '@/layouts/landing-layout';
 
-interface Props {
-    token: string;
-}
-
-export default function Join({ token }: Props) {
+export default function Join() {
     return (
         <LandingLayout>
             <div className="flex min-h-[calc(100vh-72px)] items-center justify-center px-6">
@@ -42,7 +38,7 @@ export default function Join({ token }: Props) {
 
                         <div className="mt-8">
                             <Link
-                                href={`/register?invite_token=${token}`}
+                                href="/register"
                                 className="block w-full rounded-lg bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-px hover:shadow-[0_0_24px_oklch(0.58_0.22_220_/_0.45)]"
                             >
                                 Create your account

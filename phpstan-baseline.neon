@@ -1501,18 +1501,6 @@ parameters:
 			path: tests/Feature/Auth/PasswordResetTest.php
 
 		-
-			message: '#^Method Tests\\Feature\\Auth\\RegistrationTest\:\:test_new_users_can_register\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: tests/Feature/Auth/RegistrationTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Auth\\RegistrationTest\:\:test_registration_screen_can_be_rendered\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: tests/Feature/Auth/RegistrationTest.php
-
-		-
 			message: '#^Method Tests\\Feature\\DashboardTest\:\:test_authenticated_users_can_visit_the_dashboard\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1

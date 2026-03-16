@@ -31,8 +31,8 @@ Route::inertia('/', 'welcome', [
 ])->name('home');
 
 Route::get('/roadmap', [RoadmapController::class, 'index'])->name('roadmap');
-Route::post('/waitlist', [WaitlistController::class, 'store'])->name('waitlist.store');
-Route::get('/join/{token}', [WaitlistController::class, 'join'])->middleware('signed')->name('waitlist.join');
+Route::post('/waitlist', [WaitlistController::class, 'store'])->middleware('throttle:5,1')->name('waitlist.store');
+Route::get('/join/{token}', [WaitlistController::class, 'join'])->middleware(['signed', 'throttle:20,1'])->name('waitlist.join');
 
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');

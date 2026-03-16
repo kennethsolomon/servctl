@@ -80,14 +80,15 @@ final class WaitlistTest extends TestCase
         });
     }
 
-    public function test_waitlist_rejects_duplicate_email(): void
+    public function test_waitlist_silently_succeeds_for_duplicate_email(): void
     {
         Mail::fake();
         Waitlist::factory()->create(['email' => 'dupe@example.com']);
 
         $response = $this->post(route('waitlist.store'), ['email' => 'dupe@example.com']);
 
-        $response->assertSessionHasErrors('email');
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
         $this->assertDatabaseCount('waitlists', 1);
     }
 
@@ -140,7 +141,9 @@ final class WaitlistTest extends TestCase
         $referrer = Waitlist::factory()->create();
         $referred = Waitlist::factory()->create(['referred_by_id' => $referrer->id]);
 
-        $this->assertTrue($referred->referredBy->is($referrer));
+        $referredBy = $referred->referredBy;
+        $this->assertNotNull($referredBy);
+        $this->assertTrue($referredBy->is($referrer));
     }
 
     public function test_referrals_returns_all_referred_entries(): void
@@ -161,18 +164,61 @@ final class WaitlistTest extends TestCase
         $signedUrl = URL::temporarySignedRoute(
             'waitlist.join',
             now()->addDays(7),
-            ['token' => $entry->referral_token]
+            ['token' => $entry->invite_token]
         );
 
         $response = $this->get($signedUrl);
         $response->assertOk();
     }
 
+    public function test_join_route_stores_invite_token_in_session(): void
+    {
+        $entry = Waitlist::factory()->invited()->create();
+
+        $signedUrl = URL::temporarySignedRoute(
+            'waitlist.join',
+            now()->addDays(7),
+            ['token' => $entry->invite_token]
+        );
+
+        $this->get($signedUrl)->assertOk();
+
+        $this->assertEquals($entry->invite_token, session('waitlist_invite_token'));
+    }
+
+    public function test_join_route_rejects_uninvited_entry(): void
+    {
+        $entry = Waitlist::factory()->create(); // no invited_at
+
+        $signedUrl = URL::temporarySignedRoute(
+            'waitlist.join',
+            now()->addDays(7),
+            ['token' => $entry->referral_token]
+        );
+
+        $response = $this->get($signedUrl);
+        $response->assertForbidden();
+    }
+
+    public function test_join_route_rejects_already_redeemed_invite(): void
+    {
+        $entry = Waitlist::factory()->invited()->create(['redeemed_at' => now()]);
+
+        $signedUrl = URL::temporarySignedRoute(
+            'waitlist.join',
+            now()->addDays(7),
+            ['token' => $entry->invite_token]
+        );
+
+        $response = $this->get($signedUrl);
+        $response->assertStatus(410);
+    }
+
     public function test_join_route_rejects_unsigned_url(): void
     {
-        $entry = Waitlist::factory()->create();
+        $entry = Waitlist::factory()->invited()->create();
 
-        $response = $this->get(route('waitlist.join', ['token' => $entry->referral_token]));
+        $response = $this->get(route('waitlist.join', ['token' => $entry->invite_token]));
         $response->assertForbidden();
     }
 

@@ -279,3 +279,91 @@ Phase 15 audit found 0 issues. No regressions detected.
 | Medium    | 4      |
 | Low       | 3      |
 | **Total** | **14** |
+
+---
+
+# Security Audit — 2026-03-16 (Phase 19: Landing Page + Waitlist + Roadmap)
+
+**Scope:** Changed files on branch `feature/landing-page-waitlist-roadmap`
+**Stack:** Laravel 12 / React 19 / TypeScript
+**Files audited:** 13 PHP + 5 TSX/CSS files (new Phase 19 code only)
+
+## Critical (must fix before deploy)
+
+None.
+
+## High (fix before production)
+
+- [ ] **[routes/web.php:34]** No rate limiting on `POST /waitlist`
+  **Standard:** OWASP A04 — Insecure Design / CWE-770
+  **Risk:** Attacker can flood the waitlist table, enumerate emails at speed, and abuse the email confirmation pipeline to spam third-party addresses using the application's sending reputation.
+  **Recommendation:** Add `->middleware('throttle:5,1')` (5 requests/min/IP) to the waitlist store route.
+
+## Medium (should fix)
+
+- [ ] **[app/Http/Requests/StoreWaitlistRequest.php:20]** Email enumeration via `unique` validation error
+  **Standard:** OWASP A07 — Identification and Authentication Failures / CWE-204
+  **Risk:** The `"The email has already been taken."` error reveals whether a given email is on the waitlist — a pre-auth endpoint that leaks signup status.
+  **Recommendation:** Move the uniqueness check into `JoinWaitlist::handle()`, use `firstOrCreate`, and return the same success response for duplicates without revealing the status.
+
+- [ ] **[app/Actions/JoinWaitlist.php:25]** Race condition in position assignment
+  **Standard:** CWE-362 — Concurrent Execution Using Shared Resource
+  **Risk:** `Waitlist::count() + 1` is non-atomic. Concurrent signups can receive the same position number.
+  **Recommendation:** Use `DB::table('waitlists')->lockForUpdate()->max('position') + 1` inside a transaction, or convert `position` to a DB-level auto-increment default.
+
+- [ ] **[app/Actions/InviteFromWaitlist.php:19, resources/js/pages/join.tsx:45]** Invite URL uses public `referral_token` as secret credential
+  **Standard:** OWASP A07 — Identification and Authentication Failures / CWE-598
+  **Risk:** The `referral_token` is a public referral key (shared on social media) AND the signed invite URL path parameter. Once a user shares their referral link, their invite URL path is no longer secret. The token also appears as a plain query param in the browser URL bar, server logs, and Referer headers when the user navigates to `/register`.
+  **Recommendation:** Generate a separate private `invite_token` (`Str::random(32)`) stored on the waitlist row. Use it for the signed URL and pass it to registration via session flash rather than query parameter.
+
+- [ ] **[resources/js/pages/join.tsx:45, app/Http/Controllers/WaitlistController.php]** Invite gate not enforced on registration
+  **Standard:** OWASP A01 — Broken Access Control / CWE-284
+  **Risk:** `/register` is fully accessible without an invite token — the gated waitlist flow is bypassed by navigating directly to the registration page.
+  **Recommendation:** Validate the invite token in the `CreateNewUser` Fortify action: confirm the token exists, corresponds to an invited record, and has not been redeemed. Mark it consumed on successful registration.
+
+## Low / Informational
+
+- [ ] **[app/Models/Waitlist.php:21-22]** `invited_at` and `referral_token` in `$fillable`
+  **Standard:** CWE-915 — Improper Mass Assignment
+  **Risk:** Latent risk if future code paths pass user-controlled arrays into `Waitlist::create()` or `->fill()`.
+  **Recommendation:** Remove `invited_at` from `$fillable`; assign it only via `$entry->update()` inside `InviteFromWaitlist`. Consider also removing `referral_token` from `$fillable`.
+
+- [ ] **[app/Console/Commands/WaitlistInvite.php:19]** No upper bound on `--batch` option
+  **Standard:** OWASP A04 — Insecure Design / CWE-770
+  **Risk:** `--batch=100000` loads 100k Eloquent models and fires 100k synchronous `Mail::send()` calls, risking OOM and email provider rate-limit exhaustion.
+  **Recommendation:** Cap at a safe maximum: `$batch = min((int) $this->option('batch'), 500)`. Also consider dispatching mail to queue rather than sending synchronously.
+
+- [ ] **[app/Actions/JoinWaitlist.php:23, routes/web.php:35]** No throttle on `/join/{token}` and low token entropy
+  **Standard:** OWASP A04 / CWE-330
+  **Risk:** `Str::random(12)` = ~71 bits of entropy; the signed join route has no `throttle` middleware, allowing enumeration attempts against the token space.
+  **Recommendation:** Add `->middleware(['signed', 'throttle:20,1'])` to the join route. Increase invite token to `Str::random(32)` when separating it from the referral token (see Medium finding above).
+
+- [ ] **[app/Http/Controllers/WaitlistController.php:26]** Invite token is not single-use
+  **Standard:** OWASP A07 / CWE-613
+  **Risk:** A leaked or forwarded invite token can be reused by multiple people within the 7-day signed URL window.
+  **Recommendation:** Set `redeemed_at` on the waitlist record when registration completes. Reject already-redeemed tokens in the registration flow.
+
+## Passed Checks
+
+- **OWASP A03 — SQL Injection:** All DB queries use Eloquent parameterized bindings. No raw SQL.
+- **OWASP A03 — Command Injection:** No shell commands in any audited file.
+- **OWASP A03 — XSS (Blade):** Mail views use `{{ }}` escaped output throughout. No `{!! !!}`.
+- **OWASP A03 — XSS (React):** No `dangerouslySetInnerHTML`. All JSX interpolation auto-escaped.
+- **CSRF:** Inertia v2 `useForm` automatically includes XSRF-TOKEN on all state-changing requests.
+- **Auth on app routes:** Waitlist/roadmap routes are correctly public; all app routes behind `['auth', 'verified']`.
+- **Signed URL implementation:** `abort_unless($request->hasValidSignature(), 403)` + `signed` middleware — belt-and-suspenders.
+- **Client-side secrets:** No API keys or credentials in any frontend file.
+- **Information disclosure:** No stack traces, SQL errors, or internal paths exposed to users.
+- **RoadmapController:** Returns only static hardcoded data — zero user input, zero queries.
+- **Input validation:** `required|email|max:255|unique` on email; `nullable|string|max:255` on name — both sound.
+- **Open redirect:** No user-controlled redirect targets. `back()` used unconditionally in WaitlistController::store.
+
+## Summary
+
+| Severity | Open | Resolved this run |
+|----------|------|-------------------|
+| Critical | 0    | 0                 |
+| High     | 1    | 0                 |
+| Medium   | 4    | 0                 |
+| Low      | 4    | 0                 |
+| **Total** | **9** | **0**            |

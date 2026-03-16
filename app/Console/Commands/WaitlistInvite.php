@@ -16,7 +16,7 @@ final class WaitlistInvite extends Command
 
     public function handle(InviteFromWaitlist $action): int
     {
-        $batch = (int) $this->option('batch');
+        $batch = min((int) $this->option('batch'), 500);
 
         $entries = Waitlist::whereNull('invited_at')
             ->orderBy('position')

@@ -56,11 +56,13 @@ final class JoinWaitlistTest extends TestCase
     public function test_it_assigns_sequential_positions(): void
     {
         Mail::fake();
-        Waitlist::factory()->count(4)->create();
+        $existing = Waitlist::factory()->count(4)->create();
+        $maxPosition = $existing->max('position');
+        $expectedPosition = (is_numeric($maxPosition) ? (int) $maxPosition : 0) + 1;
 
         $entry = app(JoinWaitlist::class)->handle('fifth@example.com');
 
-        $this->assertEquals(5, $entry->position);
+        $this->assertEquals($expectedPosition, $entry->position);
     }
 
     public function test_it_stores_optional_name(): void
@@ -125,5 +127,26 @@ final class JoinWaitlistTest extends TestCase
 
         $this->assertInstanceOf(Waitlist::class, $result);
         $this->assertEquals('return@example.com', $result->email);
+    }
+
+    public function test_it_silently_returns_existing_entry_for_duplicate_email(): void
+    {
+        Mail::fake();
+        $existing = Waitlist::factory()->create(['email' => 'dupe@example.com']);
+
+        $result = app(JoinWaitlist::class)->handle('dupe@example.com');
+
+        $this->assertTrue($result->is($existing));
+        $this->assertDatabaseCount('waitlists', 1);
+    }
+
+    public function test_it_does_not_send_email_for_duplicate_email(): void
+    {
+        Mail::fake();
+        Waitlist::factory()->create(['email' => 'dupe@example.com']);
+
+        app(JoinWaitlist::class)->handle('dupe@example.com');
+
+        Mail::assertNothingSent();
     }
 }

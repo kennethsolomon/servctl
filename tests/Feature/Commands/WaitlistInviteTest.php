@@ -105,4 +105,17 @@ final class WaitlistInviteTest extends TestCase
 
         Mail::assertNothingSent();
     }
+
+    public function test_batch_is_capped_at_500(): void
+    {
+        Mail::fake();
+        Waitlist::factory()->count(600)->create();
+
+        /** @var \Illuminate\Testing\PendingCommand $command */
+        $command = $this->artisan('waitlist:invite', ['--batch' => 600]);
+        $command->run();
+        $command->assertExitCode(0);
+
+        $this->assertEquals(500, Waitlist::whereNotNull('invited_at')->count());
+    }
 }

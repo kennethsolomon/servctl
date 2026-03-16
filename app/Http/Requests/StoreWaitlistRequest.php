@@ -17,7 +17,7 @@ final class StoreWaitlistRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email', 'max:255', 'unique:waitlists,email'],
+            'email' => ['required', 'email', 'max:255'],
             'name' => ['nullable', 'string', 'max:255'],
         ];
     }

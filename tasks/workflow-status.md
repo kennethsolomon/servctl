@@ -15,8 +15,8 @@
 | 11  | Lint         | `/lint`                 | done       | Pint ✅ Prettier ✅ Rector ✅ ESLint ✅ PHPStan ✅ (fixed 6 errors, clean on attempt 2) composer/npm audit clean |
 | 12  | Commit       | `/smart-commit`         | done       | b4c1e85 — style: fix phpstan type annotations and prettier formatting                      |
 | 13  | Verify Tests | `/test`                 | done       | 1086 BE passed, 20 FE passed — all Phase 19 files 100% coverage. Fixed run() timing + added 8 missing tests |
-| 14  | Commit       | `/smart-commit`         | >> next << |                                                                                            |
-| 15  | Security     | `/security-check`       | not yet    |                                                                                            |
+| 14  | Commit       | `/smart-commit`         | done       | 2dd4333 — test(waitlist): fix PendingCommand timing and add missing coverage tests          |
+| 15  | Security     | `/security-check`       | partial    | 0 critical, 1 high, 4 medium, 4 low — see tasks/security-findings.md                      |
 | 16  | Commit       | `/smart-commit`         | not yet    |                                                                                            |
 | 17  | Review       | `/review`               | not yet    |                                                                                            |
 | 18  | Commit       | `/smart-commit`         | not yet    |                                                                                            |

@@ -19,18 +19,16 @@ final class Waitlist extends Model
         'email',
         'name',
         'referral_token',
+        'invite_token',
         'referred_by_id',
         'position',
-        'invited_at',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'invited_at' => 'datetime',
-            'position' => 'integer',
-        ];
-    }
+    protected $casts = [
+        'invited_at' => 'datetime',
+        'redeemed_at' => 'datetime',
+        'position' => 'integer',
+    ];
 
     /** @return BelongsTo<Waitlist, $this> */
     public function referredBy(): BelongsTo

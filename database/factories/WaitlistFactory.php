@@ -30,6 +30,7 @@ final class WaitlistFactory extends Factory
     public function invited(): static
     {
         return $this->state(fn (array $attributes) => [
+            'invite_token' => Str::random(32),
             'invited_at' => now(),
         ]);
     }

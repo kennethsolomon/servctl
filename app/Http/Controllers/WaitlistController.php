@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\JoinWaitlist;
 use App\Http\Requests\StoreWaitlistRequest;
+use App\Models\Waitlist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,6 +28,15 @@ final class WaitlistController extends Controller
     {
         abort_unless($request->hasValidSignature(), 403);
 
-        return Inertia::render('join', ['token' => $token]);
+        $entry = Waitlist::where('invite_token', $token)
+            ->whereNotNull('invited_at')
+            ->first();
+
+        abort_if($entry === null, 403);
+        abort_if($entry->redeemed_at !== null, 410);
+
+        session(['waitlist_invite_token' => $token]);
+
+        return Inertia::render('join');
     }
 }
