@@ -1,6 +1,6 @@
+import { Head } from '@inertiajs/react';
 import { StatusDot } from '@/components/status-dot';
 import LandingLayout from '@/layouts/landing-layout';
-import { Head } from '@inertiajs/react';
 
 interface RoadmapItem {
     title: string;
@@ -17,16 +17,22 @@ interface Props {
     groups: RoadmapGroup[];
 }
 
-const STATUS_DOT: Record<RoadmapGroup['status'], 'active' | 'pending' | 'inactive'> = {
+const STATUS_DOT: Record<
+    RoadmapGroup['status'],
+    'active' | 'pending' | 'inactive'
+> = {
     shipped: 'active',
     'in-progress': 'pending',
     'coming-soon': 'inactive',
 };
 
 const STATUS_BADGE: Record<RoadmapGroup['status'], string> = {
-    shipped: 'bg-[var(--success)]/10 text-[var(--success)] border-[var(--success)]/20',
-    'in-progress': 'bg-[var(--primary)]/10 text-[var(--primary-bright)] border-[var(--primary)]/20',
-    'coming-soon': 'bg-[var(--surface-raised)] text-[var(--muted-foreground)] border-[var(--border)]',
+    shipped:
+        'bg-[var(--success)]/10 text-[var(--success)] border-[var(--success)]/20',
+    'in-progress':
+        'bg-[var(--primary)]/10 text-[var(--primary-bright)] border-[var(--primary)]/20',
+    'coming-soon':
+        'bg-[var(--surface-raised)] text-[var(--muted-foreground)] border-[var(--border)]',
 };
 
 export default function Roadmap({ groups }: Props) {
@@ -70,7 +76,11 @@ export default function Roadmap({ groups }: Props) {
                                     >
                                         <div className="flex items-start gap-3">
                                             <div className="mt-1 shrink-0">
-                                                <StatusDot status={STATUS_DOT[group.status]} />
+                                                <StatusDot
+                                                    status={
+                                                        STATUS_DOT[group.status]
+                                                    }
+                                                />
                                             </div>
                                             <div>
                                                 <p className="text-sm font-medium text-[var(--foreground)]">

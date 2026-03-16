@@ -1,5 +1,5 @@
-import LandingLayout from '@/layouts/landing-layout';
 import { Link } from '@inertiajs/react';
+import LandingLayout from '@/layouts/landing-layout';
 
 interface Props {
     token: string;
@@ -34,7 +34,10 @@ export default function Join({ token }: Props) {
                         <p className="mt-3 text-sm text-[var(--muted-foreground)]">
                             Create your account to get started with servctl.
                             This invite link expires in{' '}
-                            <strong className="text-[var(--foreground)]">7 days</strong>.
+                            <strong className="text-[var(--foreground)]">
+                                7 days
+                            </strong>
+                            .
                         </p>
 
                         <div className="mt-8">

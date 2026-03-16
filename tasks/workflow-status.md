@@ -11,9 +11,9 @@
 | 7   | Migrate      | `/schema-migrate`       | done       | create_waitlists_table — 🟢 safe, SQLite, applied 2.76ms                                   |
 | 8   | Write Tests  | `/write-tests`          | done       | 4 files, 31 BE + 8 FE tests — RED as expected (missing classes/components)                 |
 | 9   | Implement    | `/execute-plan`         | done       | 24 tasks complete — landing page, waitlist (model/actions/mail/command/controller), roadmap  |
-| 10  | Commit       | `/smart-commit`         | not yet    |                                                                                            |
-| 11  | Lint         | `/lint`                 | not yet    |                                                                                            |
-| 12  | Commit       | `/smart-commit`         | not yet    |                                                                                            |
+| 10  | Commit       | `/smart-commit`         | done       | 2 commits: 70590b1 (25 files impl) + 73c66e3 (tasks)                                       |
+| 11  | Lint         | `/lint`                 | done       | Pint ✅ Prettier ✅ Rector ✅ ESLint ✅ PHPStan ✅ (fixed 6 errors, clean on attempt 2) composer/npm audit clean |
+| 12  | Commit       | `/smart-commit`         | >> next << |                                                                                            |
 | 13  | Verify Tests | `/test`                 | not yet    |                                                                                            |
 | 14  | Commit       | `/smart-commit`         | not yet    |                                                                                            |
 | 15  | Security     | `/security-check`       | not yet    |                                                                                            |

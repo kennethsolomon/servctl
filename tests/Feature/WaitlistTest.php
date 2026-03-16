@@ -62,8 +62,8 @@ final class WaitlistTest extends TestCase
         $this->post(route('waitlist.store'), ['email' => 'first@example.com']);
         $this->post(route('waitlist.store'), ['email' => 'second@example.com']);
 
-        $first = Waitlist::where('email', 'first@example.com')->first();
-        $second = Waitlist::where('email', 'second@example.com')->first();
+        $first = Waitlist::where('email', 'first@example.com')->firstOrFail();
+        $second = Waitlist::where('email', 'second@example.com')->firstOrFail();
 
         $this->assertEquals(1, $first->position);
         $this->assertEquals(2, $second->position);

@@ -23,7 +23,11 @@ export function WaitlistForm({ submitLabel = 'Request Early Access' }: Props) {
     }
 
     return (
-        <form onSubmit={handleSubmit} aria-label="Waitlist signup form" role="form">
+        <form
+            onSubmit={handleSubmit}
+            aria-label="Waitlist signup form"
+            role="form"
+        >
             <div className="flex overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] focus-within:border-[var(--primary)]">
                 <label htmlFor="waitlist-email" className="sr-only">
                     Email

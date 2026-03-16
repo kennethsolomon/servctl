@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Database\Factories\WaitlistFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class Waitlist extends Model
 {
+    /** @use HasFactory<WaitlistFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -30,11 +32,13 @@ final class Waitlist extends Model
         ];
     }
 
+    /** @return BelongsTo<Waitlist, $this> */
     public function referredBy(): BelongsTo
     {
         return $this->belongsTo(Waitlist::class, 'referred_by_id');
     }
 
+    /** @return HasMany<Waitlist, $this> */
     public function referrals(): HasMany
     {
         return $this->hasMany(Waitlist::class, 'referred_by_id');

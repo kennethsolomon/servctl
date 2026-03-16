@@ -39,35 +39,47 @@ describe('WaitlistForm', () => {
     describe('rendering', () => {
         it('renders an email input', () => {
             render(<WaitlistForm />);
-            expect(screen.getByRole('textbox', { name: /email/i })).toBeInTheDocument();
+            expect(
+                screen.getByRole('textbox', { name: /email/i }),
+            ).toBeInTheDocument();
         });
 
         it('renders the submit button with default label', () => {
             render(<WaitlistForm />);
-            expect(screen.getByRole('button', { name: /request early access/i })).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /request early access/i }),
+            ).toBeInTheDocument();
         });
 
         it('renders a custom submit label when provided', () => {
             render(<WaitlistForm submitLabel="Get Early Access" />);
-            expect(screen.getByRole('button', { name: /get early access/i })).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /get early access/i }),
+            ).toBeInTheDocument();
         });
 
         it('does not show success message initially', () => {
             render(<WaitlistForm />);
-            expect(screen.queryByText(/you're on the list/i)).not.toBeInTheDocument();
+            expect(
+                screen.queryByText(/you're on the list/i),
+            ).not.toBeInTheDocument();
         });
     });
 
     describe('success state', () => {
         it('shows success message when wasSuccessful is true', () => {
-            mockUseForm.mockReturnValue(defaultFormState({ wasSuccessful: true }));
+            mockUseForm.mockReturnValue(
+                defaultFormState({ wasSuccessful: true }),
+            );
 
             render(<WaitlistForm />);
             expect(screen.getByText(/you're on the list/i)).toBeInTheDocument();
         });
 
         it('hides the form when wasSuccessful is true', () => {
-            mockUseForm.mockReturnValue(defaultFormState({ wasSuccessful: true }));
+            mockUseForm.mockReturnValue(
+                defaultFormState({ wasSuccessful: true }),
+            );
 
             render(<WaitlistForm />);
             expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
@@ -81,7 +93,10 @@ describe('WaitlistForm', () => {
 
             fireEvent.change(input, { target: { value: 'test@example.com' } });
 
-            expect(mockSetData).toHaveBeenCalledWith('email', 'test@example.com');
+            expect(mockSetData).toHaveBeenCalledWith(
+                'email',
+                'test@example.com',
+            );
         });
 
         it('calls post on form submit', async () => {
@@ -107,7 +122,9 @@ describe('WaitlistForm', () => {
     describe('error state', () => {
         it('shows email validation error when present', () => {
             mockUseForm.mockReturnValue(
-                defaultFormState({ errors: { email: 'The email has already been taken.' } }),
+                defaultFormState({
+                    errors: { email: 'The email has already been taken.' },
+                }),
             );
 
             render(<WaitlistForm />);
