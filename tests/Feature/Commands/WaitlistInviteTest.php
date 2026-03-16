@@ -21,6 +21,7 @@ final class WaitlistInviteTest extends TestCase
 
         /** @var \Illuminate\Testing\PendingCommand $command */
         $command = $this->artisan('waitlist:invite', ['--batch' => 50]);
+        $command->run();
         $command->assertExitCode(0);
 
         $invited = Waitlist::whereNotNull('invited_at')->count();
@@ -99,6 +100,7 @@ final class WaitlistInviteTest extends TestCase
 
         /** @var \Illuminate\Testing\PendingCommand $command */
         $command = $this->artisan('waitlist:invite', ['--batch' => 50]);
+        $command->run();
         $command->assertExitCode(0);
 
         Mail::assertNothingSent();

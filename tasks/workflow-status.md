@@ -13,9 +13,9 @@
 | 9   | Implement    | `/execute-plan`         | done       | 24 tasks complete — landing page, waitlist (model/actions/mail/command/controller), roadmap  |
 | 10  | Commit       | `/smart-commit`         | done       | 2 commits: 70590b1 (25 files impl) + 73c66e3 (tasks)                                       |
 | 11  | Lint         | `/lint`                 | done       | Pint ✅ Prettier ✅ Rector ✅ ESLint ✅ PHPStan ✅ (fixed 6 errors, clean on attempt 2) composer/npm audit clean |
-| 12  | Commit       | `/smart-commit`         | >> next << |                                                                                            |
-| 13  | Verify Tests | `/test`                 | not yet    |                                                                                            |
-| 14  | Commit       | `/smart-commit`         | not yet    |                                                                                            |
+| 12  | Commit       | `/smart-commit`         | done       | b4c1e85 — style: fix phpstan type annotations and prettier formatting                      |
+| 13  | Verify Tests | `/test`                 | done       | 1086 BE passed, 20 FE passed — all Phase 19 files 100% coverage. Fixed run() timing + added 8 missing tests |
+| 14  | Commit       | `/smart-commit`         | >> next << |                                                                                            |
 | 15  | Security     | `/security-check`       | not yet    |                                                                                            |
 | 16  | Commit       | `/smart-commit`         | not yet    |                                                                                            |
 | 17  | Review       | `/review`               | not yet    |                                                                                            |

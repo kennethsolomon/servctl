@@ -121,6 +121,37 @@ final class WaitlistTest extends TestCase
         ]);
     }
 
+    // --- Model behavior ---
+
+    public function test_is_invited_returns_true_when_invited_at_is_set(): void
+    {
+        $entry = Waitlist::factory()->invited()->create();
+        $this->assertTrue($entry->isInvited());
+    }
+
+    public function test_is_invited_returns_false_when_invited_at_is_null(): void
+    {
+        $entry = Waitlist::factory()->create();
+        $this->assertFalse($entry->isInvited());
+    }
+
+    public function test_referred_by_returns_the_referrer(): void
+    {
+        $referrer = Waitlist::factory()->create();
+        $referred = Waitlist::factory()->create(['referred_by_id' => $referrer->id]);
+
+        $this->assertTrue($referred->referredBy->is($referrer));
+    }
+
+    public function test_referrals_returns_all_referred_entries(): void
+    {
+        $referrer = Waitlist::factory()->create();
+        Waitlist::factory()->count(2)->create(['referred_by_id' => $referrer->id]);
+        Waitlist::factory()->create(); // unrelated
+
+        $this->assertCount(2, $referrer->referrals);
+    }
+
     // --- Join route (magic link) ---
 
     public function test_join_route_with_valid_signed_url_returns_ok(): void
