@@ -1,3 +1,55 @@
+# Security Audit — 2026-03-16 (Phase 17: Delete Site with Confirmation Modal) — ALL FIXED
+
+**Scope:** Changed files on branch `feat/delete-site-cleanup`
+**Stack:** Laravel 12 / PHP 8.4 / React 19 / TypeScript
+**Files audited:** 18
+
+## All Findings — Now Fixed
+
+- **[FIXED]** Critical: `$site->domain` unescaped in 4 SSH commands → all replaced with `$safeDomain`
+- **[FIXED]** High: Raw `$database->name` in MySQL DROP DATABASE → `preg_replace('/[^a-zA-Z0-9_]/', '', ...)` applied
+- **[FIXED]** High: `escapeshellarg()` misapplied for MySQL DROP USER → `preg_replace('/[^a-zA-Z0-9_]/', '', ...)` applied
+- **[FIXED]** High: IDOR — no ownership check on linked database → `->where('user_id', $site->user_id)` added
+- **[FIXED]** Medium: Raw exception messages in logs → replaced with `$e::class`
+- **[FIXED]** Medium: Empty `confirmText` bypasses type-to-confirm → new `isConfirmed` logic applied
+- **[FIXED]** Medium: MySQL db name `str_replace` insufficient → `preg_replace('/[^a-zA-Z0-9_]/', '', ...)` applied
+- **[FIXED]** Medium: PostgreSQL username/dbname `escapeshellarg()` in SQL context → `preg_replace` allowlist applied
+- **[FIXED]** Medium: `handleConfirm()` not calling `onClose?.()` → added after `setOpen(false)`
+- **[FIXED]** Low: `authorize()` returns `true` unconditionally → uses `SitePolicy::delete()` via `can()`
+- **[FIXED]** Low: `deleteDatabase` state not reset on modal close → `onClose` prop added, called from `handleOpenChange`
+- **[FIXED]** Low: `deployPath` not shell-escaped → `escapeshellarg($deployPathStr)` applied
+- **[FIXED]** Low: No server-side type-to-confirm → `confirmed_name` required field validated against `$site->domain`
+- **[FIXED]** Low: `isConfirmed=true` unconditionally for `variant='default'` without `confirmText` → simplified to `!isDestructive`
+
+## Passed Checks
+
+- All Critical/High/Medium/Low Phase 17 findings fixed
+- CSRF protection: all state-changing routes protected by Inertia's CSRF middleware
+- Authentication: all routes behind `auth` middleware
+- SQL injection in ORM operations: Eloquent parameterized queries used throughout
+- XSS: no `dangerouslySetInnerHTML` usage in new components
+- Secrets in code: no hardcoded credentials or API keys
+- Shell injection: `escapeshellarg()` applied to `$site->domain`, `$safeDeployPath`
+- SQL injection: all MySQL/PostgreSQL identifiers sanitized with `preg_replace('/[^a-zA-Z0-9_]/', '', ...)`
+- Ownership verified: `->where('user_id', $site->user_id)` on linkedDatabase query
+- PHPStan level 9 passes clean
+- Structured logging with `$e::class` (not raw exception message)
+- `DeleteSiteRequest::authorize()` uses `SitePolicy::delete()` via `can()`
+- Controller `destroy()` also enforces policy (defense-in-depth)
+- Server-side `confirmed_name` validation against `$site->domain` with test coverage
+
+## Summary
+
+| Severity  | Count |
+| --------- | ----- |
+| Critical  | 0     |
+| High      | 0     |
+| Medium    | 0     |
+| Low       | 0     |
+| **Total** | **0** |
+
+---
+
 # Security Audit — 2026-03-15 (Phase 16: One-Click App Templates) — ALL FIXED
 
 **Scope:** Changed files on branch `feat/one-click-app-templates`
@@ -46,10 +98,10 @@ Phase 15 audit found 0 issues. No regressions detected.
   **Risk:** WordPress MySQL account has no password. Any process that can connect to MySQL (same server) can access the WordPress database without authentication.
   **Recommendation:** Generate a strong random password, store it in the site's environment variables (encrypted), and write it to wp-config.php.
 
-- **[app/Http/Requests/DeployFromPlanRequest.php:32 / app/Http/Controllers/SiteController.php:484]** env_vars key injection — `'env_vars' => ['nullable', 'array']` allows any string keys. The controller stores all keys without pattern validation (SiteController.php:484-492). An attacker can inject keys like `APP_KEY`, `DB_PASSWORD`, `MAIL_PASSWORD`, overriding the deployed app's security-critical config.
+- **[app/Http/Requests/DeployFromPlanRequest.php:32 / app/Http/Controllers/SiteController.php:484]** env*vars key injection — `'env_vars' => ['nullable', 'array']` allows any string keys. The controller stores all keys without pattern validation (SiteController.php:484-492). An attacker can inject keys like `APP_KEY`, `DB_PASSWORD`, `MAIL_PASSWORD`, overriding the deployed app's security-critical config.
   **Standard:** OWASP A03 — Injection (CWE-74)
   **Risk:** Overwrite sensitive env vars of the deployed application, leading to authentication bypass, data exfiltration, or full app takeover.
-  **Recommendation:** Validate env var keys: `'env_vars.*' => ['string', 'regex:/^[A-Z][A-Z0-9_]*$/']` to enforce uppercase-only, alphanumeric+underscore pattern.
+  **Recommendation:** Validate env var keys: `'env_vars.\*' => ['string', 'regex:/^[A-Z]A-Z0-9*]\*$/']` to enforce uppercase-only, alphanumeric+underscore pattern.
 
 ---
 
@@ -115,10 +167,10 @@ Phase 15 audit found 0 issues. No regressions detected.
 
 ## Summary
 
-| Severity | Count |
-|----------|-------|
-| Critical | 3 |
-| High     | 4 |
-| Medium   | 4 |
-| Low      | 3 |
+| Severity  | Count  |
+| --------- | ------ |
+| Critical  | 3      |
+| High      | 4      |
+| Medium    | 4      |
+| Low       | 3      |
 | **Total** | **14** |

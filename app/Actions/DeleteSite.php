@@ -34,22 +34,23 @@ final readonly class DeleteSite
                     if ($ssh !== null) {
                         $safeDomain = escapeshellarg($site->domain);
                         $deployPath = config('servctl.deploy_path', '/home/deploy');
+                        $deployPathStr = is_string($deployPath) ? $deployPath : '/home/deploy';
+                        $safeDeployPath = escapeshellarg($deployPathStr);
 
                         // Stop workers
                         $ssh->exec("pm2 delete {$safeDomain}-worker 2>/dev/null || true");
-                        $ssh->exec("pkill -f \"queue:work.*{$site->domain}\" 2>/dev/null || true");
+                        $ssh->exec("domain={$safeDomain}; pkill -f \"queue:work.*\${domain}\" 2>/dev/null || true");
 
                         // Remove supervisor configs
-                        $ssh->exec("rm -f /etc/supervisor/conf.d/worker-{$site->domain}.conf /etc/supervisor/conf.d/reverb-{$site->domain}.conf 2>/dev/null || true");
+                        $ssh->exec("rm -f /etc/supervisor/conf.d/worker-{$safeDomain}.conf /etc/supervisor/conf.d/reverb-{$safeDomain}.conf 2>/dev/null || true");
                         $ssh->exec('supervisorctl reread && supervisorctl update 2>/dev/null || true');
 
                         // Remove nginx config
-                        $ssh->exec("sudo rm -f /etc/nginx/sites-enabled/{$site->domain} /etc/nginx/sites-available/{$site->domain}");
+                        $ssh->exec("sudo rm -f /etc/nginx/sites-enabled/{$safeDomain} /etc/nginx/sites-available/{$safeDomain}");
                         $ssh->exec('sudo nginx -t 2>/dev/null && sudo systemctl reload nginx');
 
                         // Remove site files
-                        $deployPathStr = is_string($deployPath) ? $deployPath : '/home/deploy';
-                        $ssh->exec("sudo rm -rf {$deployPathStr}/{$site->domain}");
+                        $ssh->exec("sudo rm -rf {$safeDeployPath}/{$safeDomain}");
 
                         $ssh->disconnect();
                     }
@@ -57,7 +58,7 @@ final readonly class DeleteSite
                     Log::warning('DeleteSite: SSH cleanup failed', [
                         'site_id' => $site->id,
                         'domain' => $site->domain,
-                        'error' => $e->getMessage(),
+                        'error' => $e::class,
                     ]);
                 }
             }
@@ -65,7 +66,7 @@ final readonly class DeleteSite
 
         if ($deleteDatabase) {
             /** @var Database|null $database */
-            $database = $site->linkedDatabase()->with('databaseUsers')->first();
+            $database = $site->linkedDatabase()->where('user_id', $site->user_id)->with('databaseUsers')->first();
 
             if ($database !== null) {
                 if ($server instanceof Server) {
@@ -75,20 +76,20 @@ final readonly class DeleteSite
                         if ($ssh2 !== null) {
                             /** @var DatabaseUser $dbUser */
                             foreach ($database->databaseUsers as $dbUser) {
-                                $safeUsername = escapeshellarg((string) $dbUser->username);
-
                                 if ($database->type === 'mysql') {
-                                    $ssh2->exec("mysql -e \"DROP USER IF EXISTS {$safeUsername}@'%'; FLUSH PRIVILEGES;\"");
+                                    $mysqlSafeUsername = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $dbUser->username);
+                                    $ssh2->exec("mysql -e \"DROP USER IF EXISTS '{$mysqlSafeUsername}'@'%'; FLUSH PRIVILEGES;\"");
                                 } else {
+                                    $safeUsername = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $dbUser->username);
                                     $ssh2->exec("sudo -u postgres psql -c \"DROP ROLE IF EXISTS {$safeUsername};\"");
                                 }
                             }
 
-                            $safeDbName = escapeshellarg((string) $database->name);
-
                             if ($database->type === 'mysql') {
-                                $ssh2->exec("mysql -e \"DROP DATABASE IF EXISTS \`{$database->name}\`\"");
+                                $mysqlSafeDbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
+                                $ssh2->exec("mysql -e \"DROP DATABASE IF EXISTS \`{$mysqlSafeDbName}\`\"");
                             } else {
+                                $safeDbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
                                 $ssh2->exec("sudo -u postgres psql -c \"DROP DATABASE IF EXISTS {$safeDbName};\"");
                             }
 
@@ -98,7 +99,7 @@ final readonly class DeleteSite
                         Log::warning('DeleteSite: database SSH drop failed', [
                             'site_id' => $site->id,
                             'database_id' => $database->id,
-                            'error' => $e->getMessage(),
+                            'error' => $e::class,
                         ]);
                     }
                 }

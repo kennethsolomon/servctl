@@ -21,6 +21,7 @@ interface ConfirmModalProps {
     variant?: 'destructive' | 'default';
     trigger: React.ReactNode;
     onConfirm: () => void;
+    onClose?: () => void;
     children?: React.ReactNode;
 }
 
@@ -32,13 +33,14 @@ export function ConfirmModal({
     variant = 'destructive',
     trigger,
     onConfirm,
+    onClose,
     children,
 }: ConfirmModalProps) {
     const [open, setOpen] = useState<boolean>(false);
     const [inputValue, setInputValue] = useState<string>('');
 
     const isDestructive = variant === 'destructive';
-    const isConfirmed = !confirmText || inputValue === confirmText;
+    const isConfirmed = confirmText ? inputValue === confirmText : !isDestructive;
 
     const borderColor = isDestructive ? 'border-red-500' : 'border-amber-500';
     const iconColor = isDestructive ? 'text-red-500' : 'text-amber-500';
@@ -47,6 +49,7 @@ export function ConfirmModal({
     function handleOpenChange(next: boolean) {
         if (!next) {
             setInputValue('');
+            onClose?.();
         }
 
         setOpen(next);
@@ -56,23 +59,21 @@ export function ConfirmModal({
         onConfirm();
         setOpen(false);
         setInputValue('');
+        onClose?.();
     }
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>{trigger}</DialogTrigger>
-            <DialogContent className="p-0 overflow-hidden">
+            <DialogContent className="overflow-hidden p-0">
                 <div className={`border-t-2 ${borderColor} p-6`}>
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <AlertTriangle
-                                size={16}
-                                className={iconColor}
-                            />
+                            <AlertTriangle size={16} className={iconColor} />
                             {title}
                         </DialogTitle>
                         {description && (
-                            <DialogDescription className="text-sm text-muted-foreground mt-1">
+                            <DialogDescription className="mt-1 text-sm text-muted-foreground">
                                 {description}
                             </DialogDescription>
                         )}

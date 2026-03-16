@@ -165,7 +165,9 @@ final class SiteTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $response = $this->actingAs($user)->delete(route('projects.sites.destroy', [$project, $site]));
+        $response = $this->actingAs($user)->delete(route('projects.sites.destroy', [$project, $site]), [
+            'confirmed_name' => $site->domain,
+        ]);
 
         $response->assertRedirect(route('projects.show', $project));
         $this->assertDatabaseMissing('sites', ['id' => $site->id]);
@@ -190,7 +192,7 @@ final class SiteTest extends TestCase
 
         $response = $this->actingAs($user)->delete(
             route('projects.sites.destroy', [$project, $site]),
-            ['delete_database' => true]
+            ['delete_database' => true, 'confirmed_name' => $site->domain]
         );
 
         $response->assertRedirect(route('projects.show', $project));
@@ -211,10 +213,30 @@ final class SiteTest extends TestCase
 
         $response = $this->actingAs($user)->delete(
             route('projects.sites.destroy', [$project, $site]),
-            ['delete_database' => 'not-a-boolean']
+            ['delete_database' => 'not-a-boolean', 'confirmed_name' => $site->domain]
         );
 
         $response->assertSessionHasErrors('delete_database');
+    }
+
+    public function test_it_rejects_wrong_confirmed_name_on_destroy(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response = $this->actingAs($user)->delete(
+            route('projects.sites.destroy', [$project, $site]),
+            ['confirmed_name' => 'wrong-domain.com']
+        );
+
+        $response->assertSessionHasErrors('confirmed_name');
+        $this->assertDatabaseHas('sites', ['id' => $site->id]);
     }
 
     public function test_it_prevents_other_users_from_deleting_a_site(): void
