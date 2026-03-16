@@ -48,13 +48,29 @@ function formatTime(dateString: string): string {
     const date = new Date(dateString);
     const now = new Date();
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    if (seconds < 60) return `${seconds}s ago`;
+
+    if (seconds < 60) {
+return `${seconds}s ago`;
+}
+
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
+
+    if (minutes < 60) {
+return `${minutes}m ago`;
+}
+
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
+
+    if (hours < 24) {
+return `${hours}h ago`;
+}
+
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days}d ago`;
+
+    if (days < 7) {
+return `${days}d ago`;
+}
+
     return date.toLocaleDateString();
 }
 
@@ -77,13 +93,25 @@ export default function ActivityIndex({ activities, filters, resourceTypes, acti
 
     function applyFilter(key: string, value: string | null) {
         const params: Record<string, string> = {};
+
         if (key === 'resource_type') {
-            if (value) params.resource_type = value;
-            if (filters.action) params.action = filters.action;
+            if (value) {
+params.resource_type = value;
+}
+
+            if (filters.action) {
+params.action = filters.action;
+}
         } else {
-            if (filters.resource_type) params.resource_type = filters.resource_type;
-            if (value) params.action = value;
+            if (filters.resource_type) {
+params.resource_type = filters.resource_type;
+}
+
+            if (value) {
+params.action = value;
+}
         }
+
         router.get('/activity', params, { preserveState: true, preserveScroll: true });
     }
 

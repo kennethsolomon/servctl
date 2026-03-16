@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Download, KeyRound, Link2, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -58,15 +59,28 @@ type Database = {
 };
 
 function formatBytes(bytes: number | null): string {
-    if (bytes == null) return '-';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes == null) {
+return '-';
+}
+
+    if (bytes < 1024) {
+return `${bytes} B`;
+}
+
+    if (bytes < 1024 * 1024) {
+return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatDate(dateString: string | null): string {
-    if (!dateString) return '-';
+    if (!dateString) {
+return '-';
+}
+
     const date = new Date(dateString);
+
     return date.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
@@ -106,9 +120,7 @@ export default function DatabaseShow({ database, sites }: { database: Database; 
     });
 
     function handleDelete() {
-        if (confirm('Are you sure you want to delete this database? This action cannot be undone.')) {
-            router.delete(`/databases/${database.id}`);
-        }
+        router.delete(`/databases/${database.id}`);
     }
 
     function handleAddUser(e: FormEvent) {
@@ -119,14 +131,16 @@ export default function DatabaseShow({ database, sites }: { database: Database; 
     }
 
     function handleDeleteUser(userId: number) {
-        if (confirm('Are you sure you want to delete this user?')) {
-            router.delete(`/databases/${database.id}/users/${userId}`);
-        }
+        router.delete(`/databases/${database.id}/users/${userId}`);
     }
 
     function handleResetPassword(e: FormEvent) {
         e.preventDefault();
-        if (resetUserId == null) return;
+
+        if (resetUserId == null) {
+return;
+}
+
         resetForm.post(`/databases/${database.id}/users/${resetUserId}/reset-password`, {
             onSuccess: () => {
                 resetForm.reset();
@@ -140,9 +154,7 @@ export default function DatabaseShow({ database, sites }: { database: Database; 
     }
 
     function handleRestore(backupId: number) {
-        if (confirm('Are you sure you want to restore this backup? This will overwrite the current database.')) {
-            router.post(`/databases/${database.id}/backups/${backupId}/restore`);
-        }
+        router.post(`/databases/${database.id}/backups/${backupId}/restore`);
     }
 
     function handleLinkSite(e: FormEvent) {
@@ -176,10 +188,18 @@ export default function DatabaseShow({ database, sites }: { database: Database; 
                             <Download className="mr-2 h-4 w-4" />
                             Backup
                         </Button>
-                        <Button variant="destructive" size="sm" onClick={handleDelete}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                        </Button>
+                        <ConfirmModal
+                            title="Delete database"
+                            description="This will permanently delete the database and all associated data. This action cannot be undone."
+                            confirmLabel="Delete database"
+                            onConfirm={handleDelete}
+                            trigger={
+                                <Button variant="destructive" size="sm">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                </Button>
+                            }
+                        />
                     </div>
                 </div>
 
@@ -234,13 +254,17 @@ export default function DatabaseShow({ database, sites }: { database: Database; 
                                                     <KeyRound className="mr-1 h-4 w-4" />
                                                     Reset Password
                                                 </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleDeleteUser(user.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
+                                                <ConfirmModal
+                                                    title="Delete user"
+                                                    description="This will permanently remove the database user."
+                                                    confirmLabel="Delete user"
+                                                    onConfirm={() => handleDeleteUser(user.id)}
+                                                    trigger={
+                                                        <Button variant="ghost" size="sm">
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    }
+                                                />
                                             </div>
                                         </TableCell>
                                     </TableRow>
@@ -323,14 +347,19 @@ export default function DatabaseShow({ database, sites }: { database: Database; 
                                         <TableCell className="text-muted-foreground">{formatDate(backup.created_at)}</TableCell>
                                         <TableCell className="text-right">
                                             {backup.status === 'completed' && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => handleRestore(backup.id)}
-                                                >
-                                                    <RotateCcw className="mr-1 h-4 w-4" />
-                                                    Restore
-                                                </Button>
+                                                <ConfirmModal
+                                                    title="Restore backup"
+                                                    description="This will overwrite the current database with this backup. This action cannot be undone."
+                                                    confirmLabel="Restore backup"
+                                                    variant="default"
+                                                    onConfirm={() => handleRestore(backup.id)}
+                                                    trigger={
+                                                        <Button variant="ghost" size="sm">
+                                                            <RotateCcw className="mr-1 h-4 w-4" />
+                                                            Restore
+                                                        </Button>
+                                                    }
+                                                />
                                             )}
                                         </TableCell>
                                     </TableRow>

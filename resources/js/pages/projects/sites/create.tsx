@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Database, Github } from 'lucide-react';
-import { Switch } from '@/components/ui/switch';
+import {  useCallback, useEffect, useState } from 'react';
+import type {FormEvent} from 'react';
 import InputError from '@/components/input-error';
 import LoadingButton from '@/components/loading-button';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -72,12 +73,15 @@ export default function CreateSite({
     const fetchRepos = useCallback(async (providerId: string) => {
         if (!providerId) {
             setRepos([]);
+
             return;
         }
 
         setLoadingRepos(true);
+
         try {
             const response = await fetch(`/source-providers/${providerId}/repositories`);
+
             if (response.ok) {
                 const data = await response.json();
                 setRepos(data);
@@ -95,6 +99,7 @@ export default function CreateSite({
 
     function selectRepo(repoFullName: string) {
         const repo = repos.find((r) => r.full_name === repoFullName);
+
         if (repo) {
             setData((prev) => ({
                 ...prev,

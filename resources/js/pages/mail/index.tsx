@@ -38,10 +38,14 @@ export default function MailIndex({ mailDomains }: { mailDomains: MailDomain[] }
     const hasProvisioning = mailDomains.some((d) => d.status === 'provisioning');
 
     useEffect(() => {
-        if (!hasProvisioning) return;
+        if (!hasProvisioning) {
+return;
+}
+
         const interval = setInterval(() => {
             router.reload({ only: ['mailDomains'] });
         }, 5000);
+
         return () => clearInterval(interval);
     }, [hasProvisioning]);
 
@@ -131,6 +135,7 @@ function MailDomainStatusBadge({ status }: { status: string }) {
             </Badge>
         );
     }
+
     if (status === 'active') {
         return (
             <Badge className="border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400">
@@ -138,6 +143,7 @@ function MailDomainStatusBadge({ status }: { status: string }) {
             </Badge>
         );
     }
+
     if (status === 'failed') {
         return (
             <Badge className="border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400">
@@ -145,5 +151,6 @@ function MailDomainStatusBadge({ status }: { status: string }) {
             </Badge>
         );
     }
+
     return <Badge variant="outline">{status}</Badge>;
 }

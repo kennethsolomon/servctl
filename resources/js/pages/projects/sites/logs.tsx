@@ -35,6 +35,7 @@ function getCsrfToken(): string {
         .split('; ')
         .find((row) => row.startsWith('XSRF-TOKEN='))
         ?.split('=')[1];
+
     return token ? decodeURIComponent(token) : '';
 }
 
@@ -66,6 +67,7 @@ export default function SiteLogs({ project, site }: { project: Project; site: Si
 
     const fetchLog = useCallback(async (file: string) => {
         setLoading(true);
+
         try {
             const response = await fetch(`${p}/logs/tail?file=${file}&lines=200`, {
                 headers: {
@@ -114,7 +116,10 @@ export default function SiteLogs({ project, site }: { project: Project; site: Si
 
     // Filter log files based on site type
     const availableLogs = logFiles.filter((f) => {
-        if (f.key === 'laravel' && !['laravel', 'laravel-echo'].includes(site.type)) return false;
+        if (f.key === 'laravel' && !['laravel', 'laravel-echo'].includes(site.type)) {
+return false;
+}
+
         return true;
     });
 
@@ -212,11 +217,29 @@ export default function SiteLogs({ project, site }: { project: Project; site: Si
 }
 
 function lineColor(line: string): string {
-    if (/\b(ERROR|EMERGENCY|ALERT|CRITICAL)\b/i.test(line)) return 'text-red-400';
-    if (/\b(WARNING|WARN)\b/i.test(line)) return 'text-yellow-400';
-    if (/\b(INFO)\b/i.test(line)) return 'text-blue-400';
-    if (/\b(DEBUG)\b/i.test(line)) return 'text-green-400';
-    if (/\b(500|502|503|504|404|403|401)\b/.test(line)) return 'text-red-400';
-    if (/^\[.*\]\s/.test(line)) return 'text-muted-foreground';
+    if (/\b(ERROR|EMERGENCY|ALERT|CRITICAL)\b/i.test(line)) {
+return 'text-red-400';
+}
+
+    if (/\b(WARNING|WARN)\b/i.test(line)) {
+return 'text-yellow-400';
+}
+
+    if (/\b(INFO)\b/i.test(line)) {
+return 'text-blue-400';
+}
+
+    if (/\b(DEBUG)\b/i.test(line)) {
+return 'text-green-400';
+}
+
+    if (/\b(500|502|503|504|404|403|401)\b/.test(line)) {
+return 'text-red-400';
+}
+
+    if (/^\[.*\]\s/.test(line)) {
+return 'text-muted-foreground';
+}
+
     return 'text-muted-foreground';
 }

@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Eye, EyeOff, FileText, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -75,9 +76,7 @@ export default function ProjectSiteEnv({ project, site, envVars }: { project: Pr
     }
 
     function handleDelete(envVar: EnvVar) {
-        if (confirm(`Delete "${envVar.key}"?`)) {
-            router.delete(`${p}/env/${envVar.id}`);
-        }
+        router.delete(`${p}/env/${envVar.id}`);
     }
 
     function startEditing(envVar: EnvVar) {
@@ -271,14 +270,21 @@ export default function ProjectSiteEnv({ project, site, envVars }: { project: Pr
                                                     >
                                                         <Pencil className="h-3 w-3" />
                                                     </Button>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                                                        onClick={() => handleDelete(envVar)}
-                                                    >
-                                                        <Trash2 className="h-3 w-3" />
-                                                    </Button>
+                                                    <ConfirmModal
+                                                        title={`Delete "${envVar.key}"?`}
+                                                        variant="destructive"
+                                                        confirmLabel="Delete"
+                                                        onConfirm={() => handleDelete(envVar)}
+                                                        trigger={
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                                                            >
+                                                                <Trash2 className="h-3 w-3" />
+                                                            </Button>
+                                                        }
+                                                    />
                                                 </div>
                                             )}
                                         </TableCell>

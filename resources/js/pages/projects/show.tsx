@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Database, Globe, Plus, Rocket, Settings, Trash2 } from 'lucide-react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -79,12 +80,25 @@ function timeAgo(dateString: string): string {
     const now = new Date();
     const date = new Date(dateString);
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    if (seconds < 60) return `${seconds}s ago`;
+
+    if (seconds < 60) {
+return `${seconds}s ago`;
+}
+
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
+
+    if (minutes < 60) {
+return `${minutes}m ago`;
+}
+
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
+
+    if (hours < 24) {
+return `${hours}h ago`;
+}
+
     const days = Math.floor(hours / 24);
+
     return `${days}d ago`;
 }
 
@@ -105,12 +119,6 @@ export default function ProjectShow({
         { title: 'Projects', href: '/projects' },
         { title: project.name, href: `/projects/${project.id}` },
     ];
-
-    function handleDelete() {
-        if (confirm('Are you sure you want to delete this project? Sites and databases will be unlinked, not deleted.')) {
-            router.delete(`/projects/${project.id}`);
-        }
-    }
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -133,10 +141,19 @@ export default function ProjectShow({
                                 Settings
                             </Link>
                         </Button>
-                        <Button variant="destructive" size="sm" onClick={handleDelete}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                        </Button>
+                        <ConfirmModal
+                            title="Delete project"
+                            description="Sites and databases will be unlinked, not deleted."
+                            confirmLabel="Delete project"
+                            variant="destructive"
+                            trigger={
+                                <Button variant="destructive" size="sm">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                </Button>
+                            }
+                            onConfirm={() => router.delete(`/projects/${project.id}`)}
+                        />
                     </div>
                 </div>
 

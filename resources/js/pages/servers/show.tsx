@@ -3,6 +3,7 @@ import Echo from 'laravel-echo';
 import { Check, Copy, Cpu, HardDrive, Loader2, MemoryStick, RefreshCw, RotateCw, Terminal, Trash2, Wifi, Play } from 'lucide-react';
 import Pusher from 'pusher-js';
 import React, { useEffect, useRef, useState } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -169,12 +170,6 @@ export default function ServerShow({ server }: { server: Server }) {
         { title: server.name, href: `/servers/${server.id}` },
     ];
 
-    function handleDelete() {
-        if (confirm('Are you sure you want to delete this server? This action cannot be undone.')) {
-            router.delete(`/servers/${server.id}`);
-        }
-    }
-
     function handleTestConnection() {
         setTestingConnection(true);
         setConnectionResult(null);
@@ -277,10 +272,19 @@ export default function ServerShow({ server }: { server: Server }) {
                             <RotateCw className="mr-2 h-4 w-4" />
                             Reboot
                         </Button>
-                        <Button variant="destructive" size="sm" onClick={handleDelete}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                        </Button>
+                        <ConfirmModal
+                            title="Delete server"
+                            description="This action cannot be undone. All associated data will be removed."
+                            confirmLabel="Delete server"
+                            variant="destructive"
+                            trigger={
+                                <Button variant="destructive" size="sm">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                </Button>
+                            }
+                            onConfirm={() => router.delete(`/servers/${server.id}`)}
+                        />
                     </div>
                 </div>
 

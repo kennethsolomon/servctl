@@ -7,6 +7,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+
+- **SSH-cleanup site deletion** — `DeleteSite` action performs full server cleanup on deletion: stops pm2/queue workers, removes supervisor configs, removes nginx config and reloads, removes site files from deploy path
+- **Reusable `ConfirmModal` component** — generic type-to-confirm Dialog replacing all native `confirm()` calls: mono input gate, `children` slot for contextual options (e.g., DB checkbox), `onClose` cleanup hook, destructive/default variants
+- **Delete with linked database** — optional checkbox on site deletion to simultaneously drop the linked database and all its users via SSH (MySQL and PostgreSQL)
+- **Server-side type-to-confirm validation** — `confirmed_name` field in `DeleteSiteRequest` validated against `$site->domain`, preventing accidental deletion via direct API calls
+
+### Changed
+
+- **Replaced all 23 native `confirm()` / `window.alert()` calls** across 12 pages with `ConfirmModal` — consistent UX, keyboard accessible, no browser-native dialogs
+
+### Fixed
+
+- **SQL identifier injection** — MySQL db names and PostgreSQL usernames/db names now sanitized with `preg_replace('/[^a-zA-Z0-9_]/', '', ...)` before embedding in SQL statements (previously `str_replace`/`escapeshellarg` in SQL context was insufficient)
+- **Modal state not reset on successful confirm** — `onClose` callback now fires in `handleConfirm()` as well as on cancel, so parent `deleteDatabase` state resets correctly after confirm
+
+### Added
+
 - **One-click app templates** — three deployment sources converging into a unified Deployment Plan screen
 - Template Gallery: WordPress, Laravel, Next.js, Nuxt.js, Static — config-based PHP classes, no DB records
 - GitHub Repo source: clone + smart scan flow with framework auto-detection
@@ -70,11 +87,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rate limiting on all mail provisioning and mutation endpoints
 
 ### Changed
+
 - **SshService extraction** — centralized all SSH connections into `App\Services\SshService`, replacing duplicated boilerplate across 20 actions, 7 jobs, and 4 controllers (-374 lines)
 - 18 action classes refactored to `readonly class` (PHP 8.2) via Rector
 - DeploySite now resolves DetectProjectRuntime, InstallRuntime, ProvisionSite via DI container
 
 ### Fixed
+
 - SQL injection in `sshChangePassword` — password now SQL-escaped before interpolation in SSH-exec'd SQL
 - SQL injection in `CreateDatabaseUser` — password now SQL-escaped with `str_replace("'", "''")` in CREATE USER statements
 - Public key injection in OnboardingController — now uses `escapeshellarg()` (matching ServerController)
@@ -92,11 +111,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Client connection info now shows server/port/encryption as separate rows (Apple Mail compatible)
 
 ### Added
+
 - Custom error pages for 404/403/500/503 (Inertia, dark theme)
 - Reusable `LoadingButton` component with spinner animation
 - Loading spinners on 7 key submit forms (servers, projects, sites, databases, mail, login)
 
 ### Testing
+
 - **895 tests, 2868 assertions, 99.3% coverage** — up from 107 tests (23.8%)
 - 60+ new test files covering controllers, actions, jobs, models, policies, rules, events, commands
 - SSH-dependent code fully testable via mocked SshService
@@ -104,6 +125,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added `dg/bypass-finals` and `phpstan/phpstan-mockery` dev dependencies
 
 ### Security
+
 - 3 security audit passes: 26 findings found and fixed across Critical, High, Medium, Low
 - All SSH commands use escapeshellarg() with defense-in-depth domain validation
 - Mailbox passwords hashed locally (bcrypt), reversible copy nulled after provisioning

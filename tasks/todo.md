@@ -1,34 +1,38 @@
 # servctl — Implementation Plan
 
 ## Goal
+
 Build the v1 control plane for servctl: a self-managed SaaS platform where users can register existing VPS instances (Bring Your Own VPS) and manage sites, deployments, databases, and workers through a modern dashboard. Ship BYOV first, provider provisioning second.
 
 ---
 
 ## Open Questions — Resolved
 
-| Question | Decision | Rationale |
-|----------|----------|-----------|
-| Auth strategy | Adapt starter kit auth with custom shadcn UI | Don't reinvent auth; restyle the views |
-| Billing provider | Defer to post-MVP; use Stripe when ready | Focus on core platform first |
-| Agent communication | SSH-based for v1 | Simpler, fewer moving parts; agent daemon is a v2 concern |
-| Monitoring | Built-in basic metrics via SSH polling + Reverb | Keep dependencies minimal for v1 |
-| CI/CD scope | GitHub webhook auto-deploy for v1 | Most common provider; GitLab as fast-follow |
+| Question            | Decision                                        | Rationale                                                 |
+| ------------------- | ----------------------------------------------- | --------------------------------------------------------- |
+| Auth strategy       | Adapt starter kit auth with custom shadcn UI    | Don't reinvent auth; restyle the views                    |
+| Billing provider    | Defer to post-MVP; use Stripe when ready        | Focus on core platform first                              |
+| Agent communication | SSH-based for v1                                | Simpler, fewer moving parts; agent daemon is a v2 concern |
+| Monitoring          | Built-in basic metrics via SSH polling + Reverb | Keep dependencies minimal for v1                          |
+| CI/CD scope         | GitHub webhook auto-deploy for v1               | Most common provider; GitLab as fast-follow               |
 
 ---
 
 ## Design System (from Pencil mockups)
 
 **Theme**: shadcn Dark + Zinc base + Blue accent
+
 - Background: `#09090b` — Card: `#18181b` — Border: `#ffffff1a`
 - Primary/Accent: `#1d4ed8` (Blue) — Success: `#22c55e` — Error: `#ef4444` — Warning: `#f59e0b`
 - Foreground: `#fafafa` — Muted: `#a1a1aa`
 
 **Typography**:
+
 - UI text: Inter (headings 28px bold, body 13-14px)
 - Data/metrics: JetBrains Mono (server names, IPs, commit hashes, percentages)
 
 **Screens mocked** (8 total in `pencil-shadcn.pen`):
+
 1. Dashboard — stats cards, server list, recent deploys
 2. Server List — table with status, IP, region, specs, CPU/RAM
 3. Server Detail — resource progress bars, info panel, sites list
@@ -43,27 +47,29 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 ---
 
 ## Phase 1: Project Foundation
+
 - [x] 1.1 Scaffold Laravel app with Inertia + React + TypeScript via `/laravel-new servctl`
 - [x] 1.2 Run `/laravel-init` to configure dev tooling (Larastan, Pest, Pint, Rector)
 - [x] 1.3 Install and configure shadcn/ui (replace default Breeze/starter kit UI components)
 - [x] 1.4 Install Laravel Reverb and Echo for real-time features
 - [x] 1.5 Set up base layout matching mockups: 256px sidebar, dark Zinc theme, JetBrains Mono via Google Fonts
-  - Sidebar: blue "S" logo, "servctl" in JetBrains Mono, Platform + Settings nav sections, user footer
-  - Content area: fluid width, 32/40px padding, Inter for headings
+    - Sidebar: blue "S" logo, "servctl" in JetBrains Mono, Platform + Settings nav sections, user footer
+    - Content area: fluid width, 32/40px padding, Inter for headings
 - [x] 1.6 Design and migrate core database schema:
-  - `users` (extended with team/org support if needed)
-  - `servers` (name, ip, ssh_port, ssh_user, status, os, cpu, ram, disk, type, provider, region)
-  - `server_ssh_keys` (public_key, private_key_encrypted, fingerprint)
-  - `sites` (server_id, domain, type, php_version, web_root, status)
-  - `deployments` (site_id, commit_hash, branch, status, log, deployed_at)
-  - `databases` (server_id, name, type, status)
-  - `database_users` (database_id, username, password_encrypted)
-  - `services` (server_id, name, type, status — nginx, mysql, redis, etc.)
-  - `activity_logs` (auditable actions across all resources)
+    - `users` (extended with team/org support if needed)
+    - `servers` (name, ip, ssh_port, ssh_user, status, os, cpu, ram, disk, type, provider, region)
+    - `server_ssh_keys` (public_key, private_key_encrypted, fingerprint)
+    - `sites` (server_id, domain, type, php_version, web_root, status)
+    - `deployments` (site_id, commit_hash, branch, status, log, deployed_at)
+    - `databases` (server_id, name, type, status)
+    - `database_users` (database_id, username, password_encrypted)
+    - `services` (server_id, name, type, status — nginx, mysql, redis, etc.)
+    - `activity_logs` (auditable actions across all resources)
 - [x] 1.7 Create Eloquent models with strict mode, factories, and relationships
 - [x] 1.8 Verify: `php artisan migrate:fresh` runs clean, `/laravel-lint` passes, `/laravel-test` passes
 
 ## Phase 2: Auth & Dashboard
+
 - [x] 2.1 Build Login page matching mockup: centered card, logo, email/password inputs, "Forgot password?" link, blue "Sign In" button, "or" divider, "Continue with GitHub" outline button, sign up link
 - [x] 2.2 Build Register page (same layout as login, additional name + confirm password fields)
 - [x] 2.3 Build Forgot Password + Email Verification pages (reuse login card layout)
@@ -71,27 +77,29 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 2.5 Verify: user can register, login, see dashboard, logout
 
 ## Phase 3: Server Management (Bring Your Own VPS)
+
 - [x] 3.1 Build "Add Server" page matching mockup: breadcrumb, card form with Server Name, IP Address, SSH Port + SSH User (side by side), Provider select, Cancel + "Add Server" buttons
 - [x] 3.2 Generate SSH key pair per server (store private key encrypted via `Crypt`, display public key for user to copy)
 - [x] 3.3 "Test Connection" action — verify SSH connectivity with the generated key
 - [x] 3.4 Server bootstrap action via SSH (queued job):
-  - Detect OS (Ubuntu LTS check)
-  - Read CPU, RAM, disk, network info
-  - Install Docker if not present
-  - Install required packages (nginx, certbot, etc.)
-  - Save detected specs to `servers` table
+    - Detect OS (Ubuntu LTS check)
+    - Read CPU, RAM, disk, network info
+    - Install Docker if not present
+    - Install required packages (nginx, certbot, etc.)
+    - Save detected specs to `servers` table
 - [x] 3.5 Build Server Detail page matching mockup: breadcrumb, server name + green status dot + Reboot/Delete buttons, 3 resource cards (CPU/Memory/Disk with progress bars + color coding), two-column bottom (Server Info key-value panel + Sites on this server list)
 - [x] 3.6 Server settings: edit name, SSH port, delete server (with confirmation)
 - [x] 3.7 Build Server List page matching mockup: table with columns Status (green/red dot), Name (JetBrains Mono), IP Address, Region, Specs, CPU%, RAM% (amber if >70%)
 - [x] 3.8 Verify: full add-server flow works against a test VPS, specs detected correctly
 
 ## Phase 4: Site Management
+
 - [x] 4.1 "Create Site" flow — select server, enter domain, choose type (Laravel, Node, static), PHP version
 - [x] 4.2 Site provisioning action via SSH:
-  - Create directory structure
-  - Generate nginx config (reverse proxy to Docker container or direct)
-  - Set up SSL via Let's Encrypt (certbot)
-  - Create `.env` file template
+    - Create directory structure
+    - Generate nginx config (reverse proxy to Docker container or direct)
+    - Set up SSL via Let's Encrypt (certbot)
+    - Create `.env` file template
 - [x] 4.3 Site detail page: domain, status, deployment info, environment variables editor
 - [x] 4.4 Environment variables management (create, update, delete, bulk edit)
 - [x] 4.5 Domain management: add/remove domains, force HTTPS toggle, www redirect
@@ -100,13 +108,14 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 4.8 Verify: create a Laravel site, access it via domain, SSL works
 
 ## Phase 5: Deployment Pipeline
+
 - [x] 5.1 Git repository connection: link GitHub repo (OAuth or deploy key), select branch
 - [x] 5.2 Deploy action via SSH:
-  - Clone/pull repo into release directory
-  - Run build commands (composer install, npm build, migrations)
-  - Symlink current release
-  - Restart services (php-fpm, queue workers)
-  - Zero-downtime atomic deploys using release directories
+    - Clone/pull repo into release directory
+    - Run build commands (composer install, npm build, migrations)
+    - Symlink current release
+    - Restart services (php-fpm, queue workers)
+    - Zero-downtime atomic deploys using release directories
 - [x] 5.3 Build Deploy Log page matching mockup: breadcrumb (Sites > domain > Deploy #N), success/fail badge, info bar (Commit/Branch/Duration/Server in mono), black terminal card with green `$` commands + gray output, "Deploy complete." message
 - [x] 5.4 Deploy log streaming via Reverb (real-time typewriter output in terminal card)
 - [x] 5.5 Deploy history page: list past deployments, status, commit, duration
@@ -116,6 +125,7 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 5.9 Verify: push to GitHub triggers deploy, logs stream in real-time, rollback works
 
 ## Phase 6: Database Management
+
 - [x] 6.1 "Create Database" flow — select server (data node), name, type (MySQL/PostgreSQL)
 - [x] 6.2 Create database + user via SSH commands
 - [x] 6.3 Build Database List page matching mockup: table with Name (mono), Type, Server (mono), Size (mono), Linked Site (blue link), Backup action
@@ -126,6 +136,7 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 6.8 Verify: create database, link to site, backup and restore work
 
 ## Phase 7: Workers & Schedulers
+
 - [x] 7.1 Queue worker management: add/remove workers per site, configure connection/queue/tries
 - [x] 7.2 Worker process control via SSH: start, stop, restart, status
 - [x] 7.3 Cron/scheduler management: add cron entries for sites
@@ -133,6 +144,7 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 7.5 Verify: queue worker processes jobs, cron entries execute on schedule
 
 ## Phase 8: Server Monitoring & Real-time
+
 - [x] 8.1 Periodic server metrics collection via SSH (CPU, RAM, disk, load average)
 - [x] 8.2 Broadcast metrics via Reverb to dashboard
 - [x] 8.3 Server resource usage charts on server detail page
@@ -141,6 +153,7 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 - [x] 8.6 Verify: metrics update in real-time on dashboard, alerts trigger correctly
 
 ## Phase 9: Provider Provisioning (post-BYOV)
+
 - [x] 9.1 Provider credentials management: store API keys for DO, Vultr, Hetzner (encrypted)
 - [x] 9.2 "Create Server" flow — select provider, region, plan, server role
 - [x] 9.3 DigitalOcean integration: create droplet, wait for ready, bootstrap
@@ -153,6 +166,7 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 ---
 
 ## Verification Commands
+
 ```bash
 /laravel-lint          # Must pass: Pint + PHPStan L9 + Rector
 /laravel-test          # Must pass: all Pest tests green with coverage
@@ -160,6 +174,7 @@ php artisan migrate:fresh --seed   # Schema valid, seeders run clean
 ```
 
 ## Acceptance Criteria
+
 - [ ] User can register, log in, and access the dashboard
 - [ ] User can add an existing Ubuntu VPS via SSH and see its specs
 - [ ] User can create a site on a registered server with a domain and SSL
@@ -171,6 +186,7 @@ php artisan migrate:fresh --seed   # Schema valid, seeders run clean
 - [ ] All lint, test, and security checks pass
 
 ## Risks / Unknowns
+
 - **SSH key security**: private keys must be encrypted at rest (use Laravel's `Crypt` facade or a dedicated vault)
 - **SSH reliability**: long-running SSH commands may timeout; need async job processing for bootstrap/deploy
 - **Docker networking**: container-to-host networking for nginx reverse proxy needs careful setup
@@ -184,10 +200,13 @@ php artisan migrate:fresh --seed   # Schema valid, seeders run clean
 ## Phase 10: Functional Email System (Postfix + Dovecot + OpenDKIM + rspamd)
 
 ### Goal
+
 Make the Email page fully functional — creating a mail domain provisions a real mail server on the VPS (Postfix SMTP + Dovecot IMAP), mailboxes actually work, users can send/receive email from clients like Thunderbird/Apple Mail, spam filtering is available as an opt-in, and webmail (Roundcube) is available as an opt-in.
 
 ### Three Modes
+
 Users choose their mail setup complexity at domain creation time:
+
 1. **None** — No mail services installed. The Email page is informational only (DNS records shown for reference). No server resources consumed. User can upgrade to Standard or Full later.
 2. **Standard** (default) — Postfix + Dovecot + OpenDKIM only. Lightweight (~50MB RAM). Full send/receive, IMAP client access (Apple Mail, Thunderbird, etc.). No spam filtering.
 3. **Full** (opt-in) — adds rspamd (~200MB extra RAM). Spam filtering on inbound mail. User can enable/disable at any time.
@@ -197,6 +216,7 @@ Users can switch between modes at any time. Upgrading provisions services; downg
 Both Standard and Full modes support webmail (Roundcube) as a separate opt-in. None mode has no webmail option.
 
 ### Constraints (from findings + security audit)
+
 - Follow existing Action + Job pattern (Action does SSH work, Job dispatches async)
 - Use `escapeshellarg()` on all user-supplied values in SSH commands (security audit CWE-78)
 - Virtual mailbox setup (not system users) — Dovecot manages storage under `/var/mail/vhosts/`
@@ -207,98 +227,109 @@ Both Standard and Full modes support webmail (Roundcube) as a separate opt-in. N
 ### Plan
 
 **Step 10.1: Schema updates**
+
 - [x] 10.1.1 New migration: add to `mail_domains`:
-  - `mail_mode` (string, default `'none'`) — `none`, `standard`, or `full` (backed enum)
-  - `dkim_private_key_encrypted` (text, nullable) — encrypted DKIM private key
-  - `mail_server_provisioned` (boolean, default false) — tracks if Postfix+Dovecot installed on this server
-  - `webmail_enabled` (boolean, default false) — Roundcube opt-in
-  - `spam_filtering_enabled` (boolean, default false) — rspamd opt-in
-  - `provisioning_log` (text, nullable) — log output for provisioning progress
+    - `mail_mode` (string, default `'none'`) — `none`, `standard`, or `full` (backed enum)
+    - `dkim_private_key_encrypted` (text, nullable) — encrypted DKIM private key
+    - `mail_server_provisioned` (boolean, default false) — tracks if Postfix+Dovecot installed on this server
+    - `webmail_enabled` (boolean, default false) — Roundcube opt-in
+    - `spam_filtering_enabled` (boolean, default false) — rspamd opt-in
+    - `provisioning_log` (text, nullable) — log output for provisioning progress
 - [x] 10.1.1b Create `app/Enums/MailMode.php` — backed string enum: `None`, `Standard`, `Full`
 - [x] 10.1.2 Update MailDomain model: add new fields to fillable/casts, add `dkim_private_key_encrypted` to $hidden
 - [x] 10.1.3 Run `php artisan migrate` — verify clean
 
 **Step 10.2: DKIM key generation action**
+
 - [x] 10.2.1 Create `app/Actions/GenerateDkimKeyPair.php` — generates 2048-bit RSA key pair using phpseclib3, returns DTO with private key (encrypted) + public key (DNS TXT record value)
 - [x] 10.2.2 Wire into `storeDomain()` in MailController — auto-generate DKIM on domain creation, store private key encrypted + public key in `dkim_key`
 - [x] 10.2.3 Add "Regenerate DKIM" endpoint to allow manual override
 
 **Step 10.3: Mail server provisioning job (Standard mode — Postfix + Dovecot + OpenDKIM)**
+
 - [x] 10.3.1 Create `app/Actions/ProvisionMailServer.php` — idempotent SSH action that installs on the VPS:
-  - Postfix (SMTP, virtual mailbox config, SASL auth via Dovecot)
-  - Dovecot (IMAP, LMTP delivery, virtual users via passwd-file)
-  - OpenDKIM (signing daemon, milter integration with Postfix)
-  - Firewall: open ports 25, 587, 465, 993 via UFW
-  - **Does NOT install rspamd** — that's a separate opt-in step
+    - Postfix (SMTP, virtual mailbox config, SASL auth via Dovecot)
+    - Dovecot (IMAP, LMTP delivery, virtual users via passwd-file)
+    - OpenDKIM (signing daemon, milter integration with Postfix)
+    - Firewall: open ports 25, 587, 465, 993 via UFW
+    - **Does NOT install rspamd** — that's a separate opt-in step
 - [x] 10.3.2 Create `app/Jobs/ProvisionMailServerJob.php` — queued job dispatching the action
 - [x] 10.3.3 Wire: when a mail domain is created with mode `standard` or `full`, dispatch `ProvisionMailServerJob` (skip if mode is `none` or `mail_server_provisioned` already true on that server)
 - [x] 10.3.4 On success: set `mail_server_provisioned = true`, update domain status to `active`
 
 **Step 10.4: Virtual domain configuration action**
+
 - [x] 10.4.1 Create `app/Actions/ConfigureMailDomain.php` — SSH action that:
-  - Adds domain to Postfix `virtual_mailbox_domains`
-  - Creates `/var/mail/vhosts/{domain}/` directory
-  - Deploys DKIM signing key for this domain
-  - Reloads Postfix + OpenDKIM
+    - Adds domain to Postfix `virtual_mailbox_domains`
+    - Creates `/var/mail/vhosts/{domain}/` directory
+    - Deploys DKIM signing key for this domain
+    - Reloads Postfix + OpenDKIM
 - [x] 10.4.2 Called after mail server is provisioned (chained from ProvisionMailServerJob)
 
 **Step 10.5: Mailbox provisioning action**
+
 - [x] 10.5.1 Create `app/Actions/ProvisionMailbox.php` — SSH action that:
-  - Adds entry to Dovecot virtual users passwd file (`/etc/dovecot/users`)
-  - Adds entry to Postfix virtual mailbox map
-  - Creates maildir at `/var/mail/vhosts/{domain}/{user}/`
-  - Sets quota via Dovecot quota plugin
-  - Runs `postmap` to rebuild hash maps
+    - Adds entry to Dovecot virtual users passwd file (`/etc/dovecot/users`)
+    - Adds entry to Postfix virtual mailbox map
+    - Creates maildir at `/var/mail/vhosts/{domain}/{user}/`
+    - Sets quota via Dovecot quota plugin
+    - Runs `postmap` to rebuild hash maps
 - [x] 10.5.2 Wire into `storeMailbox()` — dispatch after DB save
 - [x] 10.5.3 Update mailbox status: `provisioning` → `active` on success, `failed` on error
 
 **Step 10.6: Mail alias provisioning action**
+
 - [x] 10.6.1 Create `app/Actions/ProvisionMailAlias.php` — SSH action that:
-  - Adds entry to Postfix `virtual_alias_maps`
-  - Runs `postmap` to rebuild
+    - Adds entry to Postfix `virtual_alias_maps`
+    - Runs `postmap` to rebuild
 - [x] 10.6.2 Wire into `storeAlias()` — dispatch after DB save
 
 **Step 10.7: Removal actions**
+
 - [x] 10.7.1 Create `app/Actions/RemoveMailbox.php` — removes user from Dovecot passwd + Postfix maps, optionally deletes maildir
 - [x] 10.7.2 Create `app/Actions/RemoveMailAlias.php` — removes entry from Postfix virtual alias map
 - [x] 10.7.3 Create `app/Actions/RemoveMailDomain.php` — removes domain from Postfix virtual domains, removes DKIM key, cleans up Dovecot config
 - [x] 10.7.4 Wire into existing `destroyMailbox()`, `destroyAlias()`, `destroyDomain()` in MailController
 
 **Step 10.8: TLS certificates for mail**
+
 - [x] 10.8.1 Create `app/Actions/RequestMailCertificate.php` — runs certbot for `mail.{domain}` using standalone or nginx plugin
 - [x] 10.8.2 Configure Postfix + Dovecot to use the Let's Encrypt cert
 - [x] 10.8.3 Wire: request cert after DNS is verified and domain is provisioned
 
 **Step 10.9: Spam filtering (rspamd) — opt-in**
+
 - [x] 10.9.1 Create `app/Actions/EnableSpamFiltering.php` — SSH action that:
-  - Installs rspamd (`apt-get install rspamd`)
-  - Configures rspamd as Postfix milter (adds `smtpd_milters` entry)
-  - Enables rspamd service
-  - Reloads Postfix
+    - Installs rspamd (`apt-get install rspamd`)
+    - Configures rspamd as Postfix milter (adds `smtpd_milters` entry)
+    - Enables rspamd service
+    - Reloads Postfix
 - [x] 10.9.2 Create `app/Actions/DisableSpamFiltering.php` — SSH action that:
-  - Removes rspamd milter from Postfix config
-  - Stops and disables rspamd service
-  - Reloads Postfix
-  - (Does NOT uninstall — just disables, so re-enabling is fast)
+    - Removes rspamd milter from Postfix config
+    - Stops and disables rspamd service
+    - Reloads Postfix
+    - (Does NOT uninstall — just disables, so re-enabling is fast)
 - [x] 10.9.3 Add controller endpoints: `POST /mail/domains/{mailDomain}/spam-filtering/toggle`
 - [x] 10.9.4 Wire: toggle `spam_filtering_enabled` on MailDomain
 
 **Step 10.10: Webmail (Roundcube) — opt-in**
+
 - [x] 10.10.1 Create `app/Actions/EnableWebmail.php` — SSH action that:
-  - Installs Roundcube (apt or from release tarball)
-  - Configures nginx vhost at `mail.{domain}` (or `webmail.{domain}`)
-  - Configures Roundcube to connect to local Dovecot IMAP + Postfix SMTP
-  - Requests SSL cert for webmail subdomain
+    - Installs Roundcube (apt or from release tarball)
+    - Configures nginx vhost at `mail.{domain}` (or `webmail.{domain}`)
+    - Configures Roundcube to connect to local Dovecot IMAP + Postfix SMTP
+    - Requests SSL cert for webmail subdomain
 - [x] 10.10.2 Create `app/Actions/DisableWebmail.php` — removes nginx vhost + Roundcube config
 - [x] 10.10.3 Add controller endpoints: `POST /mail/domains/{mailDomain}/webmail/enable` and `DELETE .../webmail/disable`
 - [x] 10.10.4 Wire: toggle `webmail_enabled` on MailDomain
 
 **Step 10.11: UI updates**
+
 - [x] 10.11.1 Create domain page: add **Mail Mode** radio/select with 3 options:
-  - **None** — "No mail services. DNS records shown for reference only." (no RAM usage)
-  - **Standard** — "Send & receive email. Connect via Apple Mail, Thunderbird, etc." (~50MB RAM)
-  - **Full** — "Standard + spam filtering via rspamd." (~250MB RAM)
-  - Default selection: None
+    - **None** — "No mail services. DNS records shown for reference only." (no RAM usage)
+    - **Standard** — "Send & receive email. Connect via Apple Mail, Thunderbird, etc." (~50MB RAM)
+    - **Full** — "Standard + spam filtering via rspamd." (~250MB RAM)
+    - Default selection: None
 - [x] 10.11.2 Show domain page: add provisioning status indicator (pending/provisioning/active/failed)
 - [x] 10.11.2b Show domain page: add "Mail Mode" card — shows current mode with option to switch. Upgrading triggers provisioning; downgrading disables services. Show warning when switching modes.
 - [x] 10.11.3 Show DKIM key in DNS config section (already partially done — ensure it shows after auto-generation)
@@ -311,12 +342,14 @@ Both Standard and Full modes support webmail (Roundcube) as a separate opt-in. N
 - [x] 10.11.10 Disable mailbox/alias creation until domain status is `active`
 
 **Step 10.12: Lint + Test + Security**
+
 - [x] 10.12.1 Run `/laravel-lint` — fix all issues
 - [x] 10.12.2 Write Pest tests: DKIM generation, mail domain provisioning (mock SSH), mailbox CRUD with provisioning, alias CRUD, spam filtering toggle, webmail toggle, DNS verification with DKIM
 - [x] 10.12.3 Run `/laravel-test` — all green (88 tests, 421 assertions)
 - [x] 10.12.4 Run `/security-check` on all changed files — 3 passes: 17 found → fixed, 9 found → fixed, 0 remaining
 
 ### Verification Commands
+
 ```bash
 /laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
 /laravel-test          # All tests green
@@ -324,6 +357,7 @@ php artisan migrate    # New migration applies cleanly
 ```
 
 ### Acceptance Criteria
+
 - [ ] User can create a mail domain in **None** mode — no services provisioned, only DNS records shown
 - [ ] User can create a mail domain in **Standard** mode — Postfix + Dovecot + OpenDKIM provisioned
 - [ ] User can create a mail domain in **Full** mode — Standard + rspamd provisioned
@@ -339,6 +373,7 @@ php artisan migrate    # New migration applies cleanly
 - [ ] All lint, test, and security checks pass
 
 ### Risks / Unknowns
+
 - **Port 25 blocking**: Many VPS providers block outbound port 25 by default (anti-spam). Users may need to request unblock from their provider. We should detect this and show a warning.
 - **Reverse DNS (rDNS)**: For mail deliverability, the server IP needs rDNS set to `mail.{domain}`. This is provider-dependent and we can only instruct the user.
 - **IP reputation**: New IPs have no mail reputation — emails may land in spam initially. Consider adding a deliverability tips section.
@@ -349,41 +384,50 @@ php artisan migrate    # New migration applies cleanly
 ## Phase 11: Production Hardening (Security, Errors, Loading, Mobile)
 
 ### Goal
+
 Fix remaining security vulnerabilities, add custom error pages, improve loading feedback, and make tables mobile-responsive.
 
 ### Plan
 
 **Step 11.1: Security — Fix SSH key injection (HIGH)**
+
 - [x] 11.1.1 `ServerController:58` — wrapped public key with `escapeshellarg()`
 
 **Step 11.2: Security — Fix supervisor config path traversal (MEDIUM)**
+
 - [x] 11.2.1 `DeploySite:355-360` — wrapped file paths and supervisorctl args with `escapeshellarg()`
 
 **Step 11.3: Custom error pages (404, 500, 403)**
+
 - [x] 11.3.1 Created `resources/js/pages/errors/error.tsx` — 404/403/500/503, dark theme, "Go to Dashboard" link
 - [x] 11.3.2 Registered in `bootstrap/app.php` via `$exceptions->respond()` for Inertia rendering
 - [x] 11.3.3 Vite build + tests pass
 
 **Step 11.4: Loading spinners on submit buttons**
+
 - [x] 11.4.1 Created `resources/js/components/loading-button.tsx` — wraps Button with Loader2 spinner
 - [x] 11.4.2 Replaced buttons in 7 pages: servers/create, projects/create, sites/create, databases/create, mail/create-domain, mail/show-domain (mailbox + alias), auth/login
 
 **Step 11.5: Mobile-responsive tables**
+
 - [x] 11.5.1 Already handled — shadcn Table component has `overflow-x-auto` + `whitespace-nowrap` built in
 - [x] 11.5.2 No changes needed
 
 **Step 11.6: Lint + Test**
+
 - [x] 11.6.1 Pint pass, Vite build success
 - [x] 11.6.2 88 tests pass (421 assertions)
 - [ ] 11.6.3 Run `/security-check` on changed files
 
 ### Verification Commands
+
 ```bash
 /laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
 /laravel-test          # All tests green
 ```
 
 ### Acceptance Criteria
+
 - [ ] No command injection in SSH key handling or supervisor config paths
 - [ ] 404/500/403 show custom branded error pages matching dark theme
 - [ ] Submit buttons show spinner + text during form submission
@@ -391,6 +435,7 @@ Fix remaining security vulnerabilities, add custom error pages, improve loading 
 - [ ] All lint, test, and security checks pass
 
 ### Risks / Unknowns
+
 - None — all items are well-scoped with clear fixes
 
 ---
@@ -398,6 +443,7 @@ Fix remaining security vulnerabilities, add custom error pages, improve loading 
 ## Phase 12: Fix Security Settings Page Navigation
 
 ### Goal
+
 Remove the `password.confirm` middleware from `SecurityController` so the Security settings page loads inline within `SettingsLayout` — matching the Profile and Appearance pages — instead of redirecting to Fortify's standalone "Confirm your password" page.
 
 ### Plan
@@ -411,18 +457,21 @@ Remove the `password.confirm` middleware from `SecurityController` so the Securi
 - [ ] 12.7 Run `/laravel-test` — all tests must pass
 
 ### Verification Commands
+
 ```bash
 /laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
 /laravel-test          # All Pest tests green
 ```
 
 ### Acceptance Criteria
+
 - [ ] Clicking "Security" in settings sidebar loads the Security page inline (sidebar visible, no redirect)
 - [ ] Password update still requires current password (validated by `PasswordUpdateRequest`)
 - [ ] 2FA management still works (enable, disable, recovery codes)
 - [ ] All lint and test checks pass
 
 ### Risks / Unknowns
+
 - None — single-file change, well-understood behavior
 
 ---
@@ -430,9 +479,11 @@ Remove the `password.confirm` middleware from `SecurityController` so the Securi
 ## Phase 13: Seamless Database Experience
 
 ### Goal
+
 Make database creation and site linking a one-step operation. Auto-generate credentials, show them clearly with copy buttons, and write framework-aware env vars (Laravel format + `DATABASE_URL` for Node/Nuxt/Next).
 
 ### Constraints (from lessons + findings)
+
 - Follow existing Action + Job pattern
 - Use `escapeshellarg()` on all user-supplied values in SSH commands
 - Encrypted credentials at rest via `Crypt` facade
@@ -442,110 +493,123 @@ Make database creation and site linking a one-step operation. Auto-generate cred
 ### Plan
 
 **Step 13.1: Schema — Track linked site on database**
+
 - [x] 13.1.1 New migration: add `linked_site_id` (nullable FK → sites, nullOnDelete) to `databases` table
 - [x] 13.1.2 Update Database model: add `linked_site_id` to fillable, add `linkedSite()` belongsTo relationship
 - [x] 13.1.3 Update Site model: add `linkedDatabase()` hasOne relationship (where `linked_site_id = site.id`)
 - [x] 13.1.4 Run `php artisan migrate` — verify clean
 
 **Step 13.2: Auto-create database user on database creation**
+
 - [x] 13.2.1 Create `app/Actions/CreateDatabaseUser.php` — extracts SSH user creation logic from `DatabaseController::storeUser()`:
-  - Accepts Database, username, password
-  - Runs SSH CREATE USER + GRANT ALL (MySQL or PostgreSQL)
-  - Creates DatabaseUser record with encrypted password
-  - Returns the DatabaseUser
+    - Accepts Database, username, password
+    - Runs SSH CREATE USER + GRANT ALL (MySQL or PostgreSQL)
+    - Creates DatabaseUser record with encrypted password
+    - Returns the DatabaseUser
 - [x] 13.2.2 Update `CreateDatabaseJob::handle()` — after creating the database, call `CreateDatabaseUser` with auto-generated credentials:
-  - Username: `{dbname}_user`
-  - Password: `Str::random(32)`
+    - Username: `{dbname}_user`
+    - Password: `Str::random(32)`
 - [x] 13.2.3 Update `DatabaseController::storeUser()` — delegate to the new `CreateDatabaseUser` action (DRY)
 
 **Step 13.3: Framework-aware env var linking**
+
 - [x] 13.3.1 Create `app/Actions/LinkDatabaseToSite.php`:
-  - Accepts Database, Site, DatabaseUser
-  - Sets `database.linked_site_id = site.id`
-  - Determines site type and writes env vars:
-    - **Laravel/Laravel-Echo:** `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
-    - **Node/Nuxt/Next:** `DATABASE_URL` (connection string format: `mysql://user:pass@host:port/db`)
-    - **All types:** writes BOTH formats so users have flexibility
-  - Returns the connection info array
+    - Accepts Database, Site, DatabaseUser
+    - Sets `database.linked_site_id = site.id`
+    - Determines site type and writes env vars:
+        - **Laravel/Laravel-Echo:** `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+        - **Node/Nuxt/Next:** `DATABASE_URL` (connection string format: `mysql://user:pass@host:port/db`)
+        - **All types:** writes BOTH formats so users have flexibility
+    - Returns the connection info array
 - [x] 13.3.2 Create `app/Actions/UnlinkDatabaseFromSite.php`:
-  - Clears `database.linked_site_id`
-  - Removes DB-related env vars from the site (`DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DATABASE_URL`)
+    - Clears `database.linked_site_id`
+    - Removes DB-related env vars from the site (`DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DATABASE_URL`)
 - [x] 13.3.3 Update `DatabaseController::linkSite()` — delegate to `LinkDatabaseToSite` action
 - [x] 13.3.4 Add `DatabaseController::unlinkSite()` — calls `UnlinkDatabaseFromSite` action
 
 **Step 13.4: Backend — Connection info on database show**
+
 - [x] 13.4.1 Update `DatabaseController::show()` — pass connection info to frontend:
-  - Host (server IP), port (3306/5432), database name, username
-  - Decrypted password (for reveal button)
-  - Connection string (`mysql://user:pass@host:port/db`)
-  - Laravel `.env` block (pre-formatted)
-  - `DATABASE_URL` one-liner
-  - Linked site (if any)
+    - Host (server IP), port (3306/5432), database name, username
+    - Decrypted password (for reveal button)
+    - Connection string (`mysql://user:pass@host:port/db`)
+    - Laravel `.env` block (pre-formatted)
+    - `DATABASE_URL` one-liner
+    - Linked site (if any)
 
 **Step 13.5: Backend — Create database from site detail**
+
 - [x] 13.5.1 Add `SiteController::createDatabase()` method:
-  - Accepts: database name, type (mysql/postgresql)
-  - Creates Database record (project-scoped, on site's server)
-  - Dispatches `CreateDatabaseJob` (which auto-creates user per step 13.2)
-  - After job: calls `LinkDatabaseToSite` to auto-link
-  - Returns connection info
+    - Accepts: database name, type (mysql/postgresql)
+    - Creates Database record (project-scoped, on site's server)
+    - Dispatches `CreateDatabaseJob` (which auto-creates user per step 13.2)
+    - After job: calls `LinkDatabaseToSite` to auto-link
+    - Returns connection info
 - [x] 13.5.2 Add route: `POST /projects/{project}/sites/{site}/database`
 
 **Step 13.6: Backend — Optional database on site creation**
+
 - [x] 13.6.1 Update `StoreSiteRequest` — add optional fields: `create_database` (boolean), `database_name` (string), `database_type` (mysql/postgresql)
 - [x] 13.6.2 Update `SiteController::store()` — if `create_database` is true:
-  - Create Database record
-  - Use Laravel job chaining: `Bus::chain([new CreateDatabaseJob($db), new LinkDatabaseToSiteJob($db, $site)])->dispatch()`
-  - `CreateDatabaseJob` creates the DB + auto-generates user (step 13.2)
-  - `LinkDatabaseToSiteJob` runs after DB is ready, calls `LinkDatabaseToSite` action
+    - Create Database record
+    - Use Laravel job chaining: `Bus::chain([new CreateDatabaseJob($db), new LinkDatabaseToSiteJob($db, $site)])->dispatch()`
+    - `CreateDatabaseJob` creates the DB + auto-generates user (step 13.2)
+    - `LinkDatabaseToSiteJob` runs after DB is ready, calls `LinkDatabaseToSite` action
 - [x] 13.6.3 Create `app/Jobs/LinkDatabaseToSiteJob.php` — queued job that:
-  - Fetches the first DatabaseUser from the database
-  - Calls `LinkDatabaseToSite` action to write env vars + set linked_site_id
-  - Only runs after `CreateDatabaseJob` succeeds (chain guarantees this)
+    - Fetches the first DatabaseUser from the database
+    - Calls `LinkDatabaseToSite` action to write env vars + set linked_site_id
+    - Only runs after `CreateDatabaseJob` succeeds (chain guarantees this)
 
 **Step 13.7: Routes**
+
 - [x] 13.7.1 Add route: `DELETE /projects/{project}/databases/{database}/unlink-site`
 - [x] 13.7.2 Add route: `POST /projects/{project}/sites/{site}/database`
 
 **Step 13.8: Frontend — Database show page (Connection Details card)**
+
 - [x] 13.8.1 Add "Connection Details" card to `databases/show.tsx`:
-  - Host, Port, Database, Username — visible with copy buttons
-  - Password — masked by default, reveal toggle + copy button
-  - Connection String — visible with copy button
+    - Host, Port, Database, Username — visible with copy buttons
+    - Password — masked by default, reveal toggle + copy button
+    - Connection String — visible with copy button
 - [x] 13.8.2 Add "Quick Connect" tabs: Laravel `.env` block, Node `DATABASE_URL`, Raw table
 - [x] 13.8.3 Show linked site badge with unlink button
 - [x] 13.8.4 Update database list (`databases/index.tsx`) — populate Linked Site column using `linkedSite` relationship
 
 **Step 13.9: Frontend — Database create page (Link to Site option)**
+
 - [x] 13.9.1 Add optional "Link to Site" dropdown to `databases/create.tsx`
 - [x] 13.9.2 Pass `site_id` in the store request when selected
 
 **Step 13.10: Frontend — Site detail page (Database card)**
+
 - [x] 13.10.1 Add "Database" card to `sites/show.tsx`:
-  - **No database linked:** "Add Database" button → dialog with name (pre-filled from domain slug), type selector
-  - **Database linked:** Connection Details (host, port, db, user, password reveal/copy, connection string), link to database detail page, unlink button
+    - **No database linked:** "Add Database" button → dialog with name (pre-filled from domain slug), type selector
+    - **Database linked:** Connection Details (host, port, db, user, password reveal/copy, connection string), link to database detail page, unlink button
 - [x] 13.10.2 Update `SiteController::show()` — pass `linkedDatabase` with connection info
 
 **Step 13.11: Frontend — Site create page (optional database toggle)**
+
 - [x] 13.11.1 Add collapsible "Database" section to `sites/create.tsx`:
-  - Switch toggle: "Create a database for this site"
-  - When enabled: database name (pre-filled from domain slug, e.g., `myapp_prod`), type dropdown (MySQL/PostgreSQL)
+    - Switch toggle: "Create a database for this site"
+    - When enabled: database name (pre-filled from domain slug, e.g., `myapp_prod`), type dropdown (MySQL/PostgreSQL)
 - [x] 13.11.2 Pass `create_database`, `database_name`, `database_type` in the store request
 
 **Step 13.12: Lint + Test + Security**
+
 - [ ] 13.12.1 Run `/laravel-lint` — fix all issues
 - [ ] 13.12.2 Write Pest tests:
-  - Database creation auto-generates user
-  - `LinkDatabaseToSite` writes correct env vars for Laravel site
-  - `LinkDatabaseToSite` writes `DATABASE_URL` for Node/Nuxt site
-  - `UnlinkDatabaseFromSite` removes env vars
-  - Create database from site detail page
-  - Site creation with `create_database` toggle
-  - Connection info returned on database show
+    - Database creation auto-generates user
+    - `LinkDatabaseToSite` writes correct env vars for Laravel site
+    - `LinkDatabaseToSite` writes `DATABASE_URL` for Node/Nuxt site
+    - `UnlinkDatabaseFromSite` removes env vars
+    - Create database from site detail page
+    - Site creation with `create_database` toggle
+    - Connection info returned on database show
 - [ ] 13.12.3 Run `/laravel-test` — all green
 - [ ] 13.12.4 Run `/security-check` — 0 issues
 
 ### Verification Commands
+
 ```bash
 /laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
 /laravel-test          # All Pest tests green
@@ -553,6 +617,7 @@ php artisan migrate    # New migration applies cleanly
 ```
 
 ### Acceptance Criteria
+
 - [ ] Creating a database auto-generates a `{dbname}_user` with random password
 - [ ] Database show page displays Connection Details card with host, port, db, user, password (reveal/copy), connection string
 - [ ] "Quick Connect" tabs show Laravel `.env` block and Node `DATABASE_URL`
@@ -567,6 +632,7 @@ php artisan migrate    # New migration applies cleanly
 - [ ] All lint, test, and security checks pass
 
 ### Risks / Unknowns
+
 - **Job chaining for site creation + DB creation:** Using `Bus::chain()` — `CreateDatabaseJob` runs first, then `LinkDatabaseToSiteJob` writes env vars only after DB + user are ready. If the chain fails midway, the database exists but isn't linked — user can retry linking manually from the site detail page.
 - **Auto-generated username uniqueness:** `{dbname}_user` could collide if a user creates the same DB name on different servers. This is fine — MySQL/PostgreSQL users are per-server, not global.
 
@@ -575,9 +641,11 @@ php artisan migrate    # New migration applies cleanly
 ## Phase 14: Comprehensive Activity Logging
 
 ### Goal
+
 Expand activity logging from 7 actions to full coverage of all user-facing operations using a model observer for CRUD + manual logging for custom actions. Add pagination and resource/action type filtering to the activity page.
 
 ### Constraints (from lessons + findings)
+
 - Write tests during implementation (lesson: never defer tests)
 - Follow existing Action pattern — `LogActivity::log()` stays as the core logging method
 - Observer must handle missing auth context (queued jobs) — accept optional `$userId`
@@ -587,26 +655,29 @@ Expand activity logging from 7 actions to full coverage of all user-facing opera
 ### Plan
 
 **Step 14.1: `LogsActivity` trait + `ActivityLogObserver`**
+
 - [ ] 14.1.1 Create `app/Concerns/LogsActivity.php` trait:
-  - Requires `activityProperties(): array` method on model (returns loggable attributes)
-  - Optional `activityAction(): string` override (default: snake_case model name)
-  - The trait registers the observer via `booted()` static method
+    - Requires `activityProperties(): array` method on model (returns loggable attributes)
+    - Optional `activityAction(): string` override (default: snake_case model name)
+    - The trait registers the observer via `booted()` static method
 - [ ] 14.1.2 Create `app/Observers/ActivityLogObserver.php`:
-  - Handles `created`, `updated`, `deleted` events
-  - Derives action key: `{model_snake}.created`, `{model_snake}.updated`, `{model_snake}.deleted`
-  - Calls `LogActivity::log()` with action, subject model, and `activityProperties()` result
-  - Skips logging if `Auth::id()` is null (queued jobs without user context)
-  - Skips `updated` if no dirty attributes changed (prevents noise)
+    - Handles `created`, `updated`, `deleted` events
+    - Derives action key: `{model_snake}.created`, `{model_snake}.updated`, `{model_snake}.deleted`
+    - Calls `LogActivity::log()` with action, subject model, and `activityProperties()` result
+    - Skips logging if `Auth::id()` is null (queued jobs without user context)
+    - Skips `updated` if no dirty attributes changed (prevents noise)
 - [ ] 14.1.3 Write Pest tests for observer: created/updated/deleted events log correctly, skips when no auth
 
 **Step 14.2: Update `LogActivity` action for job context**
+
 - [ ] 14.2.1 Update `app/Actions/LogActivity.php`:
-  - Add optional `?int $userId = null` parameter to `log()` method
-  - Use `$userId ?? Auth::id()` — allows jobs to pass the initiating user
-  - Return null if neither is available
+    - Add optional `?int $userId = null` parameter to `log()` method
+    - Use `$userId ?? Auth::id()` — allows jobs to pass the initiating user
+    - Return null if neither is available
 - [ ] 14.2.2 Write Pest test: LogActivity with explicit userId
 
 **Step 14.3: Add `LogsActivity` trait to all models**
+
 - [ ] 14.3.1 Add trait + `activityProperties()` to: `Project`, `Server`, `Site`, `Deployment`
 - [ ] 14.3.2 Add trait + `activityProperties()` to: `Database`, `DatabaseUser`, `DatabaseBackup`
 - [ ] 14.3.3 Add trait + `activityProperties()` to: `MailDomain`, `Mailbox`, `MailAlias`
@@ -615,6 +686,7 @@ Expand activity logging from 7 actions to full coverage of all user-facing opera
 - [ ] 14.3.6 Write Pest tests: verify each model's trait integration creates activity logs
 
 **Step 14.4: Remove duplicate manual CRUD logging**
+
 - [ ] 14.4.1 Remove `LogActivity::log('project.created', ...)` and `LogActivity::log('project.deleted', ...)` from `ProjectController`
 - [ ] 14.4.2 Remove `LogActivity::log('server.created', ...)` and `LogActivity::log('server.deleted', ...)` from `ServerController`
 - [ ] 14.4.3 Remove `LogActivity::log('site.created', ...)` from `SiteController`
@@ -622,6 +694,7 @@ Expand activity logging from 7 actions to full coverage of all user-facing opera
 - [ ] 14.4.5 Remove `use App\Actions\LogActivity` imports where no longer needed
 
 **Step 14.5: Add manual logging for custom (non-CRUD) actions**
+
 - [ ] 14.5.1 `ServerController`: add logging for `connection_tested`, `bootstrap_started`
 - [ ] 14.5.2 `SiteController`: add logging for `ssl_requested`, `provisioned`
 - [ ] 14.5.3 `DatabaseController`: add logging for `backup_started`, `restore_started`, `linked_to_site`, `unlinked_from_site`
@@ -631,47 +704,51 @@ Expand activity logging from 7 actions to full coverage of all user-facing opera
 - [ ] 14.5.7 Write Pest tests for each custom action log
 
 **Step 14.6: Backend — Pagination + filtering on ActivityController**
+
 - [ ] 14.6.1 Update `ActivityController::index()`:
-  - Replace `->limit(50)->get()` with `->paginate(25)`
-  - Accept `subject_type` query param — filter by morph class (map snake_case to FQCN)
-  - Accept `action` query param — filter by action string (e.g., `created`, `deleted`, `deployed`)
-  - Pass available filter options to frontend (resource types, action types)
+    - Replace `->limit(50)->get()` with `->paginate(25)`
+    - Accept `subject_type` query param — filter by morph class (map snake_case to FQCN)
+    - Accept `action` query param — filter by action string (e.g., `created`, `deleted`, `deployed`)
+    - Pass available filter options to frontend (resource types, action types)
 - [ ] 14.6.2 Write Pest tests: pagination returns correct structure, filters narrow results
 
 **Step 14.7: Frontend — Activity page with filters + pagination**
+
 - [ ] 14.7.1 Update `activity/index.tsx`:
-  - Add filter toolbar above card: Resource type `<Select>` + Action type `<Select>` + "Clear filters" button
-  - Filters use `router.get()` with query params (`preserveState: true`)
-  - Clear filters resets both selects and navigates without query params
+    - Add filter toolbar above card: Resource type `<Select>` + Action type `<Select>` + "Clear filters" button
+    - Filters use `router.get()` with query params (`preserveState: true`)
+    - Clear filters resets both selects and navigates without query params
 - [ ] 14.7.2 Update activity card:
-  - Show total count badge in CardHeader
-  - Add pagination controls at bottom: Previous/Next buttons + "Page X of Y" text
-  - Use Inertia pagination links from backend response
-  - Disable Previous on first page, Next on last page
+    - Show total count badge in CardHeader
+    - Add pagination controls at bottom: Previous/Next buttons + "Page X of Y" text
+    - Use Inertia pagination links from backend response
+    - Disable Previous on first page, Next on last page
 - [ ] 14.7.3 Extend `actionConfig` map with all new action types:
-  - Database: created, deleted, updated, backup_started, restore_started, linked_to_site, unlinked_from_site
-  - Database user: created, deleted, password_reset
-  - Mail domain: created, deleted, updated, dns_verified, dkim_regenerated, mode_changed, spam_filtering_toggled, webmail_toggled
-  - Mailbox: created, deleted
-  - Mail alias: created, deleted
-  - Provider: created, deleted
-  - Source provider: connected, deleted
-  - Environment variable: created, updated, deleted
-  - Site domain: created, deleted
-  - Service: updated
-  - Database backup: created, deleted
-  - Deployment: created
-  - Server: connection_tested, bootstrap_started, updated
-  - Site: deleted, updated, ssl_requested, provisioned
+    - Database: created, deleted, updated, backup_started, restore_started, linked_to_site, unlinked_from_site
+    - Database user: created, deleted, password_reset
+    - Mail domain: created, deleted, updated, dns_verified, dkim_regenerated, mode_changed, spam_filtering_toggled, webmail_toggled
+    - Mailbox: created, deleted
+    - Mail alias: created, deleted
+    - Provider: created, deleted
+    - Source provider: connected, deleted
+    - Environment variable: created, updated, deleted
+    - Site domain: created, deleted
+    - Service: updated
+    - Database backup: created, deleted
+    - Deployment: created
+    - Server: connection_tested, bootstrap_started, updated
+    - Site: deleted, updated, ssl_requested, provisioned
 - [ ] 14.7.4 Update `ActivityEntry` type to accept paginated response structure
 - [ ] 14.7.5 Handle empty state when filters return no results: "No activity matches your filters." + Clear filters link
 
 **Step 14.8: Lint + Test + Security**
+
 - [ ] 14.8.1 Run `/laravel-lint` — fix all issues
 - [ ] 14.8.2 Run `/laravel-test` — all green with 100% coverage on new code
 - [ ] 14.8.3 Run `/security-check` — 0 issues
 
 ### Verification Commands
+
 ```bash
 /laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
 /laravel-test          # All Pest tests green
@@ -679,6 +756,7 @@ php artisan migrate    # No new migrations needed (activity_logs schema unchange
 ```
 
 ### Acceptance Criteria
+
 - [ ] Creating/updating/deleting any model with `LogsActivity` trait auto-logs to activity_logs
 - [ ] Observer skips logging when no authenticated user (queued jobs without context)
 - [ ] Observer skips `updated` events when no attributes actually changed
@@ -693,6 +771,7 @@ php artisan migrate    # No new migrations needed (activity_logs schema unchange
 - [ ] All lint, test, and security checks pass
 
 ### Risks / Unknowns
+
 - **Observer + queued jobs**: Jobs run without auth context. CRUD operations triggered by jobs (e.g., `CreateDatabaseJob` creates a `DatabaseUser`) won't be logged by the observer since `Auth::id()` is null. This is acceptable — the initiating action (e.g., database creation) is already logged by the controller. If needed later, jobs can pass `$userId` to `LogActivity::log()` directly.
 - **High-frequency models**: `EnvironmentVariable` and `Service` may generate many `updated` events. The dirty-attribute check in the observer mitigates this, but monitor for noise.
 - **Existing tests**: Removing manual `LogActivity::log()` calls from controllers may break existing tests that assert on those calls. Update affected tests to verify observer-based logging instead.
@@ -702,9 +781,11 @@ php artisan migrate    # No new migrations needed (activity_logs schema unchange
 ## Phase 15: Preset-Based Worker Configuration
 
 ### Goal
+
 Add configurable worker settings with preset-based UX: Laravel sites get a structured form (connection, queue, tries, timeout, sleep), Node sites get a generic command field running under pm2, static sites hide the section entirely. Scheduler hidden for Node sites.
 
 ### Constraints (from lessons + findings)
+
 - Write tests during implementation (lesson: never defer tests)
 - Follow existing Action pattern — `ManageWorker` and `ManageScheduler` stay as the core actions
 - Use `escapeshellarg()` on all user-supplied values in SSH commands
@@ -714,59 +795,66 @@ Add configurable worker settings with preset-based UX: Laravel sites get a struc
 ### Plan
 
 **Step 15.1: Schema — Add worker settings columns**
+
 - [x] 15.1.1 New migration: add to `sites` table:
-  - `worker_timeout` (integer, nullable, default 90) — job timeout in seconds
-  - `worker_sleep` (integer, nullable, default 3) — seconds between polls
-  - `worker_command` (string, nullable) — raw command for Node sites
+    - `worker_timeout` (integer, nullable, default 90) — job timeout in seconds
+    - `worker_sleep` (integer, nullable, default 3) — seconds between polls
+    - `worker_command` (string, nullable) — raw command for Node sites
 - [x] 15.1.2 Update Site model: add new fields to `$fillable` and `$casts`
 - [x] 15.1.3 Run `php artisan migrate` — verify clean
 
 **Step 15.2: Backend — Update ManageWorker for two-track support**
+
 - [x] 15.2.1 Update `ManageWorker::start()`:
-  - Laravel: build command with `--timeout={timeout} --sleep={sleep}` flags (in addition to existing `--queue` and `--tries`)
-  - Node: run `worker_command` under pm2 (`pm2 start "{command}" --name "{domain}-worker" --cwd "{directory}"`)
-  - Validate site type before executing
+    - Laravel: build command with `--timeout={timeout} --sleep={sleep}` flags (in addition to existing `--queue` and `--tries`)
+    - Node: run `worker_command` under pm2 (`pm2 start "{command}" --name "{domain}-worker" --cwd "{directory}"`)
+    - Validate site type before executing
 - [x] 15.2.2 Update `ManageWorker::stop()`:
-  - Laravel: keep existing `pkill` behavior
-  - Node: use `pm2 delete "{domain}-worker"` instead of pkill
+    - Laravel: keep existing `pkill` behavior
+    - Node: use `pm2 delete "{domain}-worker"` instead of pkill
 - [x] 15.2.3 Update `ManageWorker::status()`:
-  - Laravel: keep existing `pgrep` behavior
-  - Node: use `pm2 show "{domain}-worker"` to check if process exists
+    - Laravel: keep existing `pgrep` behavior
+    - Node: use `pm2 show "{domain}-worker"` to check if process exists
 - [x] 15.2.4 Write Pest tests for ManageWorker: Laravel start with timeout/sleep, Node start with pm2, Node stop with pm2 delete, status check for both types
 
 **Step 15.3: Backend — Worker settings endpoint**
+
 - [x] 15.3.1 Add `SiteController::updateWorkerSettings()` method:
-  - Accepts PUT request with worker config fields
-  - Laravel sites: validate connection (in:redis,database,sqs,beanstalkd), queue (regex), tries (min:1), timeout (min:0), sleep (min:0)
-  - Node sites: validate command (required, no shell metacharacters: `&&`, `||`, `;`, `|`, `` ` ``), directory (string)
-  - Updates site model, returns flash message
-  - Worker must be stopped before settings can be changed (abort if `worker_enabled`)
+    - Accepts PUT request with worker config fields
+    - Laravel sites: validate connection (in:redis,database,sqs,beanstalkd), queue (regex), tries (min:1), timeout (min:0), sleep (min:0)
+    - Node sites: validate command (required, no shell metacharacters: `&&`, `||`, `;`, `|`, `` ` ``), directory (string)
+    - Updates site model, returns flash message
+    - Worker must be stopped before settings can be changed (abort if `worker_enabled`)
 - [x] 15.3.2 Add route: `PUT /projects/{project}/sites/{site}/worker/settings`
 - [x] 15.3.3 Write Pest tests: save Laravel settings, save Node settings, reject while running, reject invalid Node command
 
 **Step 15.4: Backend — Update SiteController::show()**
+
 - [x] 15.4.1 Pass `worker_timeout`, `worker_sleep`, `worker_command` to frontend (already in model, just ensure they're in the Inertia response)
 
 **Step 15.5: Frontend — Workers & Schedulers card redesign**
+
 - [x] 15.5.1 Update `Site` TypeScript type: add `worker_timeout: number`, `worker_sleep: number`, `worker_command: string | null`
 - [x] 15.5.2 Add worker settings form using `useForm`:
-  - **Laravel/Laravel-Echo:** 2-column row (Connection Select + Queue Input), 3-column row (Tries + Timeout + Sleep number inputs), command preview block (`bg-zinc-950 font-mono text-xs`), Save Settings button
-  - **Node/Next/Nuxt:** full-width Command Input (font-mono), full-width Directory Input (font-mono, pre-filled with deploy path), pm2 info note, Save Settings button
-  - Form PUT to `${p}/worker/settings`
-  - All fields disabled when `site.worker_enabled === true` with note "Stop the worker to edit settings"
+    - **Laravel/Laravel-Echo:** 2-column row (Connection Select + Queue Input), 3-column row (Tries + Timeout + Sleep number inputs), command preview block (`bg-zinc-950 font-mono text-xs`), Save Settings button
+    - **Node/Next/Nuxt:** full-width Command Input (font-mono), full-width Directory Input (font-mono, pre-filled with deploy path), pm2 info note, Save Settings button
+    - Form PUT to `${p}/worker/settings`
+    - All fields disabled when `site.worker_enabled === true` with note "Stop the worker to edit settings"
 - [x] 15.5.3 Conditional rendering:
-  - `site.type === 'static'` → hide entire Workers & Schedulers card
-  - `isLaravel` (laravel/laravel-echo) → show Laravel form + scheduler section
-  - `isNode` (nextjs/nuxtjs/nodejs) → show Node form, hide scheduler section
+    - `site.type === 'static'` → hide entire Workers & Schedulers card
+    - `isLaravel` (laravel/laravel-echo) → show Laravel form + scheduler section
+    - `isNode` (nextjs/nuxtjs/nodejs) → show Node form, hide scheduler section
 - [x] 15.5.4 Update worker header: Laravel shows "Queue Worker", Node shows "Background Worker"
 - [x] 15.5.5 Update worker subtitle: Laravel shows assembled command preview, Node shows the raw command
 
 **Step 15.6: Lint + Test + Security**
+
 - [ ] 15.6.1 Run `/laravel-lint` — fix all issues, loop until clean
 - [ ] 15.6.2 Run `/laravel-test` — all green with 100% coverage on new code
 - [ ] 15.6.3 Run `/security-check` — 0 issues
 
 ### Verification Commands
+
 ```bash
 /laravel-lint          # Pint + PHPStan L9 + Rector — 0 errors
 /laravel-test          # All Pest tests green
@@ -774,6 +862,7 @@ php artisan migrate    # New migration applies cleanly
 ```
 
 ### Acceptance Criteria
+
 - [ ] Laravel sites show structured form with Connection, Queue, Tries, Timeout, Sleep fields
 - [ ] Node sites show Command and Directory text inputs
 - [ ] Static sites hide the Workers & Schedulers card entirely
@@ -788,6 +877,7 @@ php artisan migrate    # New migration applies cleanly
 - [ ] All lint, test, and security checks pass
 
 ### Risks / Unknowns
+
 - **pm2 availability on Node sites:** pm2 is installed during Node site deployment (`DeploySite.php`). If a site hasn't been deployed yet, pm2 may not be available. The start action should check and fail gracefully with a flash message.
 - **nohup fragility for Laravel:** Worker runs via nohup — no auto-restart on crash. Acceptable for v1. Supervisor is a v2 upgrade path.
 
@@ -796,9 +886,11 @@ php artisan migrate    # New migration applies cleanly
 ## Phase 16: One-Click App Templates
 
 ### Goal
+
 Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that converge into a Deployment Plan screen with smart dependency scanning, a blocking pre-deploy checklist, and 3-layer error handling with actionable fix suggestions — making deployment accessible to non-technical users.
 
 ### Constraints (from lessons + findings + design)
+
 - Write tests alongside implementation (lesson: never defer tests)
 - TDD: write failing tests first (step 8), then implement to make them pass (step 9)
 - Config-based templates (PHP classes, not DB records) — version-controlled and testable
@@ -815,214 +907,224 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
 ### Plan
 
 **Step 16.1: Schema — Add source tracking + diagnostics columns**
+
 - [x] 16.1.1 New migration: add to `sites` table:
-  - `source_type` (string, nullable) — enum: `template`, `github`, `zip`
-  - `template_slug` (string, nullable) — which template was used (e.g., `wordpress`, `laravel`)
+    - `source_type` (string, nullable) — enum: `template`, `github`, `zip`
+    - `template_slug` (string, nullable) — which template was used (e.g., `wordpress`, `laravel`)
 - [x] 16.1.2 Same migration: add to `deployments` table:
-  - `diagnostics` (JSON, nullable) — stores diagnostic results for failed deploys
+    - `diagnostics` (JSON, nullable) — stores diagnostic results for failed deploys
 - [x] 16.1.3 Update Site model: add `source_type`, `template_slug` to `$fillable`
 - [x] 16.1.4 Update Deployment model: add `diagnostics` to `$fillable` and cast as `array`
 - [x] 16.1.5 Add `wordpress` to site type validation (update `StoreSiteRequest` to accept `wordpress` in the `type` `in:` rule)
 - [x] 16.1.6 Run `php artisan migrate` — verify clean
 
 **Step 16.2: DTOs — DeploymentPlan + DiagnosticResult**
+
 - [x] 16.2.1 Create `app/DTOs/DeploymentPlan.php` — readonly class with:
-  - `framework` (string|null) — detected framework name
-  - `siteType` (string) — mapped site type (laravel, nextjs, etc.)
-  - `runtimeRequirements` (array) — [{type, version, installed}]
-  - `extensionRequirements` (array) — [{name, installed}]
-  - `serviceRequirements` (array) — [{type: mysql|postgresql|redis, required, available}]
-  - `environmentVariables` (array) — [{key, value, required, description}]
-  - `actionItems` (array) — [{type, title, description, suggestion, blocking, resolved}]
-  - `warnings` (array) — non-blocking info messages
-  - `buildCommands` (array) — detected build commands
-  - `toArray(): array` method for Inertia serialization
+    - `framework` (string|null) — detected framework name
+    - `siteType` (string) — mapped site type (laravel, nextjs, etc.)
+    - `runtimeRequirements` (array) — [{type, version, installed}]
+    - `extensionRequirements` (array) — [{name, installed}]
+    - `serviceRequirements` (array) — [{type: mysql|postgresql|redis, required, available}]
+    - `environmentVariables` (array) — [{key, value, required, description}]
+    - `actionItems` (array) — [{type, title, description, suggestion, blocking, resolved}]
+    - `warnings` (array) — non-blocking info messages
+    - `buildCommands` (array) — detected build commands
+    - `toArray(): array` method for Inertia serialization
 - [x] 16.2.2 Create `app/DTOs/DiagnosticResult.php` — readonly class with:
-  - `severity` (string) — `error`, `warning`, `info`
-  - `title` (string)
-  - `description` (string)
-  - `suggestion` (string)
-  - `steps` (array) — ordered fix steps
-  - `docsUrl` (string|null)
+    - `severity` (string) — `error`, `warning`, `info`
+    - `title` (string)
+    - `description` (string)
+    - `suggestion` (string)
+    - `steps` (array) — ordered fix steps
+    - `docsUrl` (string|null)
 
 **Step 16.3: Template System — Config-based template classes**
+
 - [x] 16.3.1 Create `app/Templates/AppTemplate.php` — abstract class defining:
-  - `slug(): string` — unique identifier
-  - `name(): string` — display name
-  - `description(): string` — 1-2 sentence description
-  - `version(): string` — template version (e.g., "6.7", "12")
-  - `siteType(): string` — maps to site type enum
-  - `icon(): string` — lucide icon name or `svg` key
-  - `requirements(): array` — runtime + service requirements
-  - `defaultEnvVars(): array` — key-value pairs
-  - `linkedDirs(): array` — persistent directories
-  - `linkedFiles(): array` — persistent files
-  - `source(): array` — {type: 'url'|'repo', url: string, branch?: string}
-  - `toArray(): array` — for Inertia serialization
+    - `slug(): string` — unique identifier
+    - `name(): string` — display name
+    - `description(): string` — 1-2 sentence description
+    - `version(): string` — template version (e.g., "6.7", "12")
+    - `siteType(): string` — maps to site type enum
+    - `icon(): string` — lucide icon name or `svg` key
+    - `requirements(): array` — runtime + service requirements
+    - `defaultEnvVars(): array` — key-value pairs
+    - `linkedDirs(): array` — persistent directories
+    - `linkedFiles(): array` — persistent files
+    - `source(): array` — {type: 'url'|'repo', url: string, branch?: string}
+    - `toArray(): array` — for Inertia serialization
 - [x] 16.3.2 Create `app/Templates/WordPressTemplate.php`:
-  - slug: `wordpress`, type: `wordpress`, source: `https://wordpress.org/latest.zip`
-  - Requirements: PHP 8.4, MySQL
-  - Default env vars: none (wp-config.php handles it)
-  - Linked dirs: `wp-content/uploads`
+    - slug: `wordpress`, type: `wordpress`, source: `https://wordpress.org/latest.zip`
+    - Requirements: PHP 8.4, MySQL
+    - Default env vars: none (wp-config.php handles it)
+    - Linked dirs: `wp-content/uploads`
 - [x] 16.3.3 Create `app/Templates/LaravelTemplate.php`:
-  - slug: `laravel`, type: `laravel`, source: repo `laravel/laravel`
-  - Requirements: PHP 8.4, Node 22, composer, npm
-  - Default env vars: APP_NAME, APP_ENV, APP_DEBUG, APP_URL, etc.
-  - Linked dirs: `storage`
+    - slug: `laravel`, type: `laravel`, source: repo `laravel/laravel`
+    - Requirements: PHP 8.4, Node 22, composer, npm
+    - Default env vars: APP_NAME, APP_ENV, APP_DEBUG, APP_URL, etc.
+    - Linked dirs: `storage`
 - [x] 16.3.4 Create `app/Templates/NextJsTemplate.php`:
-  - slug: `nextjs`, type: `nextjs`, source: repo starter
-  - Requirements: Node 22
-  - Default env vars: NODE_ENV=production, PORT=3000
+    - slug: `nextjs`, type: `nextjs`, source: repo starter
+    - Requirements: Node 22
+    - Default env vars: NODE_ENV=production, PORT=3000
 - [x] 16.3.5 Create `app/Templates/NuxtJsTemplate.php`:
-  - slug: `nuxtjs`, type: `nuxtjs`, source: repo starter
-  - Requirements: Node 22
-  - Default env vars: NODE_ENV=production, NUXT_PORT=3000
+    - slug: `nuxtjs`, type: `nuxtjs`, source: repo starter
+    - Requirements: Node 22
+    - Default env vars: NODE_ENV=production, NUXT_PORT=3000
 - [x] 16.3.6 Create `app/Templates/StaticTemplate.php`:
-  - slug: `static`, type: `static`, source: none (ZIP/GitHub only)
-  - Requirements: none
+    - slug: `static`, type: `static`, source: none (ZIP/GitHub only)
+    - Requirements: none
 - [x] 16.3.7 Create `app/Templates/TemplateRegistry.php`:
-  - `all(): array` — returns all template instances
-  - `find(string $slug): ?AppTemplate`
-  - Registered in `AppServiceProvider` as singleton
+    - `all(): array` — returns all template instances
+    - `find(string $slug): ?AppTemplate`
+    - Registered in `AppServiceProvider` as singleton
 
 **Step 16.4: ProjectScanner Action — Smart dependency detection**
+
 - [x] 16.4.1 Create `app/Actions/ScanProject.php` with `execute(string $projectPath, ?Server $server = null): DeploymentPlan`:
-  - Takes a local path (temp dir with cloned/extracted project files)
-  - Optionally takes a Server to check installed capabilities
+    - Takes a local path (temp dir with cloned/extracted project files)
+    - Optionally takes a Server to check installed capabilities
 - [x] 16.4.2 Implement framework detection:
-  - `composer.json` with `laravel/framework` → `laravel`
-  - `package.json` with `next` → `nextjs`
-  - `package.json` with `nuxt` → `nuxtjs`
-  - `package.json` without next/nuxt → `nodejs`
-  - `wp-config-sample.php` or `wp-includes/` → `wordpress`
-  - No composer.json/package.json and has `index.html` → `static`
-  - Fallback: `static`
+    - `composer.json` with `laravel/framework` → `laravel`
+    - `package.json` with `next` → `nextjs`
+    - `package.json` with `nuxt` → `nuxtjs`
+    - `package.json` without next/nuxt → `nodejs`
+    - `wp-config-sample.php` or `wp-includes/` → `wordpress`
+    - No composer.json/package.json and has `index.html` → `static`
+    - Fallback: `static`
 - [x] 16.4.3 Implement runtime requirement detection:
-  - PHP version from `composer.json` → `require.php` (reuse logic from `DetectProjectRuntime`)
-  - Node version from `.nvmrc`, `.node-version`, `package.json` → `engines.node`
-  - Check installed status against server if provided
+    - PHP version from `composer.json` → `require.php` (reuse logic from `DetectProjectRuntime`)
+    - Node version from `.nvmrc`, `.node-version`, `package.json` → `engines.node`
+    - Check installed status against server if provided
 - [x] 16.4.4 Implement PHP extension detection:
-  - Parse `composer.json` → `require` keys starting with `ext-`
-  - Common extensions: gd, redis, imagick, intl, mbstring, xml, curl, zip, bcmath, pgsql, mysql
+    - Parse `composer.json` → `require` keys starting with `ext-`
+    - Common extensions: gd, redis, imagick, intl, mbstring, xml, curl, zip, bcmath, pgsql, mysql
 - [x] 16.4.5 Implement service requirement detection:
-  - `composer.json` has `predis/predis` or `phpredis` → Redis required
-  - `composer.json` has `doctrine/dbal` or env has `DB_CONNECTION` → Database required
-  - `.env.example` has `DB_CONNECTION=mysql` → MySQL specifically
-  - `.env.example` has `DB_CONNECTION=pgsql` → PostgreSQL specifically
-  - `wp-config-sample.php` → MySQL required
+    - `composer.json` has `predis/predis` or `phpredis` → Redis required
+    - `composer.json` has `doctrine/dbal` or env has `DB_CONNECTION` → Database required
+    - `.env.example` has `DB_CONNECTION=mysql` → MySQL specifically
+    - `.env.example` has `DB_CONNECTION=pgsql` → PostgreSQL specifically
+    - `wp-config-sample.php` → MySQL required
 - [x] 16.4.6 Implement env var scanning:
-  - Parse `.env.example` line by line
-  - Keys with empty values or placeholder values (e.g., `=`, `=null`, `=your-key-here`) → required action items
-  - Keys with real defaults (e.g., `APP_ENV=production`) → auto-populated, not blocking
-  - Known keys get descriptions (STRIPE_SECRET_KEY → "Stripe secret key", MAIL_MAILER → "Mail driver", etc.)
+    - Parse `.env.example` line by line
+    - Keys with empty values or placeholder values (e.g., `=`, `=null`, `=your-key-here`) → required action items
+    - Keys with real defaults (e.g., `APP_ENV=production`) → auto-populated, not blocking
+    - Known keys get descriptions (STRIPE_SECRET_KEY → "Stripe secret key", MAIL_MAILER → "Mail driver", etc.)
 - [x] 16.4.7 Implement build command detection:
-  - `composer.json` exists → `composer install --no-dev --optimize-autoloader`
-  - `package.json` exists → `npm ci`
-  - `package.json` has `build` script → `npm run build`
-  - Laravel → `php artisan migrate --force`, `php artisan config:cache`, etc.
+    - `composer.json` exists → `composer install --no-dev --optimize-autoloader`
+    - `package.json` exists → `npm ci`
+    - `package.json` has `build` script → `npm run build`
+    - Laravel → `php artisan migrate --force`, `php artisan config:cache`, etc.
 - [x] 16.4.8 Assemble `DeploymentPlan` DTO with all detected items
 
 **Step 16.5: DeploymentDiagnostics Action — Error pattern matching**
+
 - [x] 16.5.1 Create `app/Actions/DiagnoseDeployment.php` with `execute(string $errorOutput, string $siteType, string $domain): array<DiagnosticResult>`:
-  - Takes raw stderr/stdout from failed command
-  - Returns array of matched diagnostics
+    - Takes raw stderr/stdout from failed command
+    - Returns array of matched diagnostics
 - [x] 16.5.2 Implement error pattern registry — array of patterns, each with:
-  - `pattern` (regex)
-  - `severity` (error/warning/info)
-  - `title`, `description`, `suggestion`, `steps`
+    - `pattern` (regex)
+    - `severity` (error/warning/info)
+    - `title`, `description`, `suggestion`, `steps`
 - [x] 16.5.3 Add deploy-time patterns:
-  - `composer install` failure → check composer.json syntax
-  - `npm ci` failure → lock file out of sync
-  - `npm run build` failure → TypeScript/import error
-  - `php artisan migrate` failure → SQL conflict
-  - `Permission denied` → chown command
-  - `No space left on device` → disk full
-  - `EADDRINUSE` → port conflict
-  - `Allowed memory size` → memory limit
+    - `composer install` failure → check composer.json syntax
+    - `npm ci` failure → lock file out of sync
+    - `npm run build` failure → TypeScript/import error
+    - `php artisan migrate` failure → SQL conflict
+    - `Permission denied` → chown command
+    - `No space left on device` → disk full
+    - `EADDRINUSE` → port conflict
+    - `Allowed memory size` → memory limit
 - [x] 16.5.4 Add fallback: unknown errors get generic "Check the full log" diagnostic
 
 **Step 16.6: Health Check Action — Post-deploy verification**
+
 - [x] 16.6.1 Create `app/Actions/CheckSiteHealth.php` with `execute(Site $site): DiagnosticResult|null`:
-  - Makes HTTP GET to `$site->url` with 10s timeout
-  - Returns null if healthy (2xx response with non-empty body)
-  - Returns DiagnosticResult for each failure type:
-    - HTTP 502 → "App not running"
-    - HTTP 500 → "App crashed"
-    - HTTP 404 → "Web root may be wrong"
-    - Connection timeout → "DNS not resolving"
-    - 200 + empty body → "Blank page"
+    - Makes HTTP GET to `$site->url` with 10s timeout
+    - Returns null if healthy (2xx response with non-empty body)
+    - Returns DiagnosticResult for each failure type:
+        - HTTP 502 → "App not running"
+        - HTTP 500 → "App crashed"
+        - HTTP 404 → "Web root may be wrong"
+        - Connection timeout → "DNS not resolving"
+        - 200 + empty body → "Blank page"
 - [x] 16.6.2 Integrate into `DeploySite` job:
-  - After successful deploy, call `CheckSiteHealth`
-  - Store result in `deployment.diagnostics` JSON column
-  - Broadcast health check result via existing `DeployLogUpdated` event
+    - After successful deploy, call `CheckSiteHealth`
+    - Store result in `deployment.diagnostics` JSON column
+    - Broadcast health check result via existing `DeployLogUpdated` event
 
 **Step 16.7: WordPress Actions**
+
 - [x] 16.7.1 Create `app/Actions/DownloadWordPress.php` with `execute(SSH2 $ssh, string $releaseDir): void`:
-  - Downloads `https://wordpress.org/latest.zip` to server temp dir
-  - Extracts to release directory
-  - Removes the zip file after extraction
-  - Moves files from nested `wordpress/` subdirectory to release root
-  - Sets permissions: `chown -R www-data:www-data`
+    - Downloads `https://wordpress.org/latest.zip` to server temp dir
+    - Extracts to release directory
+    - Removes the zip file after extraction
+    - Moves files from nested `wordpress/` subdirectory to release root
+    - Sets permissions: `chown -R www-data:www-data`
 - [x] 16.7.2 Create `app/Actions/GenerateWpConfig.php` with `execute(SSH2 $ssh, string $releaseDir, Database $database, DatabaseUser $dbUser): void`:
-  - Reads `wp-config-sample.php` from release dir
-  - Replaces DB_NAME, DB_USER, DB_PASSWORD, DB_HOST placeholders with actual values
-  - Fetches unique salts from `https://api.wordpress.org/secret-key/1.1/salt/`
-  - Replaces the salt placeholders with fetched values
-  - Writes `wp-config.php` to release dir
+    - Reads `wp-config-sample.php` from release dir
+    - Replaces DB_NAME, DB_USER, DB_PASSWORD, DB_HOST placeholders with actual values
+    - Fetches unique salts from `https://api.wordpress.org/secret-key/1.1/salt/`
+    - Replaces the salt placeholders with fetched values
+    - Writes `wp-config.php` to release dir
 - [x] 16.7.3 Update `app/Actions/ProvisionSite.php`:
-  - Add `wordpress` case to Nginx config generation — same as Laravel (PHP-FPM with try_files)
-  - WordPress web root is `/` (not `/public`)
+    - Add `wordpress` case to Nginx config generation — same as Laravel (PHP-FPM with try_files)
+    - WordPress web root is `/` (not `/public`)
 
 **Step 16.8: Backend — TemplateController + routes**
+
 - [x] 16.8.1 Create `app/Http/Controllers/TemplateController.php`:
-  - `index(Project $project)` → Inertia page listing all templates (from TemplateRegistry)
-  - `scan(Request $request, Project $project)` → accepts template_slug + server_id + domain, creates temp dir, downloads/clones template source, runs ScanProject, returns Deployment Plan page
+    - `index(Project $project)` → Inertia page listing all templates (from TemplateRegistry)
+    - `scan(Request $request, Project $project)` → accepts template_slug + server_id + domain, creates temp dir, downloads/clones template source, runs ScanProject, returns Deployment Plan page
 - [x] 16.8.2 Create `app/Http/Controllers/UploadController.php`:
-  - `scan(Request $request, Project $project)` → accepts ZIP file + server_id + domain, validates (.zip, max 500MB), extracts to temp dir, runs ScanProject, returns Deployment Plan page
+    - `scan(Request $request, Project $project)` → accepts ZIP file + server_id + domain, validates (.zip, max 500MB), extracts to temp dir, runs ScanProject, returns Deployment Plan page
 - [x] 16.8.3 Add scan endpoint to `SiteController`:
-  - `scanGithub(Request $request, Project $project)` → accepts repo URL + branch + server_id + domain, clones to temp dir, runs ScanProject, returns Deployment Plan page
+    - `scanGithub(Request $request, Project $project)` → accepts repo URL + branch + server_id + domain, clones to temp dir, runs ScanProject, returns Deployment Plan page
 - [x] 16.8.4 Add deploy-from-plan endpoint to `SiteController`:
-  - `deployFromPlan(Request $request, Project $project)` → accepts full plan data (type, source_type, template_slug, domain, server_id, env_vars, etc.)
-  - Creates Site with source_type + template_slug
-  - Sets up env vars from plan
-  - For WordPress: dispatches WordPress-specific deploy job
-  - For others: dispatches standard ProvisionSiteJob + DeploySite
-  - Redirects to deployment show page
+    - `deployFromPlan(Request $request, Project $project)` → accepts full plan data (type, source_type, template_slug, domain, server_id, env_vars, etc.)
+    - Creates Site with source_type + template_slug
+    - Sets up env vars from plan
+    - For WordPress: dispatches WordPress-specific deploy job
+    - For others: dispatches standard ProvisionSiteJob + DeploySite
+    - Redirects to deployment show page
 - [x] 16.8.5 Add `app/Http/Requests/DeployFromPlanRequest.php` — validation for plan deployment:
-  - server_id (required, exists)
-  - domain (nullable, ValidDomain)
-  - type (required, in: laravel, laravel-echo, nextjs, nuxtjs, nodejs, static, wordpress)
-  - source_type (required, in: template, github, zip)
-  - template_slug (required_if source_type=template)
-  - repository (required_if source_type=github)
-  - branch (nullable, string)
-  - env_vars (nullable, array of key-value pairs)
+    - server_id (required, exists)
+    - domain (nullable, ValidDomain)
+    - type (required, in: laravel, laravel-echo, nextjs, nuxtjs, nodejs, static, wordpress)
+    - source_type (required, in: template, github, zip)
+    - template_slug (required_if source_type=template)
+    - repository (required_if source_type=github)
+    - branch (nullable, string)
+    - env_vars (nullable, array of key-value pairs)
 - [x] 16.8.6 Add routes to `routes/web.php`:
-  - `GET /projects/{project}/sites/new` → source selector page
-  - `GET /projects/{project}/sites/new/templates` → template gallery
-  - `POST /projects/{project}/sites/new/templates/scan` → scan template
-  - `GET /projects/{project}/sites/new/github` → GitHub repo page
-  - `POST /projects/{project}/sites/new/github/scan` → scan GitHub repo
-  - `GET /projects/{project}/sites/new/upload` → ZIP upload page
-  - `POST /projects/{project}/sites/new/upload/scan` → upload + scan ZIP
-  - `GET /projects/{project}/sites/new/plan` → deployment plan page
-  - `POST /projects/{project}/sites/new/deploy` → deploy from plan
+    - `GET /projects/{project}/sites/new` → source selector page
+    - `GET /projects/{project}/sites/new/templates` → template gallery
+    - `POST /projects/{project}/sites/new/templates/scan` → scan template
+    - `GET /projects/{project}/sites/new/github` → GitHub repo page
+    - `POST /projects/{project}/sites/new/github/scan` → scan GitHub repo
+    - `GET /projects/{project}/sites/new/upload` → ZIP upload page
+    - `POST /projects/{project}/sites/new/upload/scan` → upload + scan ZIP
+    - `GET /projects/{project}/sites/new/plan` → deployment plan page
+    - `POST /projects/{project}/sites/new/deploy` → deploy from plan
 
 **Step 16.9: WordPress Deploy Job**
+
 - [x] 16.9.1 Create `app/Jobs/DeployWordPress.php`:
-  - Extends the deployment pipeline but replaces git clone with:
-    1. Call `DownloadWordPress::execute()` — download + extract
-    2. Call `InstallRuntime::install()` — ensure PHP-FPM
-    3. Symlink shared dirs (`wp-content/uploads`)
-    4. Write env vars to release dir
-    5. Call `GenerateWpConfig::execute()` — write wp-config.php with DB creds
-    6. Symlink `current` → release
-    7. Set permissions
-    8. Call `CheckSiteHealth::execute()` — verify site loads
-  - Broadcasts deploy log updates via existing Reverb events
-  - Stores diagnostics on failure
+    - Extends the deployment pipeline but replaces git clone with:
+        1. Call `DownloadWordPress::execute()` — download + extract
+        2. Call `InstallRuntime::install()` — ensure PHP-FPM
+        3. Symlink shared dirs (`wp-content/uploads`)
+        4. Write env vars to release dir
+        5. Call `GenerateWpConfig::execute()` — write wp-config.php with DB creds
+        6. Symlink `current` → release
+        7. Set permissions
+        8. Call `CheckSiteHealth::execute()` — verify site loads
+    - Broadcasts deploy log updates via existing Reverb events
+    - Stores diagnostics on failure
 
 **Step 16.10: Update DeploySite job — Diagnostics integration**
+
 - [x] 16.10.1 Wrap each deployment phase in try/catch
 - [x] 16.10.2 On caught error: call `DiagnoseDeployment::execute()` with the error output
 - [x] 16.10.3 Store diagnostic results in `deployment.diagnostics` JSON column
@@ -1030,100 +1132,109 @@ Add three deployment sources (Template Gallery, GitHub Repo, ZIP Upload) that co
 - [x] 16.10.5 Broadcast diagnostics via `DeployLogUpdated` event (new `diagnostics` field in payload)
 
 **Step 16.11: Frontend — Source Selector page**
+
 - [x] 16.11.1 Create `resources/js/pages/sites/new/index.tsx`:
-  - Page heading: "New Site" with subtitle
-  - Three clickable Card components in `grid grid-cols-1 sm:grid-cols-3 gap-4`
-  - Cards: App Template (LayoutGrid icon), GitHub Repo (Github icon), Upload ZIP (Upload icon)
-  - Each card: icon, title, description paragraph
-  - Hover state: `hover:border-primary/50 transition-colors cursor-pointer`
-  - Click navigates to sub-page via Inertia `router.visit()`
-  - "Advanced setup" link at bottom to existing `/projects/{project}/sites/create`
+    - Page heading: "New Site" with subtitle
+    - Three clickable Card components in `grid grid-cols-1 sm:grid-cols-3 gap-4`
+    - Cards: App Template (LayoutGrid icon), GitHub Repo (Github icon), Upload ZIP (Upload icon)
+    - Each card: icon, title, description paragraph
+    - Hover state: `hover:border-primary/50 transition-colors cursor-pointer`
+    - Click navigates to sub-page via Inertia `router.visit()`
+    - "Advanced setup" link at bottom to existing `/projects/{project}/sites/create`
 - [x] 16.11.2 Update `Site` TypeScript type in `resources/js/types/`:
-  - Add `source_type: 'template' | 'github' | 'zip' | null`
-  - Add `template_slug: string | null`
+    - Add `source_type: 'template' | 'github' | 'zip' | null`
+    - Add `template_slug: string | null`
 - [x] 16.11.3 Update `Deployment` TypeScript type:
-  - Add `diagnostics: DiagnosticResult[] | null`
+    - Add `diagnostics: DiagnosticResult[] | null`
 
 **Step 16.12: Frontend — Template Gallery page**
+
 - [x] 16.12.1 Create `resources/js/pages/sites/new/templates.tsx`:
-  - Server select dropdown + Domain input (optional) above grid
-  - Template cards in `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4`
-  - Each card: logo area (48px with framework tint bg), name, version badge, description, requirement chips
-  - Selected state: `border-primary ring-2 ring-primary/20`
-  - "Scan & Continue" button (disabled until server + template selected)
-  - POST to `/projects/{project}/sites/new/templates/scan` on submit
+    - Server select dropdown + Domain input (optional) above grid
+    - Template cards in `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4`
+    - Each card: logo area (48px with framework tint bg), name, version badge, description, requirement chips
+    - Selected state: `border-primary ring-2 ring-primary/20`
+    - "Scan & Continue" button (disabled until server + template selected)
+    - POST to `/projects/{project}/sites/new/templates/scan` on submit
 
 **Step 16.13: Frontend — GitHub Repo page**
+
 - [x] 16.13.1 Create `resources/js/pages/sites/new/github.tsx`:
-  - Server select + Domain input above card
-  - Card with Tabs (variant="line"): "URL" and "My Repositories"
-  - URL tab: repository URL input + branch input
-  - My Repositories tab (shown if sourceProviders exist): search input + scrollable repo list from props
-  - Selected repo: `bg-primary/10 border-l-2 border-primary`
-  - "Scan & Continue" button
-  - Info alert at bottom if no source provider connected
-  - POST to `/projects/{project}/sites/new/github/scan` on submit
+    - Server select + Domain input above card
+    - Card with Tabs (variant="line"): "URL" and "My Repositories"
+    - URL tab: repository URL input + branch input
+    - My Repositories tab (shown if sourceProviders exist): search input + scrollable repo list from props
+    - Selected repo: `bg-primary/10 border-l-2 border-primary`
+    - "Scan & Continue" button
+    - Info alert at bottom if no source provider connected
+    - POST to `/projects/{project}/sites/new/github/scan` on submit
 
 **Step 16.14: Frontend — ZIP Upload page**
+
 - [x] 16.14.1 Create `resources/js/pages/sites/new/upload.tsx`:
-  - Server select + Domain input above card
-  - Dropzone component with native `<input type="file" accept=".zip">`:
-    - Dashed border, UploadCloud icon, "Drag and drop" text, ".zip up to 500MB" hint
-    - Drag-over state: `border-primary bg-primary/10`
-    - After file selected: show file name + size + remove button
-  - "Scan & Continue" button
-  - Tips list below card (don't include node_modules, vendor, .git)
-  - POST as `multipart/form-data` to `/projects/{project}/sites/new/upload/scan`
-  - Show loading spinner during upload + scan
+    - Server select + Domain input above card
+    - Dropzone component with native `<input type="file" accept=".zip">`:
+        - Dashed border, UploadCloud icon, "Drag and drop" text, ".zip up to 500MB" hint
+        - Drag-over state: `border-primary bg-primary/10`
+        - After file selected: show file name + size + remove button
+    - "Scan & Continue" button
+    - Tips list below card (don't include node_modules, vendor, .git)
+    - POST as `multipart/form-data` to `/projects/{project}/sites/new/upload/scan`
+    - Show loading spinner during upload + scan
 
 **Step 16.15: Frontend — Deployment Plan page**
+
 - [x] 16.15.1 Create `resources/js/pages/sites/new/plan.tsx`:
-  - Detection Summary card at top:
-    - Framework icon + name + version
-    - Server name + domain
-    - Runtime/service chips (PHP 8.4, Node 22, MySQL, Redis)
-  - Action Items card:
-    - Card header: "Action Items (X remaining)"
-    - Each item: flex row with status icon, label, description, status/action
-    - Resolved items: green Check icon, `text-muted-foreground`, "Auto-installed" or "Created" label
-    - Pending items: amber AlertTriangle icon, `border-l-2 border-amber-500 pl-4`, inline Input for env vars
-    - Failed items: red X icon, `border-l-2 border-destructive pl-4`, error message
-    - Each env var input saves immediately via Inertia PUT
-  - Build Commands card: mono-font list of detected commands (read-only)
-  - Deploy button at bottom:
-    - Disabled state: `opacity-50 cursor-not-allowed`, shows "(X items remaining)"
-    - Enabled state: primary variant, "Deploy Now"
-    - POST to `/projects/{project}/sites/new/deploy`
-  - Back button to return to source page
+    - Detection Summary card at top:
+        - Framework icon + name + version
+        - Server name + domain
+        - Runtime/service chips (PHP 8.4, Node 22, MySQL, Redis)
+    - Action Items card:
+        - Card header: "Action Items (X remaining)"
+        - Each item: flex row with status icon, label, description, status/action
+        - Resolved items: green Check icon, `text-muted-foreground`, "Auto-installed" or "Created" label
+        - Pending items: amber AlertTriangle icon, `border-l-2 border-amber-500 pl-4`, inline Input for env vars
+        - Failed items: red X icon, `border-l-2 border-destructive pl-4`, error message
+        - Each env var input saves immediately via Inertia PUT
+    - Build Commands card: mono-font list of detected commands (read-only)
+    - Deploy button at bottom:
+        - Disabled state: `opacity-50 cursor-not-allowed`, shows "(X items remaining)"
+        - Enabled state: primary variant, "Deploy Now"
+        - POST to `/projects/{project}/sites/new/deploy`
+    - Back button to return to source page
 
 **Step 16.16: Frontend — Diagnostic Card component**
+
 - [x] 16.16.1 Create `resources/js/components/diagnostic-card.tsx`:
-  - Props: `severity`, `title`, `description`, `suggestion`, `steps[]`
-  - Renders `border-l-4` card with severity-based colors:
-    - error: `border-destructive bg-destructive/5`
-    - warning: `border-amber-500 bg-amber-500/5`
-    - info: `border-blue-500 bg-blue-500/5`
-  - Icon: AlertTriangle (warning), XCircle (error), Info (info)
-  - Title in `font-medium text-sm`
-  - Description in `text-sm text-muted-foreground`
-  - "How to fix" section with numbered steps in `font-mono text-xs`
+    - Props: `severity`, `title`, `description`, `suggestion`, `steps[]`
+    - Renders `border-l-4` card with severity-based colors:
+        - error: `border-destructive bg-destructive/5`
+        - warning: `border-amber-500 bg-amber-500/5`
+        - info: `border-blue-500 bg-blue-500/5`
+    - Icon: AlertTriangle (warning), XCircle (error), Info (info)
+    - Title in `font-medium text-sm`
+    - Description in `text-sm text-muted-foreground`
+    - "How to fix" section with numbered steps in `font-mono text-xs`
 
 **Step 16.17: Frontend — Health Check Banner + deploy page integration**
+
 - [x] 16.17.1 Create `resources/js/components/health-check-banner.tsx`:
-  - Success: green border, CheckCircle2 icon, "Your site is live at {url}", response time
-  - Unhealthy: amber border, AlertTriangle icon, error description + suggestion + action buttons
-  - Action buttons: `Button variant="outline" size="sm"` linking to relevant pages
+    - Success: green border, CheckCircle2 icon, "Your site is live at {url}", response time
+    - Unhealthy: amber border, AlertTriangle icon, error description + suggestion + action buttons
+    - Action buttons: `Button variant="outline" size="sm"` linking to relevant pages
 - [x] 16.17.2 Update `resources/js/pages/deployments/show.tsx`:
-  - Render DiagnosticCard components from `deployment.diagnostics` array
-  - Show HealthCheckBanner at top after deployment completes (success or unhealthy)
-  - Diagnostic cards appear inline after the terminal log output
+    - Render DiagnosticCard components from `deployment.diagnostics` array
+    - Show HealthCheckBanner at top after deployment completes (success or unhealthy)
+    - Diagnostic cards appear inline after the terminal log output
 
 **Step 16.18: Update existing navigation**
+
 - [x] 16.18.1 Update "Add Site" / "New Site" buttons across the app to link to `/projects/{project}/sites/new` instead of `/projects/{project}/sites/create`
 - [x] 16.18.2 Keep `/projects/{project}/sites/create` route and page for "Advanced setup" link
 - [x] 16.18.3 Add Wayfinder route generation for new routes (`npm run wayfinder` or equivalent)
 
 ### Verification Commands
+
 ```bash
 php artisan migrate              # New migration applies cleanly
 php artisan tinker               # TemplateRegistry::all() returns 5 templates
@@ -1134,6 +1245,7 @@ php artisan tinker               # TemplateRegistry::all() returns 5 templates
 ```
 
 ### Acceptance Criteria
+
 - [ ] Source Selector page shows 3 options (Template, GitHub, ZIP) + advanced setup link
 - [ ] Template Gallery shows 5 templates (WordPress, Laravel, Next.js, Nuxt.js, Static)
 - [ ] Selecting a template + server triggers scan and shows Deployment Plan
@@ -1152,9 +1264,131 @@ php artisan tinker               # TemplateRegistry::all() returns 5 templates
 - [ ] All lint, test, and security checks pass
 
 ### Risks / Unknowns
+
 - **Temp directory cleanup:** Scanning clones/extracts to temp dirs. Must clean up on success AND failure. Use `try/finally` with `File::deleteDirectory()`. Consider a scheduled command to purge stale temp dirs older than 1 hour.
 - **WordPress download reliability:** `wordpress.org` could be slow or down. Add timeout (30s) and retry (1x). If it fails, show diagnostic: "Couldn't download WordPress. Try again in a few minutes."
 - **Salt API reliability:** `api.wordpress.org/secret-key/1.1/salt/` could fail. Fallback: generate salts locally using `Str::random(64)` for each salt constant.
 - **Large ZIP uploads:** 500MB upload over slow connections may timeout. Laravel's `upload_max_filesize` and `post_max_size` in php.ini must be configured. Show progress bar during upload.
 - **Scanning accuracy:** Framework detection heuristics may misidentify projects. Allow user to override detected framework on the Deployment Plan page (dropdown to change site type).
 - **Server capability check:** ScanProject needs SSH to check installed PHP extensions/services on the server. If SSH fails, mark items as "unknown" (not blocking) and let the deploy attempt handle it.
+
+---
+
+## Phase 17: Delete Site + Reusable Confirm Modal
+
+### Goal
+
+Add SSH-cleanup site deletion with type-to-confirm safety, and replace all 23 native `confirm()` calls across the app with a generic reusable `ConfirmModal` component.
+
+---
+
+#### Wave 1 — Foundation (parallel)
+
+- [x] 17.1 Create `app/Http/Requests/DeleteSiteRequest.php` — validates `delete_database` as boolean
+- [x] 17.2 Create `resources/js/components/confirm-modal.tsx` — generic Dialog wrapper:
+    - Props: `title`, `description?`, `confirmText?`, `confirmLabel?`, `variant?`, `trigger`, `onConfirm`, `children?`
+    - If `confirmText` provided: show JetBrains Mono input, confirm button disabled until exact match
+    - If `confirmText` omitted: confirm button immediately enabled
+    - `children` slot: renders between input and buttons (used for DB checkbox)
+    - Top border: `border-t-2 border-red-500` (destructive) or `border-amber-500` (default)
+    - Processing state: spinner on confirm button while `onConfirm` runs
+    - `DialogContent` uses `p-0` + inner `p-6` wrapper so border extends full width
+
+#### Wave 2 — Backend action + controller (depends on 17.1)
+
+- [x] 17.3 Create `app/Actions/DeleteSite.php`:
+    - Signature: `execute(Site $site, bool $deleteDatabase = false): void`
+    - Provisioning gate: if `$site->status !== 'active'`, skip SSH, go directly to `$site->delete()`
+    - SSH cleanup (active sites only): connect via `SshService::connectToServer()`
+        - Stop workers: `pm2 delete {safeDomain}-worker 2>/dev/null || true` + `pkill -f queue:work.*{safeDomain} 2>/dev/null || true`
+        - Remove supervisor configs: `rm -f /etc/supervisor/conf.d/worker-{safeDomain}.conf /etc/supervisor/conf.d/reverb-{safeDomain}.conf` + `supervisorctl reread && supervisorctl update 2>/dev/null || true`
+        - Remove nginx: `rm -f /etc/nginx/sites-enabled/{safeDomain} /etc/nginx/sites-available/{safeDomain}` + `sudo nginx -t && sudo systemctl reload nginx`
+        - Remove files: `rm -rf {safeDeployPath}/{safeDomain}`
+    - All domain/path values through `escapeshellarg()` before use
+    - Try-catch the entire SSH block: `Log::warning()` on failure, never throw — DB delete always runs
+    - Database cleanup (if `$deleteDatabase && $site->linkedDatabase()`):
+        - Load linked `$database` with `databaseUsers`
+        - MySQL: `DROP USER '{safeUsername}'@'%'; FLUSH PRIVILEGES;` per user, then `DROP DATABASE IF EXISTS \`{safeDbName}\``
+        - PostgreSQL: `DROP ROLE IF EXISTS {safeUsername};` per user, then `DROP DATABASE IF EXISTS {safeDbName};` (as postgres user)
+        - Delete `DatabaseUser` records, then `Database` record
+    - Finally: `$site->delete()` (cascades Deployments, EnvironmentVariables, SiteDomains)
+- [x] 17.4 Update `SiteController::destroy()` — inject `DeleteSiteRequest`, call `app(DeleteSite::class)->execute($site, $request->boolean('delete_database'))`, redirect to `projects.show`
+
+#### Wave 3 — Site delete UI (depends on 17.2, 17.4)
+
+- [x] 17.5 Update `resources/js/pages/sites/show.tsx`:
+    - Remove old `window.confirm()` delete handler
+    - Add Danger Zone section (bottom of page, `mt-8`): red-tinted card (`border-red-900/60`, `hover:bg-red-950/20`)
+    - `ConfirmModal` with `confirmText={site.domain || site.server.ip_address}`, type-to-confirm input
+    - `children`: if `site.linked_database`, show checkbox "Also delete linked database `{db.name}` (`{db.type}`)"
+    - Pass `delete_database` bool in router.delete data payload
+- [x] 17.6 Update `resources/js/pages/projects/sites/show.tsx` — same Danger Zone treatment as 17.5
+
+#### Wave 4 — Replace all remaining confirm() calls (depends on 17.2, parallel tasks)
+
+- [x] 17.7 `resources/js/pages/databases/show.tsx` — replace lines 109 (delete DB), 122 (delete user), 143 (restore backup) with `ConfirmModal`
+- [x] 17.8 `resources/js/pages/projects/databases/show.tsx` — replace lines 183, 196, 217, 233 (delete DB, delete user, restore backup, unlink) with `ConfirmModal`
+- [x] 17.9 `resources/js/pages/mail/show-domain.tsx` — replace lines 112, 118, 136, 149 (delete domain, regen DKIM, delete mailbox, delete alias) with `ConfirmModal`
+- [x] 17.10 `resources/js/pages/sites/domains.tsx:69`, `sites/env.tsx:71`, `sites/deploy-settings.tsx:91` — replace with `ConfirmModal`
+- [x] 17.11 `resources/js/pages/projects/sites/domains.tsx:76`, `projects/sites/env.tsx:78`, `projects/sites/deploy-settings.tsx:98` — replace with `ConfirmModal`
+- [x] 17.12 `resources/js/pages/projects/show.tsx:110` (delete project), `deployments/show.tsx:129` + `projects/deployments/show.tsx:121` (rollback), `servers/show.tsx:173` (delete server) — replace with `ConfirmModal`
+
+### Tests (Write Tests step — TDD red phase)
+
+#### Wave 5 — Pest tests (parallel)
+
+- [x] 17.13 `tests/Feature/Actions/DeleteSiteTest.php`:
+    - `it('skips SSH and deletes record for unprovisioned site')` — site with status != 'active', no SSH calls
+    - `it('runs SSH cleanup for active site')` — mock SSH, assert commands called in order
+    - `it('deletes linked database when deleteDatabase is true')` — assert DROP queries, records deleted
+    - `it('preserves linked database when deleteDatabase is false')`
+    - `it('continues deletion even when SSH connection fails')` — SSH returns null, site still deleted
+    - `it('logs warning when SSH cleanup fails')`
+- [x] 17.14 `tests/Feature/Http/Controllers/SiteController/DestroyTest.php`:
+    - `it('requires authentication')`
+    - `it('authorizes only site owner')`
+    - `it('accepts delete_database boolean in request')`
+    - `it('redirects to project after deletion')`
+    - `it('rejects delete_database with non-boolean value')`
+
+#### Wave 6 — Vitest tests (parallel)
+
+- [x] 17.15 `resources/js/components/__tests__/confirm-modal.test.tsx`:
+    - Renders trigger element
+    - Opens dialog on trigger click
+    - When `confirmText` provided: confirm button disabled until text matches exactly
+    - When `confirmText` provided: confirm button enabled on exact match
+    - When `confirmText` omitted: confirm button immediately enabled
+    - Calls `onConfirm` when confirm button clicked
+    - Closes after confirm
+    - Renders children slot (DB checkbox content)
+    - `variant="default"` uses amber border, `variant="destructive"` uses red border
+
+### Verification
+
+```bash
+./vendor/bin/pest --coverage --compact       # 100% coverage on new code
+npm run types:check                          # TypeScript strict — 0 errors
+npm run lint                                 # ESLint clean
+vendor/bin/pint --dirty                      # Pint clean
+./vendor/bin/phpstan analyse                 # PHPStan level 9 — 0 errors
+vendor/bin/rector --dry-run                  # Rector — 0 changes suggested
+```
+
+### Acceptance Criteria
+
+- [x] Deleting an active site: nginx config removed, site directory removed, workers stopped on server
+- [x] Deleting with `delete_database=true`: DB and users dropped on server, DB record deleted
+- [x] Deleting an unprovisioned site: SSH skipped entirely, only DB record deleted
+- [x] SSH failure is non-fatal: site record always deleted even if server unreachable
+- [x] `ConfirmModal` with `confirmText`: confirm button disabled until exact text typed
+- [x] `ConfirmModal` without `confirmText`: simple confirm/cancel, no input field
+- [x] All 23 native `confirm()` calls replaced with `ConfirmModal`
+- [x] No `window.confirm` or `window.alert` remaining in `resources/js`
+- [x] PHPStan level 9 passes, Pest 100% coverage on new files, TypeScript strict
+
+### Risks / Unknowns
+
+- **`site->status` value for provisioned sites**: brainstorm assumed `'active'` — verify against actual status enum/values in `Site` model before implementing the provisioning gate in 17.3
+- **`DialogContent` padding override**: shadcn `DialogContent` has built-in padding; `p-0` override needed so top border extends full width — test this in Storybook or browser before finalizing
+- **PostgreSQL user drop**: `DROP ROLE` may fail if the role owns objects; may need `REASSIGN OWNED` first — handle with try-catch per user, log and continue

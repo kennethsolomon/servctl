@@ -158,12 +158,122 @@ final class SiteTest extends TestCase
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
         $project = Project::factory()->create(['user_id' => $user->id]);
-        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'status' => 'pending',
+        ]);
 
-        $response = $this->actingAs($user)->delete(route('projects.sites.destroy', [$project, $site]));
+        $response = $this->actingAs($user)->delete(route('projects.sites.destroy', [$project, $site]), [
+            'confirmed_name' => $site->domain,
+        ]);
 
         $response->assertRedirect(route('projects.show', $project));
         $this->assertDatabaseMissing('sites', ['id' => $site->id]);
+    }
+
+    public function test_it_passes_delete_database_true_flag_on_destroy(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+            'status' => 'pending',
+        ]);
+        $database = Database::factory()->create([
+            'server_id' => $server->id,
+            'user_id' => $user->id,
+            'linked_site_id' => $site->id,
+        ]);
+
+        $response = $this->actingAs($user)->delete(
+            route('projects.sites.destroy', [$project, $site]),
+            ['delete_database' => true, 'confirmed_name' => $site->domain]
+        );
+
+        $response->assertRedirect(route('projects.show', $project));
+        $this->assertDatabaseMissing('sites', ['id' => $site->id]);
+        $this->assertDatabaseMissing('databases', ['id' => $database->id]);
+    }
+
+    public function test_it_rejects_non_boolean_delete_database_value(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response = $this->actingAs($user)->delete(
+            route('projects.sites.destroy', [$project, $site]),
+            ['delete_database' => 'not-a-boolean', 'confirmed_name' => $site->domain]
+        );
+
+        $response->assertSessionHasErrors('delete_database');
+    }
+
+    public function test_it_rejects_wrong_confirmed_name_on_destroy(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response = $this->actingAs($user)->delete(
+            route('projects.sites.destroy', [$project, $site]),
+            ['confirmed_name' => 'wrong-domain.com']
+        );
+
+        $response->assertSessionHasErrors('confirmed_name');
+        $this->assertDatabaseHas('sites', ['id' => $site->id]);
+    }
+
+    public function test_it_rejects_missing_confirmed_name_on_destroy(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create([
+            'user_id' => $user->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response = $this->actingAs($user)->delete(
+            route('projects.sites.destroy', [$project, $site])
+        );
+
+        $response->assertSessionHasErrors('confirmed_name');
+        $this->assertDatabaseHas('sites', ['id' => $site->id]);
+    }
+
+    public function test_it_prevents_other_users_from_deleting_a_site(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $owner->id]);
+        $project = Project::factory()->create(['user_id' => $owner->id]);
+        $site = Site::factory()->create([
+            'user_id' => $owner->id,
+            'server_id' => $server->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response = $this->actingAs($other)->delete(route('projects.sites.destroy', [$project, $site]));
+
+        $response->assertForbidden();
+        $this->assertDatabaseHas('sites', ['id' => $site->id]);
     }
 
     public function test_it_sets_up_default_environment_variables_on_creation(): void

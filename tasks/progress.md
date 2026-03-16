@@ -1,10 +1,29 @@
 # servctl — Progress Log
 
+## 2026-03-16
+
+### Phase 17 — Delete Site + Reusable Confirm Modal — COMPLETED
+
+- Branch: `feat/delete-site-cleanup`
+- Changes:
+  - Created `app/Actions/DeleteSite.php` — SSH cleanup (workers, supervisor, nginx, files), optional DB drop, always soft-fails on SSH error
+  - Created `app/Http/Requests/DeleteSiteRequest.php` — SitePolicy authorization, `delete_database` boolean, `confirmed_name` server-side validation
+  - Created `resources/js/components/confirm-modal.tsx` — reusable Dialog with type-to-confirm input, `onClose` cleanup hook, `children` slot
+  - Updated `SiteController::destroy()` — delegates to `DeleteSite` action
+  - Updated `resources/js/pages/sites/show.tsx` + `projects/sites/show.tsx` — Danger Zone with ConfirmModal
+  - Replaced all 23 native `confirm()`/`window.alert()` calls across 12 pages with `ConfirmModal`
+  - Security: `preg_replace` allowlist for all MySQL/PostgreSQL SQL identifiers; `escapeshellarg` for all shell args
+- Tests: 1046 passed (110 in SiteTest + DeleteSiteTest) — 100% coverage on new files
+- Files changed: 41 (6 new, 35 modified)
+- Security audit: 0 Critical / 0 High / 0 Medium / 0 Low (14 findings fixed across 2 audit rounds)
+- Review: clean — 4 nitpicks fixed (SSH test assertions, confirmText alignment, double-auth comment, missing-field test)
+
 ## 2026-03-15
 
 ### Phase 16 — Step 9: Implement (execute-plan)
 
 **Batch 1 (16.1–16.3): DTOs, Templates, Migration**
+
 - Created `app/DTOs/DiagnosticResult.php` — readonly DTO with severity, title, description, suggestion, steps, docsUrl
 - Created `app/DTOs/DeploymentPlan.php` — readonly DTO with all scanner + controller fields
 - Created `app/Templates/AppTemplate.php` — abstract base class with slug/name/siteType/sourceType/sourceUrl/linkedDirs/toArray
@@ -15,6 +34,7 @@
 - Updated `Deployment` model: diagnostics in $fillable + array cast
 
 **Batch 2 (16.4–16.7): Actions**
+
 - Created `app/Actions/ScanProject.php` — scans temp dir, detects framework/PHP/Node/extensions/services/env vars, deletes dir via try/finally
 - Created `app/Actions/DiagnoseDeployment.php` — 8 error patterns + fallback diagnostic
 - Created `app/Actions/CheckSiteHealth.php` — HTTP GET, returns DiagnosticResult for 502/500/404/timeout/blank-page
@@ -22,6 +42,7 @@
 - Created `app/Actions/GenerateWpConfig.php` — SSH: replace DB placeholders, fetch salts from api.wordpress.org
 
 **Batch 3 (16.8–16.12): Backend (requests, controllers, job, routes)**
+
 - Created `app/Http/Requests/DeployFromPlanRequest.php` — validates source_type/template_slug/repository/branch/env_vars
 - Updated `app/Http/Requests/StoreSiteRequest.php` — added 'wordpress' to type enum
 - Created `app/Http/Controllers/TemplateController.php` — index() + scan()
@@ -32,6 +53,7 @@
 - Updated `routes/web.php` — 9 new routes for template/github/upload/plan flows
 
 **Batch 4 (16.13–16.18): Frontend + DeploySite integration**
+
 - Created `resources/js/pages/sites/new/index.tsx` — source selector (Template/GitHub/ZIP)
 - Created `resources/js/pages/sites/new/templates.tsx` — template gallery with server select
 - Created `resources/js/pages/sites/new/github.tsx` — GitHub repo form
@@ -48,15 +70,17 @@
 **Result:** 1018 tests pass (3113 assertions)
 
 ## 2026-03-14
+
 - Brainstorm complete: app name (servctl), tech stack, architecture decisions recorded
 - Implementation plan written to `tasks/todo.md` (9 phases, 56 steps)
 - Frontend design complete: 8 screens mocked in Pencil (`pencil-shadcn.pen`)
-  - Dashboard, Server List, Server Detail, Add Server, Site List, Deploy Log, Database List, Login
-  - Design system: Dark + Zinc + Blue shadcn theme, JetBrains Mono for data, Inter for UI
+    - Dashboard, Server List, Server Detail, Add Server, Site List, Deploy Log, Database List, Login
+    - Design system: Dark + Zinc + Blue shadcn theme, JetBrains Mono for data, Inter for UI
 - Plan updated with design references and mockup specs
 - Plan approved, execution started
 
 ### Step 1.1 — Scaffold Laravel app
+
 - Ran `laravel new servctl --react --pest --no-interaction` in `/Users/kennethsolomon/Herd/`
 - Laravel 12.54.1, React + Inertia + TypeScript, Pest
 - Moved `tasks/` files from `cpanel/` to `servctl/`
@@ -66,6 +90,7 @@
 - Project path: `/Users/kennethsolomon/Herd/servctl` (servctl.test via Herd)
 
 ### Step 1.2 — Dev tooling
+
 - Installed larastan/larastan:^3.0, rector/rector:^2.0
 - Created phpstan.neon (level 9 + baseline for starter kit errors), rector.php, pint.json
 - Configured strict models via `Model::shouldBeStrict()` in AppServiceProvider
@@ -73,29 +98,35 @@
 - PHPStan L9 passes, Pest 40/40 green
 
 ### Step 1.3 — shadcn/ui
+
 - Already included in React starter kit (25 components)
 - Added table, progress, tabs via `npx shadcn@latest add`
 
 ### Step 1.4 — Reverb + Echo
+
 - Installed laravel/reverb:^1.8 + laravel-echo + pusher-js
 - Ran `php artisan reverb:install`
 
 ### Step 1.5 — Base layout
+
 - Updated app-logo.tsx: blue "S" square + "servctl" in JetBrains Mono
 - Updated app-sidebar.tsx: Platform nav (Dashboard, Servers, Sites, Databases, Deployments, Activity) + Settings nav (SSH Keys, Settings)
 - Updated app.css: Zinc dark theme with Blue accent (oklch values), Inter + JetBrains Mono fonts
 - Updated app.blade.php: Inter + JetBrains Mono from fonts.bunny.net
 
 ### Step 1.6 — Database schema
+
 - Created 8 migrations: servers, server_ssh_keys, sites, deployments, databases, database_users, services, activity_logs
 - All 12 migrations pass with migrate:fresh
 
 ### Step 1.7 — Eloquent models
+
 - Created 8 models with HasFactory, fillable, casts, relationships
 - Updated User model with hasMany Servers/Sites/Databases/ActivityLogs
 - PHPStan baseline regenerated for HasFactory generic warnings
 
 ### Step 1.8 — Verification
+
 - migrate:fresh: all 12 migrations DONE
 - PHPStan L9: 0 errors
 - Pest: 40 passed (146 assertions)
@@ -103,22 +134,26 @@
 - **Phase 1 complete**
 
 ### Steps 2.1-2.3 — Auth pages
+
 - Updated auth-simple-layout.tsx: servctl logo + branding, left-aligned, bold title
 - Updated login.tsx: "Welcome back", "or" divider, GitHub OAuth button, sign up link
 - Register/ForgotPassword/VerifyEmail inherit new layout automatically
 
 ### Step 2.4 — Dashboard
+
 - Built dashboard.tsx matching mockup: header with title + "Add Server" button
 - 4 StatsCards: Servers (3), Sites (12), Deployments (47), Uptime (99.9%)
 - Two-column bottom: Servers panel (green dots, CPU/RAM with amber warning), Recent Deployments panel (success/failed dots, commit hashes in mono)
 - Currently uses static demo data (will wire to backend in Phase 3+)
 
 ### Step 2.5 — Verification
+
 - Vite build: success
 - Pest: 40 passed (146 assertions)
 - **Phase 2 complete**
 
 ### Steps 3.1, 3.5, 3.7 — Server management pages + routes + controller
+
 - Created ServerController with index/create/store/show/destroy
 - Created StoreServerRequest form request with validation
 - Added 5 routes: GET/POST /servers, GET /servers/create, GET/DELETE /servers/{server}
@@ -128,6 +163,7 @@
 - Vite build: success, Pest: 40/40 green
 
 ### Steps 3.2-3.4, 3.6 — SSH backend + bootstrap
+
 - Installed phpseclib/phpseclib:~3.0
 - Created GenerateSshKeyPair action: 4096-bit RSA, Crypt::encryptString, MD5 fingerprint
 - Created TestServerConnection action: phpseclib3 SSH2, 10s timeout
@@ -138,12 +174,14 @@
 - Server delete with confirmation already in show.tsx via router.delete
 
 ### Phase 4 — Site management (pages + controller)
+
 - Created SiteController with index/create/store/show/destroy
 - Created StoreSiteRequest with validation
 - Built sites/index.tsx, sites/create.tsx, sites/show.tsx
 - 5 site routes registered
 
 ### Phase 5 — Deployment pipeline
+
 - Created DeployController with deploy/show/rollback
 - Created DeploySite job: SSH clone, composer install, symlink current
 - Created RollbackDeployment job: re-symlink to specified release
@@ -152,6 +190,7 @@
 - 3 deployment routes registered
 
 ### Phase 6 — Database management (pages + controller)
+
 - Created DatabaseController with index/create/store/destroy
 - Created StoreDatabaseRequest with regex validation for db names
 - Built databases/index.tsx, databases/create.tsx
@@ -160,12 +199,14 @@
 **All builds pass, 40 tests green, all routes verified.**
 
 ### Phase 7 — Workers & Schedulers
+
 - ManageWorker action: start/stop/restart/status via SSH
 - ManageScheduler action: enable/disable cron entries
 - Worker config migration added to sites table
 - Site detail: Workers & Schedulers card with toggle controls
 
 ### Phase 8 — Server Monitoring
+
 - ServerMetric model + migration
 - CollectServerMetrics job via SSH
 - ServerMetricsUpdated broadcast event
@@ -174,6 +215,7 @@
 - API endpoint for metrics history
 
 ### Phase 9 — Provider Provisioning
+
 - ProviderCredential model + migration (encrypted API keys)
 - ProviderController: index, store, destroy, createServer
 - ProvisionServer job: DO/Vultr/Hetzner API integration via Http facade
@@ -191,15 +233,18 @@
 **Target hierarchy**: User → Projects → Sites/Databases/Deployments (Servers = infrastructure)
 
 #### Step 1: Database — Project model + migrations
+
 - Create `projects` table: id, user_id, name, description, repository, default_branch, status
 - Add `project_id` (nullable FK) to `sites` and `databases` tables
 
 #### Step 2: Models — Project + relationship updates
+
 - Create Project model with hasMany Sites, Databases, Deployments
 - Update Site, Database models: belongsTo Project
 - Update User model: hasMany Projects
 
 #### Step 3: Routes — Project-scoped URL structure
+
 - `/projects` — list/create projects
 - `/projects/{project}` — project overview
 - `/projects/{project}/sites/...` — site management within project
@@ -208,6 +253,7 @@
 - `/servers` stays top-level as infrastructure
 
 #### Step 4: Controllers — ProjectController + scoped controllers
+
 - ProjectController: index, create, store, show, edit, update, destroy
 - Update SiteController: scope queries to project
 - Update DatabaseController: scope queries to project
@@ -215,6 +261,7 @@
 - Update DashboardController: show projects overview
 
 #### Step 5: Frontend — Project-centric UI
+
 - Project switcher in sidebar (like Laravel Cloud)
 - project/index, project/show, project/create pages
 - Nest sites/databases/deployments pages under project context
@@ -223,6 +270,7 @@
 ### Completed — Project-centric restructuring
 
 **Backend:**
+
 - Created `projects` table: id, user_id, name, description, repository, default_branch, status
 - Added `project_id` (nullable FK) to sites + databases tables
 - Created Project model with HasFactory, relationships (sites, databases, deployments via hasManyThrough)
@@ -233,25 +281,30 @@
 - Servers remain at top-level `/servers/...` (infrastructure layer)
 
 **Frontend:**
+
 - Created 10 project-scoped pages: projects/index, create, show, edit + projects/sites/create, show, env, settings, domains, deploy-settings + projects/databases/create, show + projects/deployments/show
 - Updated sidebar: Dashboard + Projects as primary nav, contextual project nav when viewing a project (Overview, Sites, Databases), Infrastructure section (Servers, Deployments, Activity, Email)
 - Updated dashboard: 3-column layout with Projects, Servers, Recent Deployments panels + Projects count in stats
 
 **Tests:**
+
 - Updated all 24 affected tests to use project-scoped route names
 - All 84 tests pass, PHPStan L9 clean, Vite build succeeds
 
 ## 2026-03-14 — Phase 10: Functional Email System
 
 ### What was built
+
 Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd (opt-in).
 
 **Three mail modes:**
+
 - **None** (default) — No mail services, DNS records shown for reference only (0 RAM)
 - **Standard** — Postfix + Dovecot + OpenDKIM (~50MB RAM). Full send/receive, IMAP client access.
 - **Full** — Standard + rspamd spam filtering (~250MB RAM). User can toggle on/off.
 
 **Backend (16 new files):**
+
 - `app/Enums/MailMode.php` — backed string enum (none/standard/full)
 - `app/DTOs/DkimKeyPair.php` — readonly DTO for DKIM key pairs
 - `app/Actions/GenerateDkimKeyPair.php` — 2048-bit RSA via phpseclib3
@@ -266,24 +319,29 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - `app/Jobs/ProvisionMailServerJob.php` — queued job orchestrating provisioning
 
 **Controller updates:**
+
 - `MailController` — added `mail_mode` validation, DKIM auto-generation, provisioning dispatch, mode switching, spam/webmail toggles
 - 5 new routes: regenerate-dkim, update-mail-mode, toggle-spam-filtering, enable/disable-webmail
 
 **Frontend updates:**
+
 - `create-domain.tsx` — 3-mode radio selector with RAM usage indicators
 - `show-domain.tsx` — complete redesign: status badges, Mail Mode card, DNS config (now includes A record), Client Connection Info card (IMAP/SMTP settings), Spam Filtering toggle card, Webmail toggle card, Regenerate DKIM button, mailbox status badges, disabled state when mode is None
 - `index.tsx` — added Mode column to domain list table
 
 **Schema:**
+
 - New migration adds `mail_mode`, `dkim_private_key_encrypted`, `mail_server_provisioned`, `webmail_enabled`, `spam_filtering_enabled`, `provisioning_log` to mail_domains
 
 **Tests:**
+
 - 10 mail tests (up from 5): none mode creation, standard mode creation (with DKIM verification), mailbox CRUD (with mocked provisioning), alias CRUD, none mode blocking, delete with cleanup, DKIM regeneration, mode switching
 - All 88 tests pass, PHPStan L9 clean (baseline updated), Vite build succeeds
 
 ### Post-deploy debugging (real VPS: servctl.com on Vultr)
 
 **Bugs found and fixed during live testing:**
+
 1. **Mailbox stuck on "provisioning"** — `password_encrypted` NOT NULL constraint blocked the security fix that nulls the password after hashing. Fix: migration to make column nullable.
 2. **Dovecot TLS using self-signed cert** — `RequestMailCertificate` wrote to `conf.d/` file but `dovecot.conf` had `ssl_cert` set directly, overriding it. Fix: update `dovecot.conf` directly via sed + restart (not reload).
 3. **TLS cert not auto-requested** — `RequestMailCertificate` was never called. Fix: auto-dispatch `RequestMailCertificateJob` when DNS verification passes.
@@ -300,19 +358,23 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 ### Backend (Steps 13.1–13.7)
 
 **Schema:**
+
 - Migration: added `linked_site_id` (nullable FK → sites, nullOnDelete) to `databases` table
 - Database model: added `linked_site_id` to fillable, `linkedSite()` belongsTo
 - Site model: added `linkedDatabase()` hasOne
 
 **Actions (3 new):**
+
 - `CreateDatabaseUser` — extracted SSH user creation from controller, reusable action
 - `LinkDatabaseToSite` — writes framework-aware env vars (Laravel format + DATABASE_URL) + sets linked_site_id
 - `UnlinkDatabaseFromSite` — removes DB env vars + clears linked_site_id
 
 **Jobs (1 new):**
+
 - `LinkDatabaseToSiteJob` — queued job wrapping LinkDatabaseToSite action (for Bus::chain)
 
 **Controller updates:**
+
 - `CreateDatabaseJob` — now auto-creates `{dbname}_user` + random 32-char password after DB creation
 - `DatabaseController::storeUser()` — delegates to CreateDatabaseUser action
 - `DatabaseController::show()` — passes connectionInfo (host, port, db, user, password, connection_string, laravel_env, database_url) to frontend
@@ -324,6 +386,7 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - `StoreSiteRequest` — added optional create_database, database_name, database_type fields
 
 **Routes (2 new):**
+
 - `DELETE projects/{project}/databases/{database}/unlink-site`
 - `POST projects/{project}/sites/{site}/database`
 
@@ -332,23 +395,27 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 ### Frontend (Steps 13.8–13.11)
 
 **Database show page (`databases/show.tsx`):**
+
 - Added "Connection Details" card: host, port, database, username (visible with copy), password (masked + reveal + copy)
 - Added "Quick Connect" tabs: Laravel `.env` block, `DATABASE_URL`, Connection String — each with copy buttons
 - Added linked site badge in header with Unlink button
 - Updated Link to Site dialog
 
 **Site detail page (`sites/show.tsx`):**
+
 - Added "Database" card:
-  - No DB linked: "Add Database" button → dialog with name (pre-filled from domain), type selector
-  - DB linked: connection details grid (host, port, username, password reveal/copy, connection string), "View Database" button
+    - No DB linked: "Add Database" button → dialog with name (pre-filled from domain), type selector
+    - DB linked: connection details grid (host, port, username, password reveal/copy, connection string), "View Database" button
 - Added CopyButton reusable component
 
 **Site create page (`sites/create.tsx`):**
+
 - Added collapsible "Database" section with Switch toggle
 - When enabled: database name input (pre-filled from domain), type dropdown
 - Installed shadcn Switch component
 
 **Project show page (`projects/show.tsx`):**
+
 - Updated database list to show linked site name (e.g., "mysql on server1 · linked to myapp.com")
 - Updated ProjectController to eager-load `linkedSite` on databases
 
@@ -357,22 +424,26 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 ## 2026-03-15 — Phase 14: Comprehensive Activity Logging
 
 ### Steps 14.1–14.2: LogsActivity trait + Observer + LogActivity update
+
 - Created `app/Concerns/LogsActivity.php` — trait with `bootLogsActivity()` (registers observer), abstract `activityProperties()`, and `activityActionPrefix()` (snake_case model name)
 - Created `app/Observers/ActivityLogObserver.php` — handles created/updated/deleted events, derives action key, skips when no auth or no dirty attributes
 - Updated `app/Actions/LogActivity.php` — added optional `?int $userId` parameter for job context
 - Created `tests/Feature/ActivityLogTest.php` — 8 tests covering observer events, skip conditions, explicit userId, activity page
 
 ### Step 14.3: Added LogsActivity trait to 15 models
+
 - Project, Server, Site, Deployment, Database, DatabaseUser, DatabaseBackup, MailDomain, Mailbox, MailAlias, SourceProvider, ProviderCredential, EnvironmentVariable, SiteDomain, Service
 - Each model implements `activityProperties()` returning relevant attributes
 
 ### Step 14.4: Removed duplicate manual CRUD logging
+
 - Removed `LogActivity::log()` calls for project.created, project.deleted from ProjectController
 - Removed server.created, server.deleted from ServerController
 - Removed site.created from SiteController
 - Kept site.deployed, site.rollback in DeployController (custom actions)
 
 ### Step 14.5: Added manual logging for 17 custom actions
+
 - ServerController: connection_tested, bootstrap_started
 - SiteController: ssl_requested, provisioned
 - DatabaseController: backup_started, restore_started, linked_to_site, unlinked_from_site, password_reset
@@ -380,9 +451,11 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - SourceProviderController: connected
 
 ### Step 14.6: Backend pagination + filtering
+
 - Updated ActivityController: paginate(25), resource_type filter (maps snake_case to FQCN), action filter (exact or suffix match), passes filter options to frontend
 
 ### Step 14.7: Frontend activity page redesign
+
 - Extended actionConfig from 9 to 55+ entries covering all model CRUD + custom actions
 - Added filter toolbar: Resource type Select + Action type Select + Clear filters button
 - Added pagination controls: Previous/Next buttons + "Page X of Y"
@@ -390,6 +463,7 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - Empty state differentiates "no activity" vs "no matches for filters"
 
 ### Verification
+
 - Vite build: passes
 - Pest: 95 tests, 431 assertions — all green
 
@@ -398,10 +472,12 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 ### Steps 15.1–15.5: Schema + Backend + Frontend
 
 **Schema (15.1):**
+
 - Migration: added `worker_timeout` (int, nullable, default 90), `worker_sleep` (int, nullable, default 3), `worker_command` (string, nullable) to `sites` table
 - Site model: added 3 new fields to `$fillable` and `$casts`
 
 **ManageWorker (15.2):**
+
 - Refactored into two-track: Laravel (artisan queue:work with --timeout/--sleep flags) and Node (pm2 start/stop/status)
 - Laravel: existing behavior + new `--timeout` and `--sleep` flags
 - Node: `pm2 start {command} --name {domain}-worker --cwd {dir}`, `pm2 delete` for stop, `pm2 show` for status
@@ -409,6 +485,7 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - 23 unit tests pass (10 new: timeout flag, sleep flag, defaults, Node pm2 start/stop/status, Node without command)
 
 **Settings endpoint (15.3):**
+
 - `SiteController::updateWorkerSettings()` — PUT endpoint
 - Laravel validation: connection (in list), queue (regex), tries (min:1), timeout (min:0), sleep (min:0)
 - Node validation: command (required, no shell metacharacters via regex `/^[^;&|`$()]+$/`)
@@ -417,6 +494,7 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - 5 feature tests pass: save Laravel settings, save Node settings, reject while running, reject metacharacters, reject invalid connection
 
 **Frontend (15.5):**
+
 - Extracted `WorkersCard` component from inline JSX
 - Two-track conditional rendering: Laravel form (Connection Select, Queue, Tries, Timeout, Sleep + command preview) vs Node form (Command + pm2 info)
 - Static sites: card hidden entirely
@@ -426,6 +504,7 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - Vite build: passes
 
 **Files changed:**
+
 - `database/migrations/2026_03_15_073912_add_worker_settings_to_sites_table.php` (new)
 - `app/Models/Site.php` (updated fillable + casts)
 - `app/Actions/ManageWorker.php` (refactored two-track)
@@ -436,18 +515,49 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 - `tests/Feature/SiteTest.php` (67 tests, +5 new)
 
 ### [2026-03-15] Phase 16: One-Click App Templates — COMPLETED
+
 - Branch: `feat/one-click-app-templates`
 - Changes:
-  - 3 deployment sources: Template Gallery, GitHub Repo, ZIP Upload
-  - ProjectScanner action (334 LOC) — framework detection, dependency scanning, env var discovery
-  - 6 template classes (WordPress, Laravel, Next.js, Nuxt.js, Static, + registry)
-  - DeployWordPress job — full pipeline: PHP install, WP download, MySQL provisioning, nginx config, health check
-  - ProvisionWordPressDatabase + GenerateWpConfig actions
-  - DiagnoseDeployment action — 8 error patterns + fallback
-  - CheckSiteHealth action — SSRF-safe HTTP health check with IP filtering
-  - 5 new Inertia pages (source selector, template gallery, GitHub/ZIP inputs, deployment plan, upload)
-  - DeployFromPlanRequest — validates source_type, template_slug, repository, env_vars (uppercase enforcement)
-  - Security: IDOR protection, ZIP Slip prevention, SSRF prevention (RFC 1918/loopback/link-local), env var injection prevention, URL scheme validation
+    - 3 deployment sources: Template Gallery, GitHub Repo, ZIP Upload
+    - ProjectScanner action (334 LOC) — framework detection, dependency scanning, env var discovery
+    - 6 template classes (WordPress, Laravel, Next.js, Nuxt.js, Static, + registry)
+    - DeployWordPress job — full pipeline: PHP install, WP download, MySQL provisioning, nginx config, health check
+    - ProvisionWordPressDatabase + GenerateWpConfig actions
+    - DiagnoseDeployment action — 8 error patterns + fallback
+    - CheckSiteHealth action — SSRF-safe HTTP health check with IP filtering
+    - 5 new Inertia pages (source selector, template gallery, GitHub/ZIP inputs, deployment plan, upload)
+    - DeployFromPlanRequest — validates source_type, template_slug, repository, env_vars (uppercase enforcement)
+    - Security: IDOR protection, ZIP Slip prevention, SSRF prevention (RFC 1918/loopback/link-local), env var injection prevention, URL scheme validation
 - Tests: 1030 tests passing (3134+ assertions) — 122 new Phase 16 tests
 - Files changed: 48 committed + review fixes
 - Commits: 5d0dc50, e0a02d8, 417c385, 188d48a, ecffa8c
+
+## 2026-03-16
+
+### Phase 17 — Step 9: Implement (execute-plan)
+
+**Wave 1 (17.1–17.2): Foundation**
+
+- Created `app/Http/Requests/DeleteSiteRequest.php` — validates `delete_database` as nullable boolean
+- Created `resources/js/components/confirm-modal.tsx` — generic Dialog wrapper with type-to-confirm input, children slot, top border variant, named export `ConfirmModal`
+
+**Wave 2 (17.3–17.4): Backend action + controller**
+
+- Created `app/Actions/DeleteSite.php` — provisioning gate (skip SSH if not active), SSH cleanup (stop workers/supervisor/nginx/files), optional DB drop (MySQL DROP USER/DROP DATABASE, PostgreSQL DROP ROLE/DROP DATABASE), Log::warning on SSH failure, $site->delete() always runs last
+- Updated `app/Http/Controllers/SiteController.php` — destroy() now injects DeleteSiteRequest + delegates to DeleteSite::execute()
+
+**Wave 3 (17.5–17.6): Site delete UI**
+
+- Updated `resources/js/pages/sites/show.tsx` — removed window.confirm() Delete handler, added LinkedDatabase type + optional prop, added Danger Zone card with ConfirmModal (type-to-confirm, optional DB checkbox)
+- Updated `resources/js/pages/projects/sites/show.tsx` — removed inline confirm() Delete button from header, added deleteDatabase state, added Danger Zone card with ConfirmModal
+
+**Wave 4 (17.7–17.12): Replace all remaining confirm() calls**
+
+- `databases/show.tsx` — 3 ConfirmModal replacements (delete DB, delete user, restore backup)
+- `projects/databases/show.tsx` — 4 ConfirmModal replacements (delete DB, delete user, restore backup, unlink)
+- `mail/show-domain.tsx` — 4 ConfirmModal replacements (delete domain, regen DKIM, delete mailbox, delete alias)
+- `sites/domains.tsx`, `sites/env.tsx`, `sites/deploy-settings.tsx` — 1 each
+- `projects/sites/domains.tsx`, `projects/sites/env.tsx`, `projects/sites/deploy-settings.tsx` — 1 each
+- `projects/show.tsx`, `deployments/show.tsx`, `projects/deployments/show.tsx`, `servers/show.tsx` — 1 each
+- Fixed all default imports to named: `import { ConfirmModal } from '@/components/confirm-modal'`
+- 0 `confirm()` calls remain across entire codebase (verified with grep)

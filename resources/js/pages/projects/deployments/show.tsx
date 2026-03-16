@@ -3,6 +3,7 @@ import Echo from 'laravel-echo';
 import { Loader2, RotateCcw } from 'lucide-react';
 import Pusher from 'pusher-js';
 import { useEffect, useRef, useState } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -54,10 +55,17 @@ const statusBadgeClass: Record<string, string> = {
 };
 
 function formatDuration(seconds: number | null): string {
-    if (seconds == null) return '-';
-    if (seconds < 60) return `${seconds}s`;
+    if (seconds == null) {
+return '-';
+}
+
+    if (seconds < 60) {
+return `${seconds}s`;
+}
+
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
+
     return `${minutes}m ${remaining}s`;
 }
 
@@ -96,6 +104,7 @@ export default function DeploymentShow({ project, site, deployment }: { project:
             if (event.log_line) {
                 setStreamedLines((prev) => [...prev, event.log_line]);
             }
+
             setCurrentStatus(event.status);
 
             if (event.status === 'success' || event.status === 'failed') {
@@ -117,12 +126,6 @@ export default function DeploymentShow({ project, site, deployment }: { project:
         }
     }, [streamedLines]);
 
-    function handleRollback() {
-        if (confirm('Are you sure you want to rollback to this deployment?')) {
-            router.post(`/projects/${project.id}/sites/${site.id}/deployments/${deployment.id}/rollback`);
-        }
-    }
-
     const isStreaming = currentStatus === 'pending' || currentStatus === 'running';
     const logLines = deployment.log ? deployment.log.split('\n') : [];
 
@@ -138,10 +141,19 @@ export default function DeploymentShow({ project, site, deployment }: { project:
                         </Badge>
                     </div>
                     {currentStatus === 'success' && (
-                        <Button variant="outline" size="sm" onClick={handleRollback}>
-                            <RotateCcw className="mr-2 h-4 w-4" />
-                            Rollback
-                        </Button>
+                        <ConfirmModal
+                            title="Rollback deployment"
+                            description="This will roll back the site to this deployment's state."
+                            confirmLabel="Rollback"
+                            variant="destructive"
+                            trigger={
+                                <Button variant="outline" size="sm">
+                                    <RotateCcw className="mr-2 h-4 w-4" />
+                                    Rollback
+                                </Button>
+                            }
+                            onConfirm={() => router.post(`/projects/${project.id}/sites/${site.id}/deployments/${deployment.id}/rollback`)}
+                        />
                     )}
                 </div>
 

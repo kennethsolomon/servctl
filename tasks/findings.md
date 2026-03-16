@@ -1,5 +1,140 @@
 # Brainstorm Findings
 
+---
+
+## Phase 17: Delete Site + Reusable Confirm Modal (2026-03-16)
+
+### Problem
+- `SiteController::destroy()` only calls `$site->delete()` — no SSH cleanup. Orphaned nginx configs, site directories, workers, and databases remain on the server.
+- All destructive confirmations across the app use `window.confirm()` or `window.alert()` — non-standard, no type-to-confirm safety.
+
+### Chosen Approach: Approach C — Synchronous `DeleteSite` Action + Generic `ConfirmModal` component
+
+---
+
+### Part 1: `ConfirmModal` React Component
+
+**Generic** — not delete-specific. Replaces all `window.confirm()` and `window.alert()` calls across the app.
+
+**Props:**
+```ts
+interface ConfirmModalProps {
+    title: string;
+    description?: string;
+    confirmText?: string;        // if provided, user must type this to enable the button
+    confirmLabel?: string;       // default: "Confirm"
+    variant?: 'destructive' | 'default';  // default: 'destructive'
+    trigger: React.ReactNode;    // any button/element that opens the modal
+    onConfirm: () => void;       // caller handles the Inertia router call
+}
+```
+
+**Behavior:**
+- If `confirmText` is provided → shows input field, confirm button disabled until value matches exactly
+- If `confirmText` is omitted → just shows confirm/cancel buttons (no typing required)
+- Trigger can be any element — the component wraps it in `DialogTrigger`
+
+**Usage examples:**
+```tsx
+// Type-to-confirm (site delete)
+<ConfirmModal
+    title="Delete site"
+    description="This will remove all site files, nginx config, and workers."
+    confirmText={site.domain}
+    trigger={<Button variant="destructive">Delete Site</Button>}
+    onConfirm={() => router.delete(route('projects.sites.destroy', ...))}
+/>
+
+// Simple confirm (no typing required)
+<ConfirmModal
+    title="Stop worker"
+    confirmLabel="Stop"
+    trigger={<Button>Stop</Button>}
+    onConfirm={() => router.post(...)}
+/>
+```
+
+**Placement:** `resources/js/components/confirm-modal.tsx`
+
+**Replace all** existing `window.confirm()` / `window.alert()` calls across pages with `ConfirmModal`.
+
+---
+
+### Part 2: `DeleteSite` PHP Action
+
+**Location:** `app/Actions/DeleteSite.php`
+
+**Provisioning check:**
+- If site has never been provisioned (`provisioned_at` is null OR status is `pending`/`provisioning`): skip all SSH cleanup, just delete DB record. Any in-progress provisioning job will fail gracefully when the site is gone.
+- If provisioned: run full SSH cleanup sequence below.
+
+**SSH cleanup sequence (provisioned sites):**
+1. Stop workers — kill pm2 (`pm2 delete {domain}-worker 2>/dev/null || true`) and Laravel queue workers (`pkill -f queue:work.*{domain} 2>/dev/null || true`)
+2. Remove supervisor configs — `/etc/supervisor/conf.d/worker-{domain}.conf`, `/etc/supervisor/conf.d/reverb-{domain}.conf` + `supervisorctl reread && supervisorctl update`
+3. Remove nginx config — `rm -f /etc/nginx/sites-enabled/{domain}` + `rm -f /etc/nginx/sites-available/{domain}` → `sudo nginx -t && sudo systemctl reload nginx`
+4. Remove site directory — `rm -rf /home/deploy/{domain}/`
+5. If `$deleteDatabase = true` AND site has a linked database:
+   - Drop database users via SSH (`DROP USER '{username}'@'%'` for MySQL or `DROP ROLE IF EXISTS` for PostgreSQL)
+   - Drop the database (`DROP DATABASE IF EXISTS`)
+   - Delete DatabaseUser records
+   - Delete Database record
+6. `$site->delete()` — cascades: Deployments, EnvironmentVariables, SiteDomains
+
+**Error handling:** Try-catch SSH block — log errors with `Log::warning()`, never throw. DB delete always runs even if SSH fails.
+
+**All user values through `escapeshellarg()`** — domain, database name, usernames.
+
+---
+
+### Part 3: Controller + Frontend wiring
+
+**`SiteController::destroy()`** — updated to:
+```php
+public function destroy(Project $project, Site $site, DeleteSiteRequest $request): RedirectResponse
+{
+    $this->authorize('delete', $site);
+    app(DeleteSite::class)->execute($site, deleteDatabase: $request->boolean('delete_database'));
+    return to_route('projects.show', $project);
+}
+```
+
+**`DeleteSiteRequest`** — validates `delete_database` boolean.
+
+**Frontend modal** (in `sites/show.tsx`) — replaces current `window.confirm()`:
+```tsx
+<ConfirmModal
+    title="Delete site"
+    description="Removes all server files, nginx config, and active workers. This cannot be undone."
+    confirmText={site.domain}  // or site.server.ip_address if no domain set
+    trigger={<Button variant="destructive">Delete Site</Button>}
+    onConfirm={() => router.delete(..., { data: { delete_database: deleteDb } })}
+>
+    {/* Optional checkbox for linked database rendered as modal children */}
+    {site.linked_database && (
+        <Checkbox ... />
+    )}
+</ConfirmModal>
+```
+
+---
+
+### Key Decisions
+
+| Decision | Choice | Reason |
+|----------|--------|--------|
+| Confirmation text | Site domain or IP address | Unambiguous — user knows exactly what they're deleting |
+| Confirm text optional | Yes — `confirmText` prop optional | Not all actions need type-to-confirm; simple confirmations just need a button |
+| DB cleanup | User's choice (checkbox in modal) | Linked DB may have data user wants to keep |
+| SSH failure | Non-fatal — log + continue | DB cleanup must succeed even if server unreachable |
+| Unprovisioned sites | Skip SSH, delete DB record only | No server resources exist yet |
+| Reusability | Generic `ConfirmModal` replaces all `window.confirm()` | Consistent UX across servers, databases, projects |
+| Synchronous | Action (not Job) | SSH cleanup is fast (<2s), no queue needed |
+
+### Open Questions
+- None — approach approved
+
+---
+
 ## App Name
 **servctl** — servctl.com (purchased)
 

@@ -1,6 +1,23 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Circle, Clock, GitBranch, Globe, Lock, Play, Rocket, Settings, ShieldCheck, Square, Trash2, Wrench } from 'lucide-react';
+import {
+    AlertTriangle,
+    CheckCircle2,
+    Circle,
+    Clock,
+    GitBranch,
+    Globe,
+    Lock,
+    Play,
+    Rocket,
+    Settings,
+    ShieldCheck,
+    Square,
+    Trash2,
+    Wrench,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
+import { useState } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +48,12 @@ type Server = {
     id: number;
     name: string;
     ip: string;
+};
+
+type LinkedDatabase = {
+    id: number;
+    name: string;
+    type: string;
 };
 
 type Site = {
@@ -66,20 +89,23 @@ const statusColor: Record<string, string> = {
 };
 
 const statusBadgeVariant: Record<string, string> = {
-    success: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
+    success:
+        'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
     failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-    pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
-    running: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
+    pending:
+        'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+    running:
+        'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
 };
 
 function formatDuration(seconds: number | null): string {
     if (seconds == null) {
-return '-';
-}
+        return '-';
+    }
 
     if (seconds < 60) {
-return `${seconds}s`;
-}
+        return `${seconds}s`;
+    }
 
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
@@ -89,8 +115,8 @@ return `${seconds}s`;
 
 function formatDate(dateString: string | null): string {
     if (!dateString) {
-return '-';
-}
+        return '-';
+    }
 
     const date = new Date(dateString);
 
@@ -102,13 +128,21 @@ return '-';
     });
 }
 
-export default function SiteShow({ site }: { site: Site }) {
+export default function SiteShow({
+    site,
+    linkedDatabase,
+}: {
+    site: Site;
+    linkedDatabase?: LinkedDatabase | null;
+}) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
 
     const repoForm = useForm({
         repository: site.repository ?? '',
         branch: site.branch ?? 'main',
     });
+
+    const [deleteDatabase, setDeleteDatabase] = useState(false);
 
     const siteLabel = hasCustomDomain ? site.domain : `${site.server.ip} (IP)`;
 
@@ -124,12 +158,6 @@ export default function SiteShow({ site }: { site: Site }) {
     function handleRepoSubmit(e: FormEvent) {
         e.preventDefault();
         repoForm.put(`/sites/${site.id}/repository`);
-    }
-
-    function handleDelete() {
-        if (confirm('Are you sure you want to delete this site? This action cannot be undone.')) {
-            router.delete(`/sites/${site.id}`);
-        }
     }
 
     function handleStartWorker() {
@@ -168,38 +196,71 @@ export default function SiteShow({ site }: { site: Site }) {
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold tracking-tight">{siteLabel}</h1>
-                        <div className={`h-2.5 w-2.5 rounded-full ${statusColor[site.status] ?? 'bg-gray-500'}`} />
+                        <h1 className="text-2xl font-bold tracking-tight">
+                            {siteLabel}
+                        </h1>
+                        <div
+                            className={`h-2.5 w-2.5 rounded-full ${statusColor[site.status] ?? 'bg-gray-500'}`}
+                        />
                         <Badge variant="outline">{site.status}</Badge>
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <span className="text-foreground font-medium">Overview</span>
+                            <span className="font-medium text-foreground">
+                                Overview
+                            </span>
                             <span>|</span>
-                            <a href={`/sites/${site.id}/domains`} className="hover:text-foreground">Domains</a>
+                            <a
+                                href={`/sites/${site.id}/domains`}
+                                className="hover:text-foreground"
+                            >
+                                Domains
+                            </a>
                             <span>|</span>
-                            <a href={`/sites/${site.id}/env`} className="hover:text-foreground">Environment</a>
+                            <a
+                                href={`/sites/${site.id}/env`}
+                                className="hover:text-foreground"
+                            >
+                                Environment
+                            </a>
                             <span>|</span>
-                            <a href={`/sites/${site.id}/settings`} className="hover:text-foreground">Settings</a>
+                            <a
+                                href={`/sites/${site.id}/settings`}
+                                className="hover:text-foreground"
+                            >
+                                Settings
+                            </a>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={() => router.visit(`/sites/${site.id}/deploy-settings`)}>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    router.visit(
+                                        `/sites/${site.id}/deploy-settings`,
+                                    )
+                                }
+                            >
                                 <Wrench className="mr-2 h-4 w-4" />
                                 Deploy Settings
                             </Button>
                             {site.status === 'pending' && (
-                                <Button variant="outline" size="sm" onClick={handleProvision}>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleProvision}
+                                >
                                     <Settings className="mr-2 h-4 w-4" />
                                     Provision
                                 </Button>
                             )}
-                            <Button variant="outline" size="sm" onClick={handleDeploy}>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleDeploy}
+                            >
                                 <Rocket className="mr-2 h-4 w-4" />
                                 Deploy Now
-                            </Button>
-                            <Button variant="destructive" size="sm" onClick={handleDelete}>
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete
                             </Button>
                         </div>
                     </div>
@@ -225,10 +286,27 @@ export default function SiteShow({ site }: { site: Site }) {
                             <div className="space-y-2">
                                 <div className="flex items-center gap-2 text-sm">
                                     <Globe className="h-4 w-4 text-blue-500" />
-                                    <span>Your site is accessible at <a href={site.url} target="_blank" rel="noopener noreferrer" className="font-mono text-blue-600 hover:underline dark:text-blue-400">{site.url}</a></span>
+                                    <span>
+                                        Your site is accessible at{' '}
+                                        <a
+                                            href={site.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="font-mono text-blue-600 hover:underline dark:text-blue-400"
+                                        >
+                                            {site.url}
+                                        </a>
+                                    </span>
                                 </div>
-                                <p className="text-xs text-muted-foreground pl-6">
-                                    To use a custom domain, go to <a href={`/sites/${site.id}/settings`} className="text-blue-600 hover:underline dark:text-blue-400">Settings</a> and add one.
+                                <p className="pl-6 text-xs text-muted-foreground">
+                                    To use a custom domain, go to{' '}
+                                    <a
+                                        href={`/sites/${site.id}/settings`}
+                                        className="text-blue-600 hover:underline dark:text-blue-400"
+                                    >
+                                        Settings
+                                    </a>{' '}
+                                    and add one.
                                 </p>
                             </div>
                         )}
@@ -237,10 +315,16 @@ export default function SiteShow({ site }: { site: Site }) {
                             <div className="space-y-3">
                                 <div className="flex items-center gap-2 text-sm">
                                     <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                                    <span className="font-medium">DNS not configured</span>
+                                    <span className="font-medium">
+                                        DNS not configured
+                                    </span>
                                 </div>
-                                <p className="text-sm text-muted-foreground pl-6">
-                                    Point your domain's A record to <span className="font-mono">{site.server.ip}</span>:
+                                <p className="pl-6 text-sm text-muted-foreground">
+                                    Point your domain's A record to{' '}
+                                    <span className="font-mono">
+                                        {site.server.ip}
+                                    </span>
+                                    :
                                 </p>
                                 <div className="ml-6 rounded-md border bg-muted/50 p-3">
                                     <div className="grid grid-cols-4 gap-2 text-xs font-medium text-muted-foreground">
@@ -249,7 +333,7 @@ export default function SiteShow({ site }: { site: Site }) {
                                         <span>Value</span>
                                         <span>TTL</span>
                                     </div>
-                                    <div className="grid grid-cols-4 gap-2 text-sm font-mono mt-1">
+                                    <div className="mt-1 grid grid-cols-4 gap-2 font-mono text-sm">
                                         <span>A</span>
                                         <span>@</span>
                                         <span>{site.server.ip}</span>
@@ -257,7 +341,11 @@ export default function SiteShow({ site }: { site: Site }) {
                                     </div>
                                 </div>
                                 <div className="pl-6">
-                                    <Button variant="outline" size="sm" onClick={handleCheckDns}>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleCheckDns}
+                                    >
                                         <ShieldCheck className="mr-2 h-4 w-4" />
                                         Check DNS
                                     </Button>
@@ -265,35 +353,62 @@ export default function SiteShow({ site }: { site: Site }) {
                             </div>
                         )}
 
-                        {hasCustomDomain && site.dns_verified && site.ssl_status !== 'active' && (
-                            <div className="space-y-3">
-                                <div className="flex items-center gap-2 text-sm">
-                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
-                                    <span className="font-medium">DNS verified</span>
-                                </div>
-                                {site.ssl_status === 'pending' && (
-                                    <p className="text-sm text-muted-foreground pl-6">SSL certificate is being provisioned...</p>
-                                )}
-                                {site.ssl_status === 'failed' && (
-                                    <p className="text-sm text-red-500 pl-6">SSL certificate request failed. You can try again.</p>
-                                )}
-                                {(site.ssl_status === 'none' || site.ssl_status === 'failed') && (
-                                    <div className="pl-6">
-                                        <Button variant="outline" size="sm" onClick={handleRequestSsl}>
-                                            <Lock className="mr-2 h-4 w-4" />
-                                            Enable SSL
-                                        </Button>
-                                        <p className="text-xs text-muted-foreground mt-1">Automatically configure HTTPS via Let's Encrypt</p>
+                        {hasCustomDomain &&
+                            site.dns_verified &&
+                            site.ssl_status !== 'active' && (
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2 text-sm">
+                                        <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                        <span className="font-medium">
+                                            DNS verified
+                                        </span>
                                     </div>
-                                )}
-                            </div>
-                        )}
+                                    {site.ssl_status === 'pending' && (
+                                        <p className="pl-6 text-sm text-muted-foreground">
+                                            SSL certificate is being
+                                            provisioned...
+                                        </p>
+                                    )}
+                                    {site.ssl_status === 'failed' && (
+                                        <p className="pl-6 text-sm text-red-500">
+                                            SSL certificate request failed. You
+                                            can try again.
+                                        </p>
+                                    )}
+                                    {(site.ssl_status === 'none' ||
+                                        site.ssl_status === 'failed') && (
+                                        <div className="pl-6">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={handleRequestSsl}
+                                            >
+                                                <Lock className="mr-2 h-4 w-4" />
+                                                Enable SSL
+                                            </Button>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                Automatically configure HTTPS
+                                                via Let's Encrypt
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                         {hasCustomDomain && site.ssl_status === 'active' && (
                             <div className="flex items-center gap-2 text-sm">
                                 <Lock className="h-4 w-4 text-green-500" />
-                                <a href={site.url} target="_blank" rel="noopener noreferrer" className="font-mono text-green-600 hover:underline dark:text-green-400">{site.url}</a>
-                                <span className="text-muted-foreground">-- SSL active</span>
+                                <a
+                                    href={site.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-mono text-green-600 hover:underline dark:text-green-400"
+                                >
+                                    {site.url}
+                                </a>
+                                <span className="text-muted-foreground">
+                                    -- SSL active
+                                </span>
                             </div>
                         )}
                     </CardContent>
@@ -302,34 +417,41 @@ export default function SiteShow({ site }: { site: Site }) {
                 {site.deployments.length === 0 && (
                     <Card className="border-blue-500/30 bg-blue-500/5">
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Getting Started</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Getting Started
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <div className="flex items-center gap-3 text-sm">
-                                <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
+                                <CheckCircle2 className="h-5 w-5 shrink-0 text-green-500" />
                                 <span>Site created</span>
                             </div>
                             <div className="flex items-center gap-3 text-sm">
                                 {site.repository ? (
-                                    <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
+                                    <CheckCircle2 className="h-5 w-5 shrink-0 text-green-500" />
                                 ) : (
-                                    <Circle className="h-5 w-5 text-yellow-500 shrink-0" />
+                                    <Circle className="h-5 w-5 shrink-0 text-yellow-500" />
                                 )}
                                 <span>
-                                    {site.repository ? 'Repository connected' : 'Connect a repository below'}
+                                    {site.repository
+                                        ? 'Repository connected'
+                                        : 'Connect a repository below'}
                                 </span>
                             </div>
                             <div className="flex items-center gap-3 text-sm">
-                                <Circle className="h-5 w-5 text-muted-foreground shrink-0" />
+                                <Circle className="h-5 w-5 shrink-0 text-muted-foreground" />
                                 <span>
                                     Configure environment variables
-                                    <a href={`/sites/${site.id}/env`} className="ml-1 text-blue-600 hover:underline dark:text-blue-400">
+                                    <a
+                                        href={`/sites/${site.id}/env`}
+                                        className="ml-1 text-blue-600 hover:underline dark:text-blue-400"
+                                    >
                                         Edit
                                     </a>
                                 </span>
                             </div>
                             <div className="flex items-center gap-3 text-sm">
-                                <Circle className="h-5 w-5 text-muted-foreground shrink-0" />
+                                <Circle className="h-5 w-5 shrink-0 text-muted-foreground" />
                                 <span>Deploy your code</span>
                             </div>
                             {site.repository && (
@@ -346,16 +468,31 @@ export default function SiteShow({ site }: { site: Site }) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">Site Info</CardTitle>
+                        <CardTitle className="text-base font-semibold">
+                            Site Info
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         <InfoRow label="URL" value={site.url} mono />
                         <InfoRow label="Server" value={site.server.name} mono />
                         <InfoRow label="Type" value={site.type} />
-                        <InfoRow label="PHP Version" value={site.php_version ?? '-'} />
-                        <InfoRow label="Branch" value={site.branch ?? '-'} mono />
-                        <InfoRow label="Repository" value={site.repository ?? '-'} />
-                        <InfoRow label="Web Root" value={site.web_root ?? '-'} />
+                        <InfoRow
+                            label="PHP Version"
+                            value={site.php_version ?? '-'}
+                        />
+                        <InfoRow
+                            label="Branch"
+                            value={site.branch ?? '-'}
+                            mono
+                        />
+                        <InfoRow
+                            label="Repository"
+                            value={site.repository ?? '-'}
+                        />
+                        <InfoRow
+                            label="Web Root"
+                            value={site.web_root ?? '-'}
+                        />
                     </CardContent>
                 </Card>
 
@@ -370,61 +507,109 @@ export default function SiteShow({ site }: { site: Site }) {
                     </CardHeader>
                     <CardContent>
                         {!site.repository ? (
-                            <div className="text-center py-4">
-                                <p className="text-sm text-muted-foreground mb-3">No repository connected. Add one to enable deployments.</p>
-                                <form onSubmit={handleRepoSubmit} className="space-y-4 max-w-md mx-auto text-left">
+                            <div className="py-4 text-center">
+                                <p className="mb-3 text-sm text-muted-foreground">
+                                    No repository connected. Add one to enable
+                                    deployments.
+                                </p>
+                                <form
+                                    onSubmit={handleRepoSubmit}
+                                    className="mx-auto max-w-md space-y-4 text-left"
+                                >
                                     <div className="grid gap-2">
-                                        <Label htmlFor="repository">Repository URL</Label>
+                                        <Label htmlFor="repository">
+                                            Repository URL
+                                        </Label>
                                         <Input
                                             id="repository"
                                             value={repoForm.data.repository}
-                                            onChange={(e) => repoForm.setData('repository', e.target.value)}
+                                            onChange={(e) =>
+                                                repoForm.setData(
+                                                    'repository',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="https://github.com/user/repo"
                                         />
-                                        <InputError message={repoForm.errors.repository} />
+                                        <InputError
+                                            message={repoForm.errors.repository}
+                                        />
                                     </div>
                                     <div className="grid gap-2">
                                         <Label htmlFor="branch">Branch</Label>
                                         <Input
                                             id="branch"
                                             value={repoForm.data.branch}
-                                            onChange={(e) => repoForm.setData('branch', e.target.value)}
+                                            onChange={(e) =>
+                                                repoForm.setData(
+                                                    'branch',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="main"
                                         />
-                                        <InputError message={repoForm.errors.branch} />
+                                        <InputError
+                                            message={repoForm.errors.branch}
+                                        />
                                     </div>
-                                    <Button type="submit" disabled={repoForm.processing}>
+                                    <Button
+                                        type="submit"
+                                        disabled={repoForm.processing}
+                                    >
                                         Save Repository
                                     </Button>
                                 </form>
                             </div>
                         ) : (
-                            <form onSubmit={handleRepoSubmit} className="space-y-4">
+                            <form
+                                onSubmit={handleRepoSubmit}
+                                className="space-y-4"
+                            >
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="grid gap-2">
-                                        <Label htmlFor="repository">Repository URL</Label>
+                                        <Label htmlFor="repository">
+                                            Repository URL
+                                        </Label>
                                         <Input
                                             id="repository"
                                             value={repoForm.data.repository}
-                                            onChange={(e) => repoForm.setData('repository', e.target.value)}
+                                            onChange={(e) =>
+                                                repoForm.setData(
+                                                    'repository',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="https://github.com/user/repo"
                                             className="font-mono text-sm"
                                         />
-                                        <InputError message={repoForm.errors.repository} />
+                                        <InputError
+                                            message={repoForm.errors.repository}
+                                        />
                                     </div>
                                     <div className="grid gap-2">
                                         <Label htmlFor="branch">Branch</Label>
                                         <Input
                                             id="branch"
                                             value={repoForm.data.branch}
-                                            onChange={(e) => repoForm.setData('branch', e.target.value)}
+                                            onChange={(e) =>
+                                                repoForm.setData(
+                                                    'branch',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="main"
                                             className="font-mono text-sm"
                                         />
-                                        <InputError message={repoForm.errors.branch} />
+                                        <InputError
+                                            message={repoForm.errors.branch}
+                                        />
                                     </div>
                                 </div>
-                                <Button type="submit" size="sm" disabled={repoForm.processing}>
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={repoForm.processing}
+                                >
                                     Save
                                 </Button>
                             </form>
@@ -434,24 +619,33 @@ export default function SiteShow({ site }: { site: Site }) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">Deployments</CardTitle>
+                        <CardTitle className="text-base font-semibold">
+                            Deployments
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-10">Status</TableHead>
+                                    <TableHead className="w-10">
+                                        Status
+                                    </TableHead>
                                     <TableHead>Commit</TableHead>
                                     <TableHead>Branch</TableHead>
                                     <TableHead>Duration</TableHead>
                                     <TableHead>Deployed</TableHead>
-                                    <TableHead className="text-right">Result</TableHead>
+                                    <TableHead className="text-right">
+                                        Result
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {site.deployments.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                                        <TableCell
+                                            colSpan={6}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
                                             No deployments yet.
                                         </TableCell>
                                     </TableRow>
@@ -460,25 +654,40 @@ export default function SiteShow({ site }: { site: Site }) {
                                     <TableRow
                                         key={deployment.id}
                                         className="cursor-pointer"
-                                        onClick={() => router.visit(`/sites/${site.id}/deployments/${deployment.id}`)}
+                                        onClick={() =>
+                                            router.visit(
+                                                `/sites/${site.id}/deployments/${deployment.id}`,
+                                            )
+                                        }
                                     >
                                         <TableCell>
-                                            <div className={`h-2 w-2 rounded-full ${statusColor[deployment.status] ?? 'bg-gray-500'}`} />
+                                            <div
+                                                className={`h-2 w-2 rounded-full ${statusColor[deployment.status] ?? 'bg-gray-500'}`}
+                                            />
                                         </TableCell>
                                         <TableCell className="font-mono text-muted-foreground">
-                                            {deployment.commit_hash ? deployment.commit_hash.substring(0, 7) : '-'}
+                                            {deployment.commit_hash
+                                                ? deployment.commit_hash.substring(
+                                                      0,
+                                                      7,
+                                                  )
+                                                : '-'}
                                         </TableCell>
                                         <TableCell className="font-mono text-muted-foreground">
                                             {deployment.branch ?? '-'}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {formatDuration(deployment.duration)}
+                                            {formatDuration(
+                                                deployment.duration,
+                                            )}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {formatDate(deployment.deployed_at)}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusBadgeVariant[deployment.status] ?? ''}`}>
+                                            <span
+                                                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusBadgeVariant[deployment.status] ?? ''}`}
+                                            >
                                                 {deployment.status}
                                             </span>
                                         </TableCell>
@@ -491,30 +700,48 @@ export default function SiteShow({ site }: { site: Site }) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">Workers & Schedulers</CardTitle>
+                        <CardTitle className="text-base font-semibold">
+                            Workers & Schedulers
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="flex items-center justify-between">
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <Play className="h-4 w-4 text-muted-foreground" />
-                                    <span className="text-sm font-medium">Queue Worker</span>
+                                    <span className="text-sm font-medium">
+                                        Queue Worker
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                    Connection: {site.worker_connection} | Queue: {site.worker_queue} | Tries: {site.worker_tries}
+                                    Connection: {site.worker_connection} |
+                                    Queue: {site.worker_queue} | Tries:{' '}
+                                    {site.worker_tries}
                                 </p>
                             </div>
                             <div className="flex items-center gap-3">
-                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.worker_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
-                                    {site.worker_enabled ? 'Running' : 'Stopped'}
+                                <span
+                                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.worker_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}
+                                >
+                                    {site.worker_enabled
+                                        ? 'Running'
+                                        : 'Stopped'}
                                 </span>
                                 {site.worker_enabled ? (
-                                    <Button variant="outline" size="sm" onClick={handleStopWorker}>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleStopWorker}
+                                    >
                                         <Square className="mr-2 h-4 w-4" />
                                         Stop
                                     </Button>
                                 ) : (
-                                    <Button variant="outline" size="sm" onClick={handleStartWorker}>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleStartWorker}
+                                    >
                                         <Play className="mr-2 h-4 w-4" />
                                         Start
                                     </Button>
@@ -528,23 +755,38 @@ export default function SiteShow({ site }: { site: Site }) {
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
                                     <Clock className="h-4 w-4 text-muted-foreground" />
-                                    <span className="text-sm font-medium">Task Scheduler</span>
+                                    <span className="text-sm font-medium">
+                                        Task Scheduler
+                                    </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                    Runs artisan schedule:run every minute via cron
+                                    Runs artisan schedule:run every minute via
+                                    cron
                                 </p>
                             </div>
                             <div className="flex items-center gap-3">
-                                <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.scheduler_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
-                                    {site.scheduler_enabled ? 'Enabled' : 'Disabled'}
+                                <span
+                                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${site.scheduler_enabled ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}
+                                >
+                                    {site.scheduler_enabled
+                                        ? 'Enabled'
+                                        : 'Disabled'}
                                 </span>
                                 {site.scheduler_enabled ? (
-                                    <Button variant="outline" size="sm" onClick={handleDisableScheduler}>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleDisableScheduler}
+                                    >
                                         <Square className="mr-2 h-4 w-4" />
                                         Disable
                                     </Button>
                                 ) : (
-                                    <Button variant="outline" size="sm" onClick={handleEnableScheduler}>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleEnableScheduler}
+                                    >
                                         <Play className="mr-2 h-4 w-4" />
                                         Enable
                                     </Button>
@@ -553,12 +795,87 @@ export default function SiteShow({ site }: { site: Site }) {
                         </div>
                     </CardContent>
                 </Card>
+                <Card className="border-red-900/60 transition-colors hover:bg-red-950/20">
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold text-red-500">
+                            Danger Zone
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-medium">
+                                    Delete site
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    Permanently removes files, nginx config, and
+                                    all deployments.
+                                </p>
+                            </div>
+                            <ConfirmModal
+                                title="Delete site"
+                                description="This will stop the site, remove all server files and nginx configuration. This action cannot be undone."
+                                confirmText={site.domain}
+                                confirmLabel="Delete site"
+                                trigger={
+                                    <Button variant="destructive" size="sm">
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        Delete
+                                    </Button>
+                                }
+                                onConfirm={() =>
+                                    router.delete(`/sites/${site.id}`, {
+                                        data: {
+                                            delete_database: deleteDatabase,
+                                            confirmed_name: site.domain,
+                                        },
+                                    })
+                                }
+                                onClose={() => setDeleteDatabase(false)}
+                            >
+                                {linkedDatabase && (
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="checkbox"
+                                            id="delete-db"
+                                            checked={deleteDatabase}
+                                            onChange={(e) =>
+                                                setDeleteDatabase(
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="h-4 w-4 rounded border-border"
+                                        />
+                                        <label
+                                            htmlFor="delete-db"
+                                            className="cursor-pointer text-sm"
+                                        >
+                                            Also delete linked database{' '}
+                                            <span className="font-mono font-semibold">
+                                                {linkedDatabase.name}
+                                            </span>{' '}
+                                            ({linkedDatabase.type})
+                                        </label>
+                                    </div>
+                                )}
+                            </ConfirmModal>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
         </AppLayout>
     );
 }
 
-function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function InfoRow({
+    label,
+    value,
+    mono,
+}: {
+    label: string;
+    value: string;
+    mono?: boolean;
+}) {
     return (
         <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{label}</span>
