@@ -5,6 +5,22 @@ import laravel from 'laravel-vite-plugin';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+    test: {
+        environment: 'jsdom',
+        globals: true,
+        setupFiles: ['./resources/js/test-setup.ts'],
+        include: ['resources/js/**/*.test.{ts,tsx}'],
+        coverage: {
+            provider: 'v8',
+            include: [
+                'resources/js/components/**/*.tsx',
+                'resources/js/pages/**/*.tsx',
+                'resources/js/hooks/**/*.ts',
+                'resources/js/lib/**/*.ts',
+            ],
+            exclude: ['resources/js/components/ui/**'],
+        },
+    },
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],

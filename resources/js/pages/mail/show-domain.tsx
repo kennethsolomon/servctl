@@ -1,5 +1,14 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Globe, Key, Loader2, Mail, RefreshCw, Shield, ShieldOff, Trash2 } from 'lucide-react';
+import {
+    Globe,
+    Key,
+    Loader2,
+    Mail,
+    RefreshCw,
+    Shield,
+    ShieldOff,
+    Trash2,
+} from 'lucide-react';
 import { useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
@@ -63,7 +72,11 @@ type MailDomain = {
     mail_aliases: MailAlias[];
 };
 
-export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain }) {
+export default function ShowMailDomain({
+    mailDomain,
+}: {
+    mailDomain: MailDomain;
+}) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -93,14 +106,16 @@ export default function ShowMailDomain({ mailDomain }: { mailDomain: MailDomain 
     const serverIp = mailDomain.server?.ip ?? 'YOUR_SERVER_IP';
 
     // Check if anything is still provisioning
-    const hasProvisioningMailbox = mailDomain.mailboxes.some((m) => m.status === 'provisioning');
+    const hasProvisioningMailbox = mailDomain.mailboxes.some(
+        (m) => m.status === 'provisioning',
+    );
     const needsPolling = isProvisioning || hasProvisioningMailbox;
 
     // Auto-refresh every 5s while provisioning
     useEffect(() => {
         if (!needsPolling) {
-return;
-}
+            return;
+        }
 
         const interval = setInterval(() => {
             router.reload({ only: ['mailDomain'] });
@@ -157,18 +172,22 @@ return;
             <Head title={mailDomain.domain} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
                 {/* Header */}
-                <div className="flex items-center justify-between">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold tracking-tight">{mailDomain.domain}</h1>
+                        <h1 className="font-mono text-3xl font-bold tracking-tight">
+                            {mailDomain.domain}
+                        </h1>
                         <StatusBadge status={mailDomain.status} />
                         {mailDomain.dns_verified && (
-                            <Badge className="border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400">
-                                DNS Verified
-                            </Badge>
+                            <Badge variant="active">DNS Verified</Badge>
                         )}
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={handleVerifyDns}>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleVerifyDns}
+                        >
                             <RefreshCw className="mr-2 h-4 w-4" />
                             Verify DNS
                         </Button>
@@ -183,7 +202,9 @@ return;
                                     Delete
                                 </Button>
                             }
-                            onConfirm={() => router.delete(`/mail/domains/${mailDomain.id}`)}
+                            onConfirm={() =>
+                                router.delete(`/mail/domains/${mailDomain.id}`)
+                            }
                         />
                     </div>
                 </div>
@@ -197,55 +218,83 @@ return;
                 {isProvisioning && (
                     <div className="flex items-center gap-3 rounded-md border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Mail server is being provisioned on your VPS. This may take a few minutes. This page will update automatically.
+                        Mail server is being provisioned on your VPS. This may
+                        take a few minutes. This page will update automatically.
                     </div>
                 )}
 
                 {hasProvisioningMailbox && !isProvisioning && (
                     <div className="flex items-center gap-3 rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Mailbox provisioning in progress. This page will update automatically.
+                        Mailbox provisioning in progress. This page will update
+                        automatically.
                     </div>
                 )}
 
                 {mailDomain.status === 'failed' && (
                     <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
-                        Mail server provisioning failed. Try switching the mail mode to re-provision.
+                        Mail server provisioning failed. Try switching the mail
+                        mode to re-provision.
                     </div>
                 )}
 
                 {/* Mail Mode Card */}
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">Mail Mode</CardTitle>
+                        <CardTitle className="text-base font-semibold">
+                            Mail Mode
+                        </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <form onSubmit={handleUpdateMode} className="flex items-end gap-3">
-                            <div className="grid gap-2 flex-1 max-w-xs">
+                        <form
+                            onSubmit={handleUpdateMode}
+                            className="flex items-end gap-3"
+                        >
+                            <div className="grid max-w-xs flex-1 gap-2">
                                 <Select
                                     value={modeForm.data.mail_mode}
-                                    onValueChange={(value) => modeForm.setData('mail_mode', value as MailDomain['mail_mode'])}
+                                    onValueChange={(value) =>
+                                        modeForm.setData(
+                                            'mail_mode',
+                                            value as MailDomain['mail_mode'],
+                                        )
+                                    }
                                 >
                                     <SelectTrigger>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">None — No mail services (0 MB)</SelectItem>
-                                        <SelectItem value="standard">Standard — Send & receive (~50 MB)</SelectItem>
-                                        <SelectItem value="full">Full — Standard + spam filter (~250 MB)</SelectItem>
+                                        <SelectItem value="none">
+                                            None — No mail services (0 MB)
+                                        </SelectItem>
+                                        <SelectItem value="standard">
+                                            Standard — Send & receive (~50 MB)
+                                        </SelectItem>
+                                        <SelectItem value="full">
+                                            Full — Standard + spam filter (~250
+                                            MB)
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
-                            {modeForm.data.mail_mode !== mailDomain.mail_mode && (
-                                <Button type="submit" size="sm" disabled={modeForm.processing}>
+                            {modeForm.data.mail_mode !==
+                                mailDomain.mail_mode && (
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={modeForm.processing}
+                                >
                                     Update Mode
                                 </Button>
                             )}
                         </form>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            {mailDomain.mail_mode === 'none' && 'Mail services are disabled. Switch to Standard or Full to enable.'}
-                            {mailDomain.mail_mode === 'standard' && 'Postfix + Dovecot + OpenDKIM installed. Connect via IMAP/SMTP.'}
-                            {mailDomain.mail_mode === 'full' && 'Full mail stack with rspamd spam filtering enabled.'}
+                            {mailDomain.mail_mode === 'none' &&
+                                'Mail services are disabled. Switch to Standard or Full to enable.'}
+                            {mailDomain.mail_mode === 'standard' &&
+                                'Postfix + Dovecot + OpenDKIM installed. Connect via IMAP/SMTP.'}
+                            {mailDomain.mail_mode === 'full' &&
+                                'Full mail stack with rspamd spam filtering enabled.'}
                         </p>
                     </CardContent>
                 </Card>
@@ -253,19 +302,38 @@ return;
                 {/* DNS Configuration */}
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">DNS Configuration</CardTitle>
+                        <CardTitle className="text-base font-semibold">
+                            DNS Configuration
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <p className="text-sm text-muted-foreground">
-                            Add the following DNS records to your domain registrar to enable mail services.
+                            Add the following DNS records to your domain
+                            registrar to enable mail services.
                         </p>
                         <div className="space-y-3">
-                            <DnsRecord type="A" name={`mail.${mailDomain.domain}`} value={serverIp} />
-                            <DnsRecord type="MX" name="@" value={`10 mail.${mailDomain.domain}`} />
-                            <DnsRecord type="TXT" name="@" value={`v=spf1 a mx ip4:${serverIp} -all`} />
+                            <DnsRecord
+                                type="A"
+                                name={`mail.${mailDomain.domain}`}
+                                value={serverIp}
+                            />
+                            <DnsRecord
+                                type="MX"
+                                name="@"
+                                value={`10 mail.${mailDomain.domain}`}
+                            />
+                            <DnsRecord
+                                type="TXT"
+                                name="@"
+                                value={`v=spf1 a mx ip4:${serverIp} -all`}
+                            />
                             {mailDomain.dkim_key && (
                                 <div className="space-y-2">
-                                    <DnsRecord type="TXT" name="default._domainkey" value={mailDomain.dkim_key} />
+                                    <DnsRecord
+                                        type="TXT"
+                                        name="default._domainkey"
+                                        value={mailDomain.dkim_key}
+                                    />
                                     <ConfirmModal
                                         title="Regenerate DKIM keys"
                                         description="You will need to update your DNS records after regeneration. Mail signing will be disrupted until DNS propagates."
@@ -277,7 +345,11 @@ return;
                                                 Regenerate DKIM
                                             </Button>
                                         }
-                                        onConfirm={() => router.post(`/mail/domains/${mailDomain.id}/regenerate-dkim`)}
+                                        onConfirm={() =>
+                                            router.post(
+                                                `/mail/domains/${mailDomain.id}/regenerate-dkim`,
+                                            )
+                                        }
                                     />
                                 </div>
                             )}
@@ -301,42 +373,70 @@ return;
                         </CardHeader>
                         <CardContent>
                             <p className="mb-3 text-sm text-muted-foreground">
-                                Use these settings in Apple Mail, Thunderbird, or any email client.
+                                Use these settings in Apple Mail, Thunderbird,
+                                or any email client.
                             </p>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="rounded-md border border-border bg-muted p-3 space-y-1.5">
-                                    <div className="text-xs font-medium text-muted-foreground">IMAP Server (Incoming)</div>
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs text-muted-foreground">Server</span>
-                                        <code className="text-sm font-mono">mail.{mailDomain.domain}</code>
+                                <div className="space-y-1.5 rounded-md border border-border bg-muted p-3">
+                                    <div className="text-xs font-medium text-muted-foreground">
+                                        IMAP Server (Incoming)
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs text-muted-foreground">Port</span>
-                                        <code className="text-sm font-mono">993</code>
+                                        <span className="text-xs text-muted-foreground">
+                                            Server
+                                        </span>
+                                        <code className="font-mono text-sm">
+                                            mail.{mailDomain.domain}
+                                        </code>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs text-muted-foreground">Encryption</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            Port
+                                        </span>
+                                        <code className="font-mono text-sm">
+                                            993
+                                        </code>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-muted-foreground">
+                                            Encryption
+                                        </span>
                                         <span className="text-sm">SSL/TLS</span>
                                     </div>
                                 </div>
-                                <div className="rounded-md border border-border bg-muted p-3 space-y-1.5">
-                                    <div className="text-xs font-medium text-muted-foreground">SMTP Server (Outgoing)</div>
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs text-muted-foreground">Server</span>
-                                        <code className="text-sm font-mono">mail.{mailDomain.domain}</code>
+                                <div className="space-y-1.5 rounded-md border border-border bg-muted p-3">
+                                    <div className="text-xs font-medium text-muted-foreground">
+                                        SMTP Server (Outgoing)
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs text-muted-foreground">Port</span>
-                                        <code className="text-sm font-mono">587</code>
+                                        <span className="text-xs text-muted-foreground">
+                                            Server
+                                        </span>
+                                        <code className="font-mono text-sm">
+                                            mail.{mailDomain.domain}
+                                        </code>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs text-muted-foreground">Encryption</span>
-                                        <span className="text-sm">STARTTLS</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            Port
+                                        </span>
+                                        <code className="font-mono text-sm">
+                                            587
+                                        </code>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-muted-foreground">
+                                            Encryption
+                                        </span>
+                                        <span className="text-sm">
+                                            STARTTLS
+                                        </span>
                                     </div>
                                 </div>
                             </div>
                             <p className="mt-3 text-xs text-muted-foreground">
-                                Username: your full email address (e.g., user@{mailDomain.domain})
+                                Username: your full email address (e.g., user@
+                                {mailDomain.domain})
                             </p>
                         </CardContent>
                     </Card>
@@ -357,26 +457,40 @@ return;
                                     <div>
                                         <p className="text-sm">
                                             {mailDomain.spam_filtering_enabled ? (
-                                                <span className="text-green-600 dark:text-green-400">rspamd active</span>
+                                                <span className="text-green-600 dark:text-green-400">
+                                                    rspamd active
+                                                </span>
                                             ) : (
-                                                <span className="text-muted-foreground">Disabled</span>
+                                                <span className="text-muted-foreground">
+                                                    Disabled
+                                                </span>
                                             )}
                                         </p>
-                                        <p className="text-xs text-muted-foreground mt-1">
+                                        <p className="mt-1 text-xs text-muted-foreground">
                                             {mailDomain.spam_filtering_enabled
                                                 ? 'Filtering inbound mail. Uses ~200MB RAM.'
                                                 : 'Enable to filter spam on inbound mail (~200MB RAM).'}
                                         </p>
                                     </div>
                                     <Button
-                                        variant={mailDomain.spam_filtering_enabled ? 'outline' : 'default'}
+                                        variant={
+                                            mailDomain.spam_filtering_enabled
+                                                ? 'outline'
+                                                : 'default'
+                                        }
                                         size="sm"
                                         onClick={handleToggleSpam}
                                     >
                                         {mailDomain.spam_filtering_enabled ? (
-                                            <><ShieldOff className="mr-2 h-4 w-4" />Disable</>
+                                            <>
+                                                <ShieldOff className="mr-2 h-4 w-4" />
+                                                Disable
+                                            </>
                                         ) : (
-                                            <><Shield className="mr-2 h-4 w-4" />Enable</>
+                                            <>
+                                                <Shield className="mr-2 h-4 w-4" />
+                                                Enable
+                                            </>
                                         )}
                                     </Button>
                                 </div>
@@ -404,21 +518,29 @@ return;
                                                     mail.{mailDomain.domain}
                                                 </a>
                                             ) : (
-                                                <span className="text-muted-foreground">Disabled</span>
+                                                <span className="text-muted-foreground">
+                                                    Disabled
+                                                </span>
                                             )}
                                         </p>
-                                        <p className="text-xs text-muted-foreground mt-1">
+                                        <p className="mt-1 text-xs text-muted-foreground">
                                             {mailDomain.webmail_enabled
                                                 ? 'Roundcube webmail is active.'
                                                 : 'Enable to install Roundcube webmail.'}
                                         </p>
                                     </div>
                                     <Button
-                                        variant={mailDomain.webmail_enabled ? 'outline' : 'default'}
+                                        variant={
+                                            mailDomain.webmail_enabled
+                                                ? 'outline'
+                                                : 'default'
+                                        }
                                         size="sm"
                                         onClick={handleToggleWebmail}
                                     >
-                                        {mailDomain.webmail_enabled ? 'Disable' : 'Enable'}
+                                        {mailDomain.webmail_enabled
+                                            ? 'Disable'
+                                            : 'Enable'}
                                     </Button>
                                 </div>
                             </CardContent>
@@ -430,7 +552,9 @@ return;
                 {!isNoneMode && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Mailboxes</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Mailboxes
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <Table>
@@ -439,26 +563,41 @@ return;
                                         <TableHead>Email</TableHead>
                                         <TableHead>Quota</TableHead>
                                         <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">Actions</TableHead>
+                                        <TableHead className="text-right">
+                                            Actions
+                                        </TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {mailDomain.mailboxes.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                                            <TableCell
+                                                colSpan={4}
+                                                className="py-8 text-center text-muted-foreground"
+                                            >
                                                 No mailboxes yet.
                                             </TableCell>
                                         </TableRow>
                                     )}
                                     {mailDomain.mailboxes.map((mailbox) => (
                                         <TableRow key={mailbox.id}>
-                                            <TableCell className="font-mono font-medium">{mailbox.email}</TableCell>
-                                            <TableCell className="text-muted-foreground">{mailbox.quota_mb} MB</TableCell>
+                                            <TableCell className="font-mono font-medium">
+                                                {mailbox.email}
+                                            </TableCell>
+                                            <TableCell className="text-muted-foreground">
+                                                {mailbox.quota_mb} MB
+                                            </TableCell>
                                             <TableCell>
                                                 <div className="flex items-center gap-2">
-                                                    <MailboxStatusBadge status={mailbox.status} />
+                                                    <MailboxStatusBadge
+                                                        status={mailbox.status}
+                                                    />
                                                     {mailbox.status_message && (
-                                                        <span className="text-xs text-muted-foreground">{mailbox.status_message}</span>
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {
+                                                                mailbox.status_message
+                                                            }
+                                                        </span>
                                                     )}
                                                 </div>
                                             </TableCell>
@@ -469,11 +608,18 @@ return;
                                                     confirmLabel="Delete"
                                                     variant="destructive"
                                                     trigger={
-                                                        <Button variant="ghost" size="sm">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                        >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
                                                     }
-                                                    onConfirm={() => handleDeleteMailbox(mailbox.id)}
+                                                    onConfirm={() =>
+                                                        handleDeleteMailbox(
+                                                            mailbox.id,
+                                                        )
+                                                    }
                                                 />
                                             </TableCell>
                                         </TableRow>
@@ -483,48 +629,97 @@ return;
 
                             {canManageMail && (
                                 <div className="border-t border-border pt-6">
-                                    <h3 className="text-sm font-medium mb-4">Add Mailbox</h3>
-                                    <form onSubmit={handleAddMailbox} className="flex items-end gap-3">
+                                    <h3 className="mb-4 text-sm font-medium">
+                                        Add Mailbox
+                                    </h3>
+                                    <form
+                                        onSubmit={handleAddMailbox}
+                                        className="flex items-end gap-3"
+                                    >
                                         <div className="grid gap-2">
-                                            <Label htmlFor="mailbox-email">Email prefix</Label>
+                                            <Label htmlFor="mailbox-email">
+                                                Email prefix
+                                            </Label>
                                             <div className="flex items-center gap-1">
                                                 <Input
                                                     id="mailbox-email"
-                                                    value={mailboxForm.data.email}
-                                                    onChange={(e) => mailboxForm.setData('email', e.target.value)}
+                                                    value={
+                                                        mailboxForm.data.email
+                                                    }
+                                                    onChange={(e) =>
+                                                        mailboxForm.setData(
+                                                            'email',
+                                                            e.target.value,
+                                                        )
+                                                    }
                                                     placeholder="user"
                                                     className="w-40"
                                                     required
                                                 />
-                                                <span className="text-sm text-muted-foreground">@{mailDomain.domain}</span>
+                                                <span className="text-sm text-muted-foreground">
+                                                    @{mailDomain.domain}
+                                                </span>
                                             </div>
-                                            <InputError message={mailboxForm.errors.email} />
+                                            <InputError
+                                                message={
+                                                    mailboxForm.errors.email
+                                                }
+                                            />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="mailbox-password">Password</Label>
+                                            <Label htmlFor="mailbox-password">
+                                                Password
+                                            </Label>
                                             <Input
                                                 id="mailbox-password"
                                                 type="password"
-                                                value={mailboxForm.data.password}
-                                                onChange={(e) => mailboxForm.setData('password', e.target.value)}
+                                                value={
+                                                    mailboxForm.data.password
+                                                }
+                                                onChange={(e) =>
+                                                    mailboxForm.setData(
+                                                        'password',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="Min 8 characters"
                                                 className="w-48"
                                                 required
                                             />
-                                            <InputError message={mailboxForm.errors.password} />
+                                            <InputError
+                                                message={
+                                                    mailboxForm.errors.password
+                                                }
+                                            />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="mailbox-quota">Quota (MB)</Label>
+                                            <Label htmlFor="mailbox-quota">
+                                                Quota (MB)
+                                            </Label>
                                             <Input
                                                 id="mailbox-quota"
                                                 type="number"
-                                                value={mailboxForm.data.quota_mb}
-                                                onChange={(e) => mailboxForm.setData('quota_mb', e.target.value)}
+                                                value={
+                                                    mailboxForm.data.quota_mb
+                                                }
+                                                onChange={(e) =>
+                                                    mailboxForm.setData(
+                                                        'quota_mb',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 className="w-28"
                                             />
-                                            <InputError message={mailboxForm.errors.quota_mb} />
+                                            <InputError
+                                                message={
+                                                    mailboxForm.errors.quota_mb
+                                                }
+                                            />
                                         </div>
-                                        <LoadingButton type="submit" loading={mailboxForm.processing}>
+                                        <LoadingButton
+                                            type="submit"
+                                            loading={mailboxForm.processing}
+                                        >
                                             Add
                                         </LoadingButton>
                                     </form>
@@ -533,7 +728,9 @@ return;
 
                             {!isActive && !isNoneMode && (
                                 <p className="text-sm text-yellow-600 dark:text-yellow-400">
-                                    Mail server is provisioning. Mailbox creation will be available once the server is active.
+                                    Mail server is provisioning. Mailbox
+                                    creation will be available once the server
+                                    is active.
                                 </p>
                             )}
                         </CardContent>
@@ -544,7 +741,9 @@ return;
                 {!isNoneMode && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Aliases</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Aliases
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <Table>
@@ -552,21 +751,30 @@ return;
                                     <TableRow>
                                         <TableHead>Source</TableHead>
                                         <TableHead>Destination</TableHead>
-                                        <TableHead className="text-right">Actions</TableHead>
+                                        <TableHead className="text-right">
+                                            Actions
+                                        </TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {mailDomain.mail_aliases.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                                            <TableCell
+                                                colSpan={3}
+                                                className="py-8 text-center text-muted-foreground"
+                                            >
                                                 No aliases yet.
                                             </TableCell>
                                         </TableRow>
                                     )}
                                     {mailDomain.mail_aliases.map((alias) => (
                                         <TableRow key={alias.id}>
-                                            <TableCell className="font-mono font-medium">{alias.source}</TableCell>
-                                            <TableCell className="font-mono text-muted-foreground">{alias.destination}</TableCell>
+                                            <TableCell className="font-mono font-medium">
+                                                {alias.source}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-muted-foreground">
+                                                {alias.destination}
+                                            </TableCell>
                                             <TableCell className="text-right">
                                                 <ConfirmModal
                                                     title="Delete alias"
@@ -574,11 +782,18 @@ return;
                                                     confirmLabel="Delete"
                                                     variant="destructive"
                                                     trigger={
-                                                        <Button variant="ghost" size="sm">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                        >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
                                                     }
-                                                    onConfirm={() => handleDeleteAlias(alias.id)}
+                                                    onConfirm={() =>
+                                                        handleDeleteAlias(
+                                                            alias.id,
+                                                        )
+                                                    }
                                                 />
                                             </TableCell>
                                         </TableRow>
@@ -588,34 +803,66 @@ return;
 
                             {canManageMail && (
                                 <div className="border-t border-border pt-6">
-                                    <h3 className="text-sm font-medium mb-4">Add Alias</h3>
-                                    <form onSubmit={handleAddAlias} className="flex items-end gap-3">
+                                    <h3 className="mb-4 text-sm font-medium">
+                                        Add Alias
+                                    </h3>
+                                    <form
+                                        onSubmit={handleAddAlias}
+                                        className="flex items-end gap-3"
+                                    >
                                         <div className="grid gap-2">
-                                            <Label htmlFor="alias-source">Source</Label>
+                                            <Label htmlFor="alias-source">
+                                                Source
+                                            </Label>
                                             <Input
                                                 id="alias-source"
                                                 value={aliasForm.data.source}
-                                                onChange={(e) => aliasForm.setData('source', e.target.value)}
+                                                onChange={(e) =>
+                                                    aliasForm.setData(
+                                                        'source',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder={`info@${mailDomain.domain}`}
                                                 className="w-56"
                                                 required
                                             />
-                                            <InputError message={aliasForm.errors.source} />
+                                            <InputError
+                                                message={
+                                                    aliasForm.errors.source
+                                                }
+                                            />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="alias-destination">Destination</Label>
+                                            <Label htmlFor="alias-destination">
+                                                Destination
+                                            </Label>
                                             <Input
                                                 id="alias-destination"
                                                 type="email"
-                                                value={aliasForm.data.destination}
-                                                onChange={(e) => aliasForm.setData('destination', e.target.value)}
+                                                value={
+                                                    aliasForm.data.destination
+                                                }
+                                                onChange={(e) =>
+                                                    aliasForm.setData(
+                                                        'destination',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="user@example.com"
                                                 className="w-56"
                                                 required
                                             />
-                                            <InputError message={aliasForm.errors.destination} />
+                                            <InputError
+                                                message={
+                                                    aliasForm.errors.destination
+                                                }
+                                            />
                                         </div>
-                                        <LoadingButton type="submit" loading={aliasForm.processing}>
+                                        <LoadingButton
+                                            type="submit"
+                                            loading={aliasForm.processing}
+                                        >
                                             Add
                                         </LoadingButton>
                                     </form>
@@ -631,8 +878,14 @@ return;
                         <CardContent className="py-8">
                             <div className="text-center text-muted-foreground">
                                 <Mail className="mx-auto mb-3 h-8 w-8 opacity-50" />
-                                <p className="text-sm">Mail services are disabled for this domain.</p>
-                                <p className="text-xs mt-1">Switch to Standard or Full mode to enable mailboxes, aliases, and email sending/receiving.</p>
+                                <p className="text-sm">
+                                    Mail services are disabled for this domain.
+                                </p>
+                                <p className="mt-1 text-xs">
+                                    Switch to Standard or Full mode to enable
+                                    mailboxes, aliases, and email
+                                    sending/receiving.
+                                </p>
                             </div>
                         </CardContent>
                     </Card>
@@ -642,44 +895,65 @@ return;
     );
 }
 
-function DnsRecord({ type, name, value }: { type: string; name: string; value: string }) {
+function DnsRecord({
+    type,
+    name,
+    value,
+}: {
+    type: string;
+    name: string;
+    value: string;
+}) {
     return (
         <div className="rounded-md border border-border bg-muted p-3">
-            <div className="flex items-center gap-2 mb-1">
-                <Badge variant="outline" className="text-xs">{type}</Badge>
-                <span className="text-sm font-mono font-medium">{name}</span>
+            <div className="mb-1 flex items-center gap-2">
+                <Badge variant="outline" className="text-xs">
+                    {type}
+                </Badge>
+                <span className="font-mono text-sm font-medium">{name}</span>
             </div>
-            <code className="text-xs font-mono text-muted-foreground break-all">{value}</code>
+            <code className="font-mono text-xs break-all text-muted-foreground">
+                {value}
+            </code>
         </div>
     );
 }
 
 function StatusBadge({ status }: { status: string }) {
-    const styles: Record<string, string> = {
-        active: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
-        provisioning: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
-        pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
-        failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-    };
+    const variant =
+        status === 'active'
+            ? 'active'
+            : status === 'failed'
+              ? 'failed'
+              : 'pending';
 
-    return <Badge className={styles[status] ?? styles.pending}>{status}</Badge>;
+    return (
+        <Badge variant={variant as 'active' | 'failed' | 'pending'}>
+            {status}
+        </Badge>
+    );
 }
 
 function MailboxStatusBadge({ status }: { status: string }) {
-    const styles: Record<string, string> = {
-        active: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
-        provisioning: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
-        failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-    };
-
     if (status === 'provisioning') {
         return (
-            <Badge className={styles.provisioning}>
+            <Badge variant="pending">
                 <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                 provisioning
             </Badge>
         );
     }
 
-    return <Badge className={styles[status] ?? 'border-gray-500/30'}>{status}</Badge>;
+    const variant =
+        status === 'active'
+            ? 'active'
+            : status === 'failed'
+              ? 'failed'
+              : 'inactive';
+
+    return (
+        <Badge variant={variant as 'active' | 'failed' | 'inactive'}>
+            {status}
+        </Badge>
+    );
 }

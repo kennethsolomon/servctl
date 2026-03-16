@@ -2,7 +2,13 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -43,9 +49,15 @@ export default function EditProject({ project }: { project: Project }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${project.name} — Settings`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Project Settings</h1>
-                    <p className="text-sm text-muted-foreground">Update your project configuration.</p>
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Project Settings
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Update your project configuration.
+                        </p>
+                    </div>
                 </div>
 
                 {flash?.message && (
@@ -57,7 +69,9 @@ export default function EditProject({ project }: { project: Project }) {
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Project Details</CardTitle>
-                        <CardDescription>General project information.</CardDescription>
+                        <CardDescription>
+                            General project information.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
@@ -66,7 +80,9 @@ export default function EditProject({ project }: { project: Project }) {
                                 <Input
                                     id="name"
                                     value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('name', e.target.value)
+                                    }
                                     required
                                 />
                                 <InputError message={errors.name} />
@@ -77,36 +93,51 @@ export default function EditProject({ project }: { project: Project }) {
                                 <Textarea
                                     id="description"
                                     value={data.description}
-                                    onChange={(e) => setData('description', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('description', e.target.value)
+                                    }
                                     rows={3}
                                 />
                                 <InputError message={errors.description} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="repository">Repository URL</Label>
+                                <Label htmlFor="repository">
+                                    Repository URL
+                                </Label>
                                 <Input
                                     id="repository"
                                     value={data.repository}
-                                    onChange={(e) => setData('repository', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('repository', e.target.value)
+                                    }
                                     placeholder="https://github.com/user/repo"
                                 />
                                 <InputError message={errors.repository} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="default_branch">Default Branch</Label>
+                                <Label htmlFor="default_branch">
+                                    Default Branch
+                                </Label>
                                 <Input
                                     id="default_branch"
                                     value={data.default_branch}
-                                    onChange={(e) => setData('default_branch', e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'default_branch',
+                                            e.target.value,
+                                        )
+                                    }
                                 />
                                 <InputError message={errors.default_branch} />
                             </div>
 
                             <div className="flex items-center gap-3 pt-2">
                                 <Button variant="outline" asChild>
-                                    <Link href={`/projects/${project.id}`}>Cancel</Link>
+                                    <Link href={`/projects/${project.id}`}>
+                                        Cancel
+                                    </Link>
                                 </Button>
                                 <Button type="submit" disabled={processing}>
                                     Save Changes

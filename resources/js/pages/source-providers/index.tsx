@@ -1,7 +1,13 @@
 import { Head, router } from '@inertiajs/react';
 import { Github, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -25,7 +31,11 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Source Providers', href: '/source-providers' },
 ];
 
-export default function SourceProvidersIndex({ providers }: { providers: SourceProvider[] }) {
+export default function SourceProvidersIndex({
+    providers,
+}: {
+    providers: SourceProvider[];
+}) {
     function disconnect(id: number) {
         router.delete(`/source-providers/${id}`);
     }
@@ -34,15 +44,24 @@ export default function SourceProvidersIndex({ providers }: { providers: SourceP
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Source Providers" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Source Providers</h1>
-                    <p className="text-sm text-muted-foreground">Connect your Git accounts to browse and select repositories.</p>
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Source Providers
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Connect your Git accounts to browse and select
+                            repositories.
+                        </p>
+                    </div>
                 </div>
 
                 <Card>
                     <CardHeader>
                         <CardTitle>Connected Accounts</CardTitle>
-                        <CardDescription>Your linked source control providers.</CardDescription>
+                        <CardDescription>
+                            Your linked source control providers.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="p-0">
                         <Table>
@@ -51,14 +70,20 @@ export default function SourceProvidersIndex({ providers }: { providers: SourceP
                                     <TableHead>Provider</TableHead>
                                     <TableHead>Account</TableHead>
                                     <TableHead>Username</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">
+                                        Actions
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {providers.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                                            No accounts connected yet. Connect GitHub below.
+                                        <TableCell
+                                            colSpan={4}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
+                                            No accounts connected yet. Connect
+                                            GitHub below.
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -78,7 +103,9 @@ export default function SourceProvidersIndex({ providers }: { providers: SourceP
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
-                                                onClick={() => disconnect(provider.id)}
+                                                onClick={() =>
+                                                    disconnect(provider.id)
+                                                }
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
@@ -93,7 +120,10 @@ export default function SourceProvidersIndex({ providers }: { providers: SourceP
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Connect Provider</CardTitle>
-                        <CardDescription>Link a Git provider to browse repositories when creating sites.</CardDescription>
+                        <CardDescription>
+                            Link a Git provider to browse repositories when
+                            creating sites.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Button asChild>

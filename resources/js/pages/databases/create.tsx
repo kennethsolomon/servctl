@@ -2,7 +2,13 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -42,27 +48,43 @@ export default function CreateDatabase({ servers }: { servers: Server[] }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Database" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Create Database</h1>
-                    <p className="text-sm text-muted-foreground">Create a new database on one of your servers.</p>
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Create Database
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Create a new database on one of your servers.
+                        </p>
+                    </div>
                 </div>
 
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Database Details</CardTitle>
-                        <CardDescription>Configure your new database.</CardDescription>
+                        <CardDescription>
+                            Configure your new database.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="server_id">Server</Label>
-                                <Select value={data.server_id} onValueChange={(value) => setData('server_id', value)}>
+                                <Select
+                                    value={data.server_id}
+                                    onValueChange={(value) =>
+                                        setData('server_id', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select a server" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {servers.map((server) => (
-                                            <SelectItem key={server.id} value={String(server.id)}>
+                                            <SelectItem
+                                                key={server.id}
+                                                value={String(server.id)}
+                                            >
                                                 {server.name} ({server.ip})
                                             </SelectItem>
                                         ))}
@@ -76,7 +98,9 @@ export default function CreateDatabase({ servers }: { servers: Server[] }) {
                                 <Input
                                     id="name"
                                     value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('name', e.target.value)
+                                    }
                                     placeholder="my_database"
                                     required
                                 />
@@ -85,13 +109,22 @@ export default function CreateDatabase({ servers }: { servers: Server[] }) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="type">Type</Label>
-                                <Select value={data.type} onValueChange={(value) => setData('type', value)}>
+                                <Select
+                                    value={data.type}
+                                    onValueChange={(value) =>
+                                        setData('type', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select database type" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="mysql">MySQL</SelectItem>
-                                        <SelectItem value="postgresql">PostgreSQL</SelectItem>
+                                        <SelectItem value="mysql">
+                                            MySQL
+                                        </SelectItem>
+                                        <SelectItem value="postgresql">
+                                            PostgreSQL
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.type} />

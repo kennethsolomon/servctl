@@ -1,9 +1,15 @@
 import { Head } from '@inertiajs/react';
-import { Loader2, Terminal as TerminalIcon, Trash2, Download } from 'lucide-react';
+import {
+    Loader2,
+    Terminal as TerminalIcon,
+    Trash2,
+    Download,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { getCsrfToken } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 type Server = {
@@ -22,19 +28,10 @@ type HistoryEntry = {
     timestamp: string;
 };
 
-function getCsrfToken(): string {
-    const token = document.cookie
-        .split('; ')
-        .find((row) => row.startsWith('XSRF-TOKEN='))
-        ?.split('=')[1];
-
-    return token ? decodeURIComponent(token) : '';
-}
-
 function formatDuration(ms: number): string {
     if (ms < 1000) {
-return `${ms}ms`;
-}
+        return `${ms}ms`;
+    }
 
     return `${(ms / 1000).toFixed(1)}s`;
 }
@@ -62,9 +59,11 @@ export default function ServerTerminal({ server }: { server: Server }) {
             const saved = sessionStorage.getItem(storageKey);
 
             if (saved) {
-return JSON.parse(saved);
-}
-        } catch { /* sessionStorage unavailable */ }
+                return JSON.parse(saved);
+            }
+        } catch {
+            /* sessionStorage unavailable */
+        }
 
         return null;
     }
@@ -72,8 +71,12 @@ return JSON.parse(saved);
     const saved = loadState();
 
     const [command, setCommand] = useState('');
-    const [history, setHistory] = useState<HistoryEntry[]>(saved?.history ?? []);
-    const [commandHistory, setCommandHistory] = useState<string[]>(saved?.commandHistory ?? []);
+    const [history, setHistory] = useState<HistoryEntry[]>(
+        saved?.history ?? [],
+    );
+    const [commandHistory, setCommandHistory] = useState<string[]>(
+        saved?.commandHistory ?? [],
+    );
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [running, setRunning] = useState(false);
     const [runningCommand, setRunningCommand] = useState('');
@@ -90,8 +93,13 @@ return JSON.parse(saved);
     // Persist to sessionStorage
     useEffect(() => {
         try {
-            sessionStorage.setItem(storageKey, JSON.stringify({ history, commandHistory, cwd }));
-        } catch { /* sessionStorage unavailable */ }
+            sessionStorage.setItem(
+                storageKey,
+                JSON.stringify({ history, commandHistory, cwd }),
+            );
+        } catch {
+            /* sessionStorage unavailable */
+        }
     }, [history, commandHistory, cwd, storageKey]);
 
     useEffect(() => {
@@ -108,8 +116,8 @@ return JSON.parse(saved);
         cmd = cmd.trim();
 
         if (!cmd || running) {
-return;
-}
+            return;
+        }
 
         setCommand('');
         setRunning(true);
@@ -117,8 +125,8 @@ return;
         setCommandHistory((prev) => {
             // Deduplicate consecutive
             if (prev[prev.length - 1] === cmd) {
-return prev;
-}
+                return prev;
+            }
 
             return [...prev, cmd];
         });
@@ -127,8 +135,13 @@ return prev;
         const startTime = performance.now();
 
         try {
-            // Track cwd: prepend cd to the actual command if user changed dirs
-            const fullCmd = cwd !== '~' ? `cd ${cwd} && ${cmd} && pwd` : `${cmd} && pwd`;
+            // Track cwd: prepend cd to the actual command if user changed dirs.
+            // Shell-quote cwd to prevent injection via server-returned paths.
+            const quotedCwd = `'${cwd.replace(/'/g, "'\\''")}'`;
+            const fullCmd =
+                cwd !== '~'
+                    ? `cd ${quotedCwd} && ${cmd} && pwd`
+                    : `${cmd} && pwd`;
 
             const response = await fetch(`/servers/${server.id}/terminal`, {
                 method: 'POST',
@@ -152,7 +165,13 @@ return prev;
                 const lines = output.trimEnd().split('\n');
                 const lastLine = lines[lines.length - 1];
 
-                if (lastLine.startsWith('/') && !cmd.startsWith('cat ') && !cmd.startsWith('echo ')) {
+                // Only accept absolute paths with no shell metacharacters
+                if (
+                    lastLine.startsWith('/') &&
+                    !cmd.startsWith('cat ') &&
+                    !cmd.startsWith('echo ') &&
+                    !/[;&|`$<>\\!"{}()*?[\]]/.test(lastLine)
+                ) {
                     setCwd(lastLine);
                     output = lines.slice(0, -1).join('\n');
                 }
@@ -169,7 +188,13 @@ return prev;
 
             setHistory((prev) => [
                 ...prev,
-                { command: cmd, output, exit_code: exitCode, duration, timestamp: now() },
+                {
+                    command: cmd,
+                    output,
+                    exit_code: exitCode,
+                    duration,
+                    timestamp: now(),
+                },
             ]);
         } catch {
             setHistory((prev) => [
@@ -199,18 +224,21 @@ return prev;
             e.preventDefault();
 
             if (commandHistory.length === 0) {
-return;
-}
+                return;
+            }
 
-            const newIndex = historyIndex === -1 ? commandHistory.length - 1 : Math.max(0, historyIndex - 1);
+            const newIndex =
+                historyIndex === -1
+                    ? commandHistory.length - 1
+                    : Math.max(0, historyIndex - 1);
             setHistoryIndex(newIndex);
             setCommand(commandHistory[newIndex]);
         } else if (e.key === 'ArrowDown') {
             e.preventDefault();
 
             if (historyIndex === -1) {
-return;
-}
+                return;
+            }
 
             const newIndex = historyIndex + 1;
 
@@ -227,12 +255,16 @@ return;
             setCommandHistory([]);
             setCwd('~');
             sessionStorage.removeItem(storageKey);
-        } else if (e.key === 'c' && e.ctrlKey && !window.getSelection()?.toString()) {
+        } else if (
+            e.key === 'c' &&
+            e.ctrlKey &&
+            !window.getSelection()?.toString()
+        ) {
             e.preventDefault();
 
             if (running) {
-return;
-}
+                return;
+            }
 
             setCommand('');
         } else if (e.key === 'Tab') {
@@ -241,11 +273,13 @@ return;
             const partial = command.trim();
 
             if (partial) {
-                const match = QUICK_COMMANDS.find((qc) => qc.cmd.startsWith(partial));
+                const match = QUICK_COMMANDS.find((qc) =>
+                    qc.cmd.startsWith(partial),
+                );
 
                 if (match) {
-setCommand(match.cmd);
-}
+                    setCommand(match.cmd);
+                }
             }
         }
     }
@@ -269,30 +303,41 @@ setCommand(match.cmd);
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Terminal — ${server.name}`} />
-            <div className="flex h-full flex-1 flex-col p-6 gap-3">
+            <div className="flex h-full flex-1 flex-col gap-3 p-6">
                 {/* Header */}
-                <div className="flex items-center justify-between">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
                         <TerminalIcon className="h-5 w-5 text-muted-foreground" />
                         <div>
-                            <h1 className="text-lg font-semibold">Terminal</h1>
-                            <p className="text-xs text-muted-foreground">
+                            <h1 className="text-3xl font-bold tracking-tight">
+                                Terminal
+                            </h1>
+                            <p className="mt-1 text-xs text-muted-foreground">
                                 {server.ssh_user}@{server.ip}
                                 {server.os ? ` — ${server.os}` : ''}
                             </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" onClick={handleExport} disabled={history.length === 0}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleExport}
+                            disabled={history.length === 0}
+                        >
                             <Download className="mr-1.5 h-3.5 w-3.5" />
                             Export
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => {
-                            setHistory([]);
-                            setCommandHistory([]);
-                            setCwd('~');
-                            sessionStorage.removeItem(storageKey);
-                        }}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                                setHistory([]);
+                                setCommandHistory([]);
+                                setCwd('~');
+                                sessionStorage.removeItem(storageKey);
+                            }}
+                        >
                             <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                             Clear
                         </Button>
@@ -300,14 +345,16 @@ setCommand(match.cmd);
                 </div>
 
                 {/* Quick commands */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs text-muted-foreground mr-1">Quick:</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 text-xs text-muted-foreground">
+                        Quick:
+                    </span>
                     {QUICK_COMMANDS.map((qc) => (
                         <button
                             key={qc.label}
                             onClick={() => executeCommand(qc.cmd)}
                             disabled={running}
-                            className="rounded border border-border bg-muted/50 px-2 py-0.5 text-xs font-mono text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+                            className="rounded border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
                         >
                             {qc.label}
                         </button>
@@ -317,46 +364,92 @@ setCommand(match.cmd);
                 {/* Terminal */}
                 <div
                     ref={terminalRef}
-                    className="flex-1 overflow-y-auto rounded-lg bg-[#0a0a0a] p-4 font-mono text-[13px] leading-[1.6] border border-border min-h-0"
+                    className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border bg-[#0a0a0a] p-4 font-mono text-[13px] leading-[1.6]"
                     onClick={() => inputRef.current?.focus()}
                 >
                     {/* Welcome */}
                     {history.length === 0 && !running && (
-                        <div className="text-muted-foreground mb-4 space-y-1">
-                            <div className="text-green-500 font-bold">servctl terminal</div>
-                            <div>Connected to <span className="text-green-400 font-medium">{server.name}</span> ({server.ip})</div>
-                            {server.os && <div className="text-xs">{server.os}</div>}
-                            <div className="text-xs mt-2 border-t border-border/30 pt-2">
-                                <span className="text-muted-foreground/70">Shortcuts: </span>
-                                <span className="text-muted-foreground/50">Arrow Up/Down</span> history
-                                <span className="text-muted-foreground/30"> | </span>
-                                <span className="text-muted-foreground/50">Ctrl+L</span> clear
-                                <span className="text-muted-foreground/30"> | </span>
-                                <span className="text-muted-foreground/50">Ctrl+C</span> cancel input
-                                <span className="text-muted-foreground/30"> | </span>
-                                <span className="text-muted-foreground/50">Tab</span> autocomplete
+                        <div className="mb-4 space-y-1 text-muted-foreground">
+                            <div className="font-bold text-[var(--primary-bright)]">
+                                servctl terminal
+                            </div>
+                            <div>
+                                Connected to{' '}
+                                <span className="font-medium text-green-400">
+                                    {server.name}
+                                </span>{' '}
+                                ({server.ip})
+                            </div>
+                            {server.os && (
+                                <div className="text-xs">{server.os}</div>
+                            )}
+                            <div className="mt-2 border-t border-border/30 pt-2 text-xs">
+                                <span className="text-muted-foreground/70">
+                                    Shortcuts:{' '}
+                                </span>
+                                <span className="text-muted-foreground/50">
+                                    Arrow Up/Down
+                                </span>{' '}
+                                history
+                                <span className="text-muted-foreground/30">
+                                    {' '}
+                                    |{' '}
+                                </span>
+                                <span className="text-muted-foreground/50">
+                                    Ctrl+L
+                                </span>{' '}
+                                clear
+                                <span className="text-muted-foreground/30">
+                                    {' '}
+                                    |{' '}
+                                </span>
+                                <span className="text-muted-foreground/50">
+                                    Ctrl+C
+                                </span>{' '}
+                                cancel input
+                                <span className="text-muted-foreground/30">
+                                    {' '}
+                                    |{' '}
+                                </span>
+                                <span className="text-muted-foreground/50">
+                                    Tab
+                                </span>{' '}
+                                autocomplete
                             </div>
                         </div>
                     )}
 
                     {/* History */}
                     {history.map((entry, i) => (
-                        <div key={i} className="mb-2 group">
+                        <div key={i} className="group mb-2">
                             <div className="flex items-baseline">
                                 <span className="text-green-500">{prompt}</span>
-                                <span className="text-muted-foreground/60">:</span>
-                                <span className="text-blue-400">{shortCwd}</span>
-                                <span className="text-muted-foreground/60">$ </span>
-                                <span className="text-foreground">{entry.command}</span>
-                                <span className="ml-auto text-[10px] text-muted-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity pl-4 shrink-0">
-                                    {entry.timestamp} · {formatDuration(entry.duration)}
+                                <span className="text-muted-foreground/60">
+                                    :
+                                </span>
+                                <span className="text-blue-400">
+                                    {shortCwd}
+                                </span>
+                                <span className="text-muted-foreground/60">
+                                    ${' '}
+                                </span>
+                                <span className="text-foreground">
+                                    {entry.command}
+                                </span>
+                                <span className="ml-auto shrink-0 pl-4 text-[10px] text-muted-foreground/40 opacity-0 transition-opacity group-hover:opacity-100">
+                                    {entry.timestamp} ·{' '}
+                                    {formatDuration(entry.duration)}
                                     {entry.exit_code !== 0 && (
-                                        <span className="text-red-500 ml-1">exit {entry.exit_code}</span>
+                                        <span className="ml-1 text-red-500">
+                                            exit {entry.exit_code}
+                                        </span>
                                     )}
                                 </span>
                             </div>
                             {entry.output && (
-                                <pre className={`whitespace-pre-wrap break-words mt-0.5 text-[12px] leading-[1.5] ${entry.exit_code !== 0 ? 'text-red-400' : 'text-muted-foreground/80'}`}>
+                                <pre
+                                    className={`mt-0.5 text-[12px] leading-[1.5] break-words whitespace-pre-wrap ${entry.exit_code !== 0 ? 'text-red-400' : 'text-muted-foreground/80'}`}
+                                >
                                     {entry.output}
                                 </pre>
                             )}
@@ -368,21 +461,34 @@ setCommand(match.cmd);
                         <div className="mb-2">
                             <div className="flex items-baseline">
                                 <span className="text-green-500">{prompt}</span>
-                                <span className="text-muted-foreground/60">:</span>
-                                <span className="text-blue-400">{shortCwd}</span>
-                                <span className="text-muted-foreground/60">$ </span>
-                                <span className="text-foreground">{runningCommand}</span>
+                                <span className="text-muted-foreground/60">
+                                    :
+                                </span>
+                                <span className="text-blue-400">
+                                    {shortCwd}
+                                </span>
+                                <span className="text-muted-foreground/60">
+                                    ${' '}
+                                </span>
+                                <span className="text-foreground">
+                                    {runningCommand}
+                                </span>
                             </div>
-                            <div className="flex items-center gap-2 mt-1 ml-1">
+                            <div className="mt-1 ml-1 flex items-center gap-2">
                                 <Loader2 className="h-3 w-3 animate-spin text-yellow-500" />
-                                <span className="text-xs text-yellow-500/70">executing...</span>
+                                <span className="text-xs text-yellow-500/70">
+                                    executing...
+                                </span>
                             </div>
                         </div>
                     )}
 
                     {/* Input */}
                     {!running && (
-                        <form onSubmit={handleSubmit} className="flex items-baseline">
+                        <form
+                            onSubmit={handleSubmit}
+                            className="flex items-baseline"
+                        >
                             <span className="text-green-500">{prompt}</span>
                             <span className="text-muted-foreground/60">:</span>
                             <span className="text-blue-400">{shortCwd}</span>
@@ -393,7 +499,7 @@ setCommand(match.cmd);
                                 value={command}
                                 onChange={(e) => setCommand(e.target.value)}
                                 onKeyDown={handleKeyDown}
-                                className="flex-1 bg-transparent text-foreground outline-none caret-green-500"
+                                className="flex-1 bg-transparent text-foreground caret-green-500 outline-none"
                                 autoComplete="off"
                                 spellCheck={false}
                                 autoFocus
@@ -403,9 +509,15 @@ setCommand(match.cmd);
                 </div>
 
                 {/* Status bar */}
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground/50 font-mono px-1">
-                    <span>{server.ssh_user}@{server.ip}:{shortCwd}</span>
-                    <span>{history.length} command{history.length !== 1 ? 's' : ''} · {commandHistory.length} in history</span>
+                <div className="flex items-center justify-between px-1 font-mono text-[10px] text-muted-foreground/50">
+                    <span>
+                        {server.ssh_user}@{server.ip}:{shortCwd}
+                    </span>
+                    <span>
+                        {history.length} command
+                        {history.length !== 1 ? 's' : ''} ·{' '}
+                        {commandHistory.length} in history
+                    </span>
                 </div>
             </div>
         </AppLayout>

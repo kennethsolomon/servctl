@@ -26,6 +26,8 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
+import type { Status as DotStatus } from '@/components/status-dot';
+import { StatusDot } from '@/components/status-dot';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,6 +56,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { getCsrfToken, isSafeUrl } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
 type Deployment = {
@@ -142,22 +145,22 @@ function isIpAddress(value: string): boolean {
     return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value);
 }
 
-const statusColor: Record<string, string> = {
-    active: 'bg-green-500',
-    online: 'bg-green-500',
-    pending: 'bg-yellow-500',
-    failed: 'bg-red-500',
+type BadgeVariant = 'active' | 'failed' | 'pending' | 'inactive';
+const badgeVariantMap: Record<string, BadgeVariant> = {
+    active: 'active',
+    online: 'active',
+    success: 'active',
+    pending: 'pending',
+    running: 'pending',
+    provisioning: 'pending',
+    failed: 'failed',
+    inactive: 'inactive',
+    offline: 'inactive',
 };
 
-const statusBadgeVariant: Record<string, string> = {
-    success:
-        'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
-    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-    pending:
-        'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
-    running:
-        'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400',
-};
+function toBadgeVariant(status: string): BadgeVariant {
+    return badgeVariantMap[status] ?? 'inactive';
+}
 
 function formatDuration(seconds: number | null): string {
     if (seconds == null) {
@@ -227,6 +230,10 @@ export default function SiteShow({
         try {
             const res = await fetch(
                 `/projects/${project.id}/databases/${linkedDatabase.id}/credentials`,
+                {
+                    headers: { 'X-XSRF-TOKEN': getCsrfToken() },
+                    credentials: 'same-origin',
+                },
             );
 
             if (res.ok) {
@@ -234,6 +241,8 @@ export default function SiteShow({
                 setSiteCredentials(data);
                 setShowPassword(true);
             }
+        } catch {
+            // JSON parse error or network error — loading resets via finally
         } finally {
             setLoadingSiteCredentials(false);
         }
@@ -275,15 +284,15 @@ export default function SiteShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={siteLabel} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold tracking-tight">
+                        <h1 className="font-mono text-3xl font-bold tracking-tight">
                             {siteLabel}
                         </h1>
-                        <div
-                            className={`h-2.5 w-2.5 rounded-full ${statusColor[site.status] ?? 'bg-gray-500'}`}
-                        />
-                        <Badge variant="outline">{site.status}</Badge>
+                        <StatusDot status={site.status as DotStatus} />
+                        <Badge variant={toBadgeVariant(site.status)}>
+                            {site.status}
+                        </Badge>
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -377,14 +386,20 @@ export default function SiteShow({
                                     <Globe className="h-4 w-4 text-blue-500" />
                                     <span>
                                         Your site is accessible at{' '}
-                                        <a
-                                            href={site.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="font-mono text-blue-600 hover:underline dark:text-blue-400"
-                                        >
-                                            {site.url}
-                                        </a>
+                                        {isSafeUrl(site.url) ? (
+                                            <a
+                                                href={site.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="font-mono text-blue-600 hover:underline dark:text-blue-400"
+                                            >
+                                                {site.url}
+                                            </a>
+                                        ) : (
+                                            <span className="font-mono">
+                                                {site.url}
+                                            </span>
+                                        )}
                                     </span>
                                 </div>
                                 <p className="pl-6 text-xs text-muted-foreground">
@@ -480,14 +495,20 @@ export default function SiteShow({
                         {hasCustomDomain && site.ssl_status === 'active' && (
                             <div className="flex items-center gap-2 text-sm">
                                 <Lock className="h-4 w-4 text-green-500" />
-                                <a
-                                    href={site.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="font-mono text-green-600 hover:underline dark:text-green-400"
-                                >
-                                    {site.url}
-                                </a>
+                                {isSafeUrl(site.url) ? (
+                                    <a
+                                        href={site.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-mono text-green-600 hover:underline dark:text-green-400"
+                                    >
+                                        {site.url}
+                                    </a>
+                                ) : (
+                                    <span className="font-mono">
+                                        {site.url}
+                                    </span>
+                                )}
                                 <span className="text-muted-foreground">
                                     -- SSL active
                                 </span>
@@ -699,8 +720,10 @@ export default function SiteShow({
                                         }
                                     >
                                         <TableCell>
-                                            <div
-                                                className={`h-2 w-2 rounded-full ${statusColor[deployment.status] ?? 'bg-gray-500'}`}
+                                            <StatusDot
+                                                status={
+                                                    deployment.status as DotStatus
+                                                }
                                             />
                                         </TableCell>
                                         <TableCell className="font-mono text-muted-foreground">
@@ -723,11 +746,13 @@ export default function SiteShow({
                                             {formatDate(deployment.deployed_at)}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <span
-                                                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusBadgeVariant[deployment.status] ?? ''}`}
+                                            <Badge
+                                                variant={toBadgeVariant(
+                                                    deployment.status,
+                                                )}
                                             >
                                                 {deployment.status}
-                                            </span>
+                                            </Badge>
                                         </TableCell>
                                     </TableRow>
                                 ))}

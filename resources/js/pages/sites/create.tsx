@@ -2,7 +2,13 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -45,27 +51,43 @@ export default function CreateSite({ servers }: { servers: Server[] }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Site" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Create Site</h1>
-                    <p className="text-sm text-muted-foreground">Deploy a new site to one of your servers.</p>
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Create Site
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Deploy a new site to one of your servers.
+                        </p>
+                    </div>
                 </div>
 
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Site Details</CardTitle>
-                        <CardDescription>Configure your new site deployment.</CardDescription>
+                        <CardDescription>
+                            Configure your new site deployment.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="server_id">Server</Label>
-                                <Select value={data.server_id} onValueChange={(value) => setData('server_id', value)}>
+                                <Select
+                                    value={data.server_id}
+                                    onValueChange={(value) =>
+                                        setData('server_id', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select a server" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {servers.map((server) => (
-                                            <SelectItem key={server.id} value={String(server.id)}>
+                                            <SelectItem
+                                                key={server.id}
+                                                value={String(server.id)}
+                                            >
                                                 {server.name} ({server.ip})
                                             </SelectItem>
                                         ))}
@@ -75,43 +97,79 @@ export default function CreateSite({ servers }: { servers: Server[] }) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="domain" className="font-normal text-muted-foreground">Domain (optional)</Label>
+                                <Label
+                                    htmlFor="domain"
+                                    className="font-normal text-muted-foreground"
+                                >
+                                    Domain (optional)
+                                </Label>
                                 <Input
                                     id="domain"
                                     value={data.domain}
-                                    onChange={(e) => setData('domain', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('domain', e.target.value)
+                                    }
                                     placeholder="mysite.com"
                                     className="border-border/60"
                                 />
-                                <p className="text-xs text-muted-foreground">Leave blank to access your site via the server's IP address. You can add a domain later.</p>
+                                <p className="text-xs text-muted-foreground">
+                                    Leave blank to access your site via the
+                                    server's IP address. You can add a domain
+                                    later.
+                                </p>
                                 <InputError message={errors.domain} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="type">Type</Label>
-                                <Select value={data.type} onValueChange={(value) => setData('type', value)}>
+                                <Select
+                                    value={data.type}
+                                    onValueChange={(value) =>
+                                        setData('type', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select site type" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="laravel">Laravel</SelectItem>
-                                        <SelectItem value="laravel-echo">Laravel + Echo/Reverb</SelectItem>
-                                        <SelectItem value="nextjs">Next.js</SelectItem>
-                                        <SelectItem value="nuxtjs">Nuxt.js</SelectItem>
-                                        <SelectItem value="nodejs">Node.js</SelectItem>
-                                        <SelectItem value="static">Static Site</SelectItem>
+                                        <SelectItem value="laravel">
+                                            Laravel
+                                        </SelectItem>
+                                        <SelectItem value="laravel-echo">
+                                            Laravel + Echo/Reverb
+                                        </SelectItem>
+                                        <SelectItem value="nextjs">
+                                            Next.js
+                                        </SelectItem>
+                                        <SelectItem value="nuxtjs">
+                                            Nuxt.js
+                                        </SelectItem>
+                                        <SelectItem value="nodejs">
+                                            Node.js
+                                        </SelectItem>
+                                        <SelectItem value="static">
+                                            Static Site
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.type} />
                             </div>
 
-                            {(data.type === 'laravel' || data.type === 'laravel-echo') && (
+                            {(data.type === 'laravel' ||
+                                data.type === 'laravel-echo') && (
                                 <div className="grid gap-2">
-                                    <Label htmlFor="php_version">PHP Version</Label>
+                                    <Label htmlFor="php_version">
+                                        PHP Version
+                                    </Label>
                                     <Input
                                         id="php_version"
                                         value={data.php_version}
-                                        onChange={(e) => setData('php_version', e.target.value)}
+                                        onChange={(e) =>
+                                            setData(
+                                                'php_version',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="8.3"
                                     />
                                     <InputError message={errors.php_version} />
@@ -119,11 +177,15 @@ export default function CreateSite({ servers }: { servers: Server[] }) {
                             )}
 
                             <div className="grid gap-2">
-                                <Label htmlFor="repository">Repository URL (optional)</Label>
+                                <Label htmlFor="repository">
+                                    Repository URL (optional)
+                                </Label>
                                 <Input
                                     id="repository"
                                     value={data.repository}
-                                    onChange={(e) => setData('repository', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('repository', e.target.value)
+                                    }
                                     placeholder="https://github.com/user/repo"
                                 />
                                 <InputError message={errors.repository} />
@@ -134,7 +196,9 @@ export default function CreateSite({ servers }: { servers: Server[] }) {
                                 <Input
                                     id="branch"
                                     value={data.branch}
-                                    onChange={(e) => setData('branch', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('branch', e.target.value)
+                                    }
                                     placeholder="main"
                                 />
                                 <InputError message={errors.branch} />

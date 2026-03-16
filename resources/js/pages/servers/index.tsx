@@ -1,5 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
+import { StatusDot } from '@/components/status-dot';
+import type { Status } from '@/components/status-dot';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -27,19 +29,21 @@ type Server = {
     ram_usage?: number;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Servers', href: '/servers' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Servers', href: '/servers' }];
 
 export default function ServersIndex({ servers }: { servers: Server[] }) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Servers" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Servers</h1>
-                        <p className="text-sm text-muted-foreground">Manage and monitor your servers.</p>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Servers
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Manage and monitor your servers.
+                        </p>
                     </div>
                     <Button asChild>
                         <Link href="/servers/create">
@@ -54,39 +58,85 @@ export default function ServersIndex({ servers }: { servers: Server[] }) {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-10">Status</TableHead>
+                                    <TableHead className="w-10">
+                                        Status
+                                    </TableHead>
                                     <TableHead>Name</TableHead>
                                     <TableHead>IP Address</TableHead>
                                     <TableHead>Region</TableHead>
                                     <TableHead>Specs</TableHead>
-                                    <TableHead className="text-right">CPU%</TableHead>
-                                    <TableHead className="text-right">RAM%</TableHead>
+                                    <TableHead className="text-right">
+                                        CPU%
+                                    </TableHead>
+                                    <TableHead className="text-right">
+                                        RAM%
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {servers.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                                            No servers yet. Add your first server to get started.
+                                        <TableCell
+                                            colSpan={7}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
+                                            No servers yet. Add your first
+                                            server to get started.
                                         </TableCell>
                                     </TableRow>
                                 )}
                                 {servers.map((server) => (
-                                    <TableRow key={server.id} className="cursor-pointer" onClick={() => window.location.href = `/servers/${server.id}`}>
+                                    <TableRow
+                                        key={server.id}
+                                        className="cursor-pointer"
+                                        onClick={() =>
+                                            router.visit(
+                                                `/servers/${server.id}`,
+                                            )
+                                        }
+                                    >
                                         <TableCell>
-                                            <div className={`h-2 w-2 rounded-full ${server.status === 'active' || server.status === 'online' ? 'bg-green-500' : server.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'}`} />
+                                            <StatusDot
+                                                status={
+                                                    ([
+                                                        'active',
+                                                        'online',
+                                                        'pending',
+                                                        'failed',
+                                                        'offline',
+                                                        'inactive',
+                                                        'provisioning',
+                                                    ].includes(server.status)
+                                                        ? server.status
+                                                        : 'inactive') as Status
+                                                }
+                                            />
                                         </TableCell>
-                                        <TableCell className="font-medium font-mono">{server.name}</TableCell>
-                                        <TableCell className="font-mono text-muted-foreground">{server.ip}</TableCell>
-                                        <TableCell className="text-muted-foreground">{server.region ?? '-'}</TableCell>
+                                        <TableCell className="font-mono font-medium">
+                                            {server.name}
+                                        </TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">
+                                            {server.ip}
+                                        </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {server.cpu && server.ram ? `${server.cpu} vCPU \u00b7 ${server.ram} GB` : '-'}
+                                            {server.region ?? '-'}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {server.cpu && server.ram
+                                                ? `${server.cpu} vCPU \u00b7 ${server.ram} GB`
+                                                : '-'}
                                         </TableCell>
                                         <TableCell className="text-right font-mono">
-                                            {server.cpu_usage != null ? `${server.cpu_usage}%` : '-'}
+                                            {server.cpu_usage != null
+                                                ? `${server.cpu_usage}%`
+                                                : '-'}
                                         </TableCell>
-                                        <TableCell className={`text-right font-mono ${(server.ram_usage ?? 0) > 70 ? 'text-amber-500' : ''}`}>
-                                            {server.ram_usage != null ? `${server.ram_usage}%` : '-'}
+                                        <TableCell
+                                            className={`text-right font-mono ${(server.ram_usage ?? 0) > 70 ? 'text-amber-500' : ''}`}
+                                        >
+                                            {server.ram_usage != null
+                                                ? `${server.ram_usage}%`
+                                                : '-'}
                                         </TableCell>
                                     </TableRow>
                                 ))}

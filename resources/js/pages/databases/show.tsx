@@ -7,10 +7,22 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -60,24 +72,24 @@ type Database = {
 
 function formatBytes(bytes: number | null): string {
     if (bytes == null) {
-return '-';
-}
+        return '-';
+    }
 
     if (bytes < 1024) {
-return `${bytes} B`;
-}
+        return `${bytes} B`;
+    }
 
     if (bytes < 1024 * 1024) {
-return `${(bytes / 1024).toFixed(1)} KB`;
-}
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
 
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatDate(dateString: string | null): string {
     if (!dateString) {
-return '-';
-}
+        return '-';
+    }
 
     const date = new Date(dateString);
 
@@ -89,14 +101,13 @@ return '-';
     });
 }
 
-const statusColor: Record<string, string> = {
-    active: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
-    pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
-    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-    completed: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
-};
-
-export default function DatabaseShow({ database, sites }: { database: Database; sites: Site[] }) {
+export default function DatabaseShow({
+    database,
+    sites,
+}: {
+    database: Database;
+    sites: Site[];
+}) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [resetUserId, setResetUserId] = useState<number | null>(null);
     const [linkSiteOpen, setLinkSiteOpen] = useState(false);
@@ -138,15 +149,18 @@ export default function DatabaseShow({ database, sites }: { database: Database; 
         e.preventDefault();
 
         if (resetUserId == null) {
-return;
-}
+            return;
+        }
 
-        resetForm.post(`/databases/${database.id}/users/${resetUserId}/reset-password`, {
-            onSuccess: () => {
-                resetForm.reset();
-                setResetUserId(null);
+        resetForm.post(
+            `/databases/${database.id}/users/${resetUserId}/reset-password`,
+            {
+                onSuccess: () => {
+                    resetForm.reset();
+                    setResetUserId(null);
+                },
             },
-        });
+        );
     }
 
     function handleBackup() {
@@ -171,20 +185,38 @@ return;
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={database.name} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold tracking-tight font-mono">{database.name}</h1>
+                        <h1 className="font-mono text-3xl font-bold tracking-tight">
+                            {database.name}
+                        </h1>
                         <Badge variant="outline">{database.type}</Badge>
-                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusColor[database.status] ?? ''}`}>
+                        <Badge
+                            variant={
+                                database.status === 'active'
+                                    ? 'active'
+                                    : database.status === 'failed'
+                                      ? 'failed'
+                                      : 'pending'
+                            }
+                        >
                             {database.status}
-                        </span>
+                        </Badge>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setLinkSiteOpen(true)}>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setLinkSiteOpen(true)}
+                        >
                             <Link2 className="mr-2 h-4 w-4" />
                             Link to Site
                         </Button>
-                        <Button variant="outline" size="sm" onClick={handleBackup}>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleBackup}
+                        >
                             <Download className="mr-2 h-4 w-4" />
                             Backup
                         </Button>
@@ -211,45 +243,65 @@ return;
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">Database Info</CardTitle>
+                        <CardTitle className="text-base font-semibold">
+                            Database Info
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                        <InfoRow label="Server" value={database.server.name} mono />
+                        <InfoRow
+                            label="Server"
+                            value={database.server.name}
+                            mono
+                        />
                         <InfoRow label="Type" value={database.type} />
                         <InfoRow label="Status" value={database.status} />
-                        <InfoRow label="Created" value={formatDate(database.created_at)} />
+                        <InfoRow
+                            label="Created"
+                            value={formatDate(database.created_at)}
+                        />
                     </CardContent>
                 </Card>
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">Users</CardTitle>
+                        <CardTitle className="text-base font-semibold">
+                            Users
+                        </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <Table>
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Username</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">
+                                        Actions
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {database.database_users.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={2} className="text-center text-muted-foreground py-8">
+                                        <TableCell
+                                            colSpan={2}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
                                             No users yet.
                                         </TableCell>
                                     </TableRow>
                                 )}
                                 {database.database_users.map((user) => (
                                     <TableRow key={user.id}>
-                                        <TableCell className="font-mono font-medium">{user.username}</TableCell>
+                                        <TableCell className="font-mono font-medium">
+                                            {user.username}
+                                        </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex items-center justify-end gap-1">
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
-                                                    onClick={() => setResetUserId(user.id)}
+                                                    onClick={() =>
+                                                        setResetUserId(user.id)
+                                                    }
                                                 >
                                                     <KeyRound className="mr-1 h-4 w-4" />
                                                     Reset Password
@@ -258,9 +310,16 @@ return;
                                                     title="Delete user"
                                                     description="This will permanently remove the database user."
                                                     confirmLabel="Delete user"
-                                                    onConfirm={() => handleDeleteUser(user.id)}
+                                                    onConfirm={() =>
+                                                        handleDeleteUser(
+                                                            user.id,
+                                                        )
+                                                    }
                                                     trigger={
-                                                        <Button variant="ghost" size="sm">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                        >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
                                                     }
@@ -273,34 +332,60 @@ return;
                         </Table>
 
                         <div className="border-t border-border pt-6">
-                            <h3 className="text-sm font-medium mb-4">Add User</h3>
-                            <form onSubmit={handleAddUser} className="flex items-end gap-3">
+                            <h3 className="mb-4 text-sm font-medium">
+                                Add User
+                            </h3>
+                            <form
+                                onSubmit={handleAddUser}
+                                className="flex items-end gap-3"
+                            >
                                 <div className="grid gap-2">
-                                    <Label htmlFor="db-username">Username</Label>
+                                    <Label htmlFor="db-username">
+                                        Username
+                                    </Label>
                                     <Input
                                         id="db-username"
                                         value={userForm.data.username}
-                                        onChange={(e) => userForm.setData('username', e.target.value)}
+                                        onChange={(e) =>
+                                            userForm.setData(
+                                                'username',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="db_user"
                                         className="w-48"
                                         required
                                     />
-                                    <InputError message={userForm.errors.username} />
+                                    <InputError
+                                        message={userForm.errors.username}
+                                    />
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="db-password">Password</Label>
+                                    <Label htmlFor="db-password">
+                                        Password
+                                    </Label>
                                     <Input
                                         id="db-password"
                                         type="password"
                                         value={userForm.data.password}
-                                        onChange={(e) => userForm.setData('password', e.target.value)}
+                                        onChange={(e) =>
+                                            userForm.setData(
+                                                'password',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="Min 8 characters"
                                         className="w-48"
                                         required
                                     />
-                                    <InputError message={userForm.errors.password} />
+                                    <InputError
+                                        message={userForm.errors.password}
+                                    />
                                 </div>
-                                <Button type="submit" disabled={userForm.processing}>
+                                <Button
+                                    type="submit"
+                                    disabled={userForm.processing}
+                                >
                                     Create User
                                 </Button>
                             </form>
@@ -310,8 +395,14 @@ return;
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle className="text-base font-semibold">Backups</CardTitle>
-                        <Button variant="outline" size="sm" onClick={handleBackup}>
+                        <CardTitle className="text-base font-semibold">
+                            Backups
+                        </CardTitle>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleBackup}
+                        >
                             <Download className="mr-2 h-4 w-4" />
                             Backup Now
                         </Button>
@@ -324,27 +415,49 @@ return;
                                     <TableHead>Size</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Created</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">
+                                        Actions
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {database.backups.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                                        <TableCell
+                                            colSpan={5}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
                                             No backups yet.
                                         </TableCell>
                                     </TableRow>
                                 )}
                                 {database.backups.map((backup) => (
                                     <TableRow key={backup.id}>
-                                        <TableCell className="font-mono text-sm">{backup.filename ?? '-'}</TableCell>
-                                        <TableCell className="text-muted-foreground">{formatBytes(backup.size_bytes)}</TableCell>
-                                        <TableCell>
-                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusColor[backup.status] ?? ''}`}>
-                                                {backup.status}
-                                            </span>
+                                        <TableCell className="font-mono text-sm">
+                                            {backup.filename ?? '-'}
                                         </TableCell>
-                                        <TableCell className="text-muted-foreground">{formatDate(backup.created_at)}</TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {formatBytes(backup.size_bytes)}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge
+                                                variant={
+                                                    backup.status ===
+                                                        'completed' ||
+                                                    backup.status === 'active'
+                                                        ? 'active'
+                                                        : backup.status ===
+                                                            'failed'
+                                                          ? 'failed'
+                                                          : 'pending'
+                                                }
+                                            >
+                                                {backup.status}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {formatDate(backup.created_at)}
+                                        </TableCell>
                                         <TableCell className="text-right">
                                             {backup.status === 'completed' && (
                                                 <ConfirmModal
@@ -352,9 +465,14 @@ return;
                                                     description="This will overwrite the current database with this backup. This action cannot be undone."
                                                     confirmLabel="Restore backup"
                                                     variant="default"
-                                                    onConfirm={() => handleRestore(backup.id)}
+                                                    onConfirm={() =>
+                                                        handleRestore(backup.id)
+                                                    }
                                                     trigger={
-                                                        <Button variant="ghost" size="sm">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                        >
                                                             <RotateCcw className="mr-1 h-4 w-4" />
                                                             Restore
                                                         </Button>
@@ -370,7 +488,10 @@ return;
                 </Card>
             </div>
 
-            <Dialog open={resetUserId !== null} onOpenChange={() => setResetUserId(null)}>
+            <Dialog
+                open={resetUserId !== null}
+                onOpenChange={() => setResetUserId(null)}
+            >
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Reset Password</DialogTitle>
@@ -378,23 +499,39 @@ return;
                     <form onSubmit={handleResetPassword}>
                         <div className="grid gap-4 py-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="reset-password">New Password</Label>
+                                <Label htmlFor="reset-password">
+                                    New Password
+                                </Label>
                                 <Input
                                     id="reset-password"
                                     type="password"
                                     value={resetForm.data.password}
-                                    onChange={(e) => resetForm.setData('password', e.target.value)}
+                                    onChange={(e) =>
+                                        resetForm.setData(
+                                            'password',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="Min 8 characters"
                                     required
                                 />
-                                <InputError message={resetForm.errors.password} />
+                                <InputError
+                                    message={resetForm.errors.password}
+                                />
                             </div>
                         </div>
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setResetUserId(null)}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setResetUserId(null)}
+                            >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={resetForm.processing}>
+                            <Button
+                                type="submit"
+                                disabled={resetForm.processing}
+                            >
                                 Update Password
                             </Button>
                         </DialogFooter>
@@ -413,14 +550,19 @@ return;
                                 <Label htmlFor="link-site">Select Site</Label>
                                 <Select
                                     value={linkForm.data.site_id}
-                                    onValueChange={(value) => linkForm.setData('site_id', value)}
+                                    onValueChange={(value) =>
+                                        linkForm.setData('site_id', value)
+                                    }
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="Choose a site" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {sites.map((site) => (
-                                            <SelectItem key={site.id} value={String(site.id)}>
+                                            <SelectItem
+                                                key={site.id}
+                                                value={String(site.id)}
+                                            >
                                                 {site.domain}
                                             </SelectItem>
                                         ))}
@@ -430,10 +572,17 @@ return;
                             </div>
                         </div>
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setLinkSiteOpen(false)}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setLinkSiteOpen(false)}
+                            >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={linkForm.processing}>
+                            <Button
+                                type="submit"
+                                disabled={linkForm.processing}
+                            >
                                 Link
                             </Button>
                         </DialogFooter>
@@ -444,7 +593,15 @@ return;
     );
 }
 
-function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function InfoRow({
+    label,
+    value,
+    mono,
+}: {
+    label: string;
+    value: string;
+    mono?: boolean;
+}) {
     return (
         <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{label}</span>

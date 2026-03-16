@@ -1,6 +1,7 @@
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import type { DiagnosticResult } from '@/components/diagnostic-card';
 import { Button } from '@/components/ui/button';
+import { isSafeUrl } from '@/lib/utils';
 
 interface HealthyProps {
     url: string;
@@ -18,44 +19,65 @@ type Props =
 
 export function HealthCheckBanner(props: Props) {
     if (props.healthy) {
+        const safeUrl = isSafeUrl(props.url) ? props.url : null;
+
         return (
-            <div className="flex items-center gap-3 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-green-500" />
+            <div className="flex items-center gap-3 rounded-lg border border-[var(--success)]/30 bg-[var(--success)]/10 px-4 py-3">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--success)]" />
                 <div className="flex-1">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">
+                    <p className="text-sm font-medium text-[var(--success)]">
                         Your site is live
                     </p>
-                    <p className="text-muted-foreground text-xs">
-                        <a href={props.url} target="_blank" rel="noreferrer" className="hover:underline">
-                            {props.url}
-                        </a>
-                        {props.responseTime != null && ` · ${props.responseTime}ms`}
+                    <p className="text-xs text-muted-foreground">
+                        {safeUrl ? (
+                            <a
+                                href={safeUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="hover:underline"
+                            >
+                                {props.url}
+                            </a>
+                        ) : (
+                            props.url
+                        )}
+                        {props.responseTime != null &&
+                            ` · ${props.responseTime}ms`}
                     </p>
                 </div>
-                <Button variant="outline" size="sm" asChild>
-                    <a href={props.url} target="_blank" rel="noreferrer">
-                        Visit site
-                    </a>
-                </Button>
+                {safeUrl && (
+                    <Button variant="outline" size="sm" asChild>
+                        <a href={safeUrl} target="_blank" rel="noreferrer">
+                            Visit site
+                        </a>
+                    </Button>
+                )}
             </div>
         );
     }
 
+    const safeSiteUrl =
+        props.siteUrl && isSafeUrl(props.siteUrl) ? props.siteUrl : null;
+
     return (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+        <div className="flex items-start gap-3 rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-4 py-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warning)]" />
             <div className="flex-1">
-                <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                <p className="text-sm font-medium text-[var(--warning)]">
                     {props.diagnostic.title}
                 </p>
-                <p className="text-muted-foreground text-xs">{props.diagnostic.description}</p>
+                <p className="text-xs text-muted-foreground">
+                    {props.diagnostic.description}
+                </p>
                 {props.diagnostic.suggestion && (
-                    <p className="mt-1 text-xs">{props.diagnostic.suggestion}</p>
+                    <p className="mt-1 text-xs">
+                        {props.diagnostic.suggestion}
+                    </p>
                 )}
             </div>
-            {props.siteUrl && (
+            {safeSiteUrl && (
                 <Button variant="outline" size="sm" asChild>
-                    <a href={props.siteUrl} target="_blank" rel="noreferrer">
+                    <a href={safeSiteUrl} target="_blank" rel="noreferrer">
                         View site
                     </a>
                 </Button>

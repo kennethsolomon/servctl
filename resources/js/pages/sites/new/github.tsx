@@ -3,7 +3,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import * as sitesRoutes from '@/routes/projects/sites';
 import * as githubRoutes from '@/routes/projects/sites/github';
@@ -43,8 +49,10 @@ export default function GithubPage({ project, servers }: Props) {
             <Head title="GitHub Repo" />
             <div className="mx-auto max-w-2xl space-y-6 p-6">
                 <div>
-                    <h1 className="text-2xl font-bold">Deploy from GitHub</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        Deploy from GitHub
+                    </h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Enter a repository URL to scan and deploy.
                     </p>
                 </div>
@@ -53,13 +61,19 @@ export default function GithubPage({ project, servers }: Props) {
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
                             <Label>Server</Label>
-                            <Select value={data.server_id} onValueChange={(v) => setData('server_id', v)}>
+                            <Select
+                                value={data.server_id}
+                                onValueChange={(v) => setData('server_id', v)}
+                            >
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a server" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {servers.map((s) => (
-                                        <SelectItem key={s.id} value={String(s.id)}>
+                                        <SelectItem
+                                            key={s.id}
+                                            value={String(s.id)}
+                                        >
                                             {s.name} ({s.ip})
                                         </SelectItem>
                                     ))}
@@ -71,14 +85,18 @@ export default function GithubPage({ project, servers }: Props) {
                             <Input
                                 placeholder="myapp.com"
                                 value={data.domain}
-                                onChange={(e) => setData('domain', e.target.value)}
+                                onChange={(e) =>
+                                    setData('domain', e.target.value)
+                                }
                             />
                         </div>
                     </div>
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Repository</CardTitle>
+                            <CardTitle className="text-base">
+                                Repository
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
@@ -86,7 +104,9 @@ export default function GithubPage({ project, servers }: Props) {
                                 <Input
                                     placeholder="https://github.com/user/repo"
                                     value={data.repository}
-                                    onChange={(e) => setData('repository', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('repository', e.target.value)
+                                    }
                                 />
                             </div>
                             <div className="space-y-2">
@@ -94,7 +114,9 @@ export default function GithubPage({ project, servers }: Props) {
                                 <Input
                                     placeholder="main"
                                     value={data.branch}
-                                    onChange={(e) => setData('branch', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('branch', e.target.value)
+                                    }
                                 />
                             </div>
                         </CardContent>
@@ -104,13 +126,21 @@ export default function GithubPage({ project, servers }: Props) {
                         <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => router.visit(sitesRoutes.newMethod.url(project.id))}
+                            onClick={() =>
+                                router.visit(
+                                    sitesRoutes.newMethod.url(project.id),
+                                )
+                            }
                         >
                             Back
                         </Button>
                         <Button
                             type="submit"
-                            disabled={!data.server_id || !data.repository || processing}
+                            disabled={
+                                !data.server_id ||
+                                !data.repository ||
+                                processing
+                            }
                         >
                             Scan &amp; Continue
                         </Button>

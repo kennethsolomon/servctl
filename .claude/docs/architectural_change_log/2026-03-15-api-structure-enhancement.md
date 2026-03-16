@@ -11,26 +11,32 @@ Added observer-based activity logging system with `LogsActivity` trait for autom
 ## What Changed
 
 **New Subsystem:**
+
 - `app/Concerns/LogsActivity.php` — Trait that registers `ActivityLogObserver` via `bootLogsActivity()`
 - `app/Observers/ActivityLogObserver.php` — Handles created/updated/deleted events, derives action keys, skips when no auth
 
 **Route Changes:**
+
 - `routes/web.php` — Added `throttle:60,1` middleware to activity route
 
 **Controller Changes:**
+
 - `ActivityController` — Replaced `limit(50)->get()` with `paginate(25)`, added `resource_type` and `action` query filters
 - Removed manual `LogActivity::log()` CRUD calls from `ProjectController`, `ServerController`, `SiteController` (observer handles these)
 - Added manual `LogActivity::log()` for 17 custom actions across 5 controllers
 
 **Model Changes:**
+
 - Added `LogsActivity` trait + `activityProperties()` to 15 models
 - Added `$hidden = ['bootstrap_log']` to Server model
 
 **Frontend:**
+
 - Extracted `action-config.ts` with 55+ action type configurations
 - Added filter toolbar (resource type + action type selects) and pagination to activity page
 
 **Statistics:**
+
 - Lines added: 1401
 - Lines removed: 130
 - Files modified: 36
@@ -48,10 +54,12 @@ Activity logging was only covering 7 out of 50+ operations (~14% coverage). The 
 ## Before & After
 
 **Before:**
+
 - Manual `LogActivity::log()` calls in 4 controllers (7 actions total)
 - Activity page: flat list, last 50 entries, no filters, no pagination
 
 **After:**
+
 - Observer auto-logs CRUD for 15 models + 17 manual custom action calls
 - Activity page: paginated (25/page), filterable by resource type (15) and action type (20+)
 

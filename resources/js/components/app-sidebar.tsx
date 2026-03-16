@@ -84,6 +84,15 @@ const settingsNavItems: NavItem[] = [
 
 export function AppSidebar() {
     const { url } = usePage();
+    const isActive = (href: string | { url: string } | undefined): boolean => {
+        if (!href) {
+            return false;
+        }
+
+        const hrefStr = typeof href === 'string' ? href : href.url;
+
+        return url.startsWith(hrefStr);
+    };
 
     // Extract project context from URL if on a project page
     const projectMatch = url.match(/^\/projects\/(\d+)/);
@@ -101,7 +110,7 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+            <SidebarHeader className="bg-gradient-to-b from-[var(--primary-deep)] to-[var(--surface)]">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
@@ -127,7 +136,16 @@ export function AppSidebar() {
                         <SidebarMenu>
                             {projectNavItems.map((item) => (
                                 <SidebarMenuItem key={item.title}>
-                                    <SidebarMenuButton asChild tooltip={{ children: item.title }}>
+                                    <SidebarMenuButton
+                                        asChild
+                                        isActive={isActive(item.href)}
+                                        tooltip={{ children: item.title }}
+                                        className={
+                                            isActive(item.href)
+                                                ? 'border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground'
+                                                : 'text-muted-foreground transition-colors duration-150 hover:bg-[var(--surface)] hover:text-foreground'
+                                        }
+                                    >
                                         <Link href={item.href} prefetch>
                                             {item.icon && <item.icon />}
                                             <span>{item.title}</span>
@@ -144,7 +162,16 @@ export function AppSidebar() {
                     <SidebarMenu>
                         {infrastructureNavItems.map((item) => (
                             <SidebarMenuItem key={item.title}>
-                                <SidebarMenuButton asChild tooltip={{ children: item.title }}>
+                                <SidebarMenuButton
+                                    asChild
+                                    isActive={isActive(item.href)}
+                                    tooltip={{ children: item.title }}
+                                    className={
+                                        isActive(item.href)
+                                            ? 'border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground'
+                                            : 'text-muted-foreground transition-colors duration-150 hover:bg-[var(--surface)] hover:text-foreground'
+                                    }
+                                >
                                     <Link href={item.href} prefetch>
                                         {item.icon && <item.icon />}
                                         <span>{item.title}</span>
@@ -160,7 +187,16 @@ export function AppSidebar() {
                     <SidebarMenu>
                         {settingsNavItems.map((item) => (
                             <SidebarMenuItem key={item.title}>
-                                <SidebarMenuButton asChild tooltip={{ children: item.title }}>
+                                <SidebarMenuButton
+                                    asChild
+                                    isActive={isActive(item.href)}
+                                    tooltip={{ children: item.title }}
+                                    className={
+                                        isActive(item.href)
+                                            ? 'border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground'
+                                            : 'text-muted-foreground transition-colors duration-150 hover:bg-[var(--surface)] hover:text-foreground'
+                                    }
+                                >
                                     <Link href={item.href} prefetch>
                                         {item.icon && <item.icon />}
                                         <span>{item.title}</span>
@@ -172,7 +208,7 @@ export function AppSidebar() {
                 </SidebarGroup>
             </SidebarContent>
 
-            <SidebarFooter>
+            <SidebarFooter className="border-t border-[var(--border)]">
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

@@ -1,25 +1,25 @@
-# Workflow Status — Phase 17: Delete Site with Confirmation Modal
+# Workflow Status — Phase 18: Full UI Redesign — Deep Space
 
-| #   | Step         | Command                 | Status     | Notes                                                                             |
-| --- | ------------ | ----------------------- | ---------- | --------------------------------------------------------------------------------- |
-| 1   | Read Todo    | read `tasks/todo.md`    | done       | No Phase 17 entry yet — added during /write-plan                                  |
-| 2   | Read Lessons | read `tasks/lessons.md` | done       | Write tests during implementation                                                 |
-| 3   | Explore      | `/brainstorm`           | done       | Approach C: DeleteSite action + generic ConfirmModal                              |
-| 4   | Design       | `/frontend-design`      | done       | ConfirmModal spec: top border, mono input, children slot, Danger Zone card        |
-| 5   | Plan         | `/write-plan`           | done       | 15 tasks (17.1–17.15), 6 waves                                                    |
-| 6   | Branch       | `/branch`               | done       | feat/delete-site-cleanup                                                          |
-| 7   | Migrate      | `/schema-migrate`       | skipped    | No schema changes — status field and nullOnDelete FK already correct              |
-| 8   | Write Tests  | `/write-tests`          | done       | 10 new tests in DeleteSiteTest.php + 4 updated in SiteTest.php — 12 failing (red) |
-| 9   | Implement    | `/execute-plan`         | done       | All 12 tasks complete — 0 confirm() calls remain                                  |
-| 10  | Commit       | `/smart-commit`         | done       | edbc6e7 + 249dca4                                                                 |
-| 11  | Lint         | `/lint`                 | done       | clean on attempt 1 — PHPStan fix + Rector (string) cast in DeleteSite.php         |
-| 12  | Commit       | `/smart-commit`         | done       | 3b9584c                                                                           |
-| 13  | Verify Tests | `/test`                 | done       | 1045 passed, 0 failed — DeleteSite.php 100%, DeleteSiteRequest.php 100%           |
-| 14  | Commit       | `/smart-commit`         | done       | test fixes needed (restructured DeleteSite, added 2 coverage tests)               |
-| 15  | Security     | `/security-check`       | done       | clean on attempt 2 — 14 findings fixed (0 Critical, 0 High, 0 Medium, 0 Low)     |
-| 16  | Commit       | `/smart-commit`         | done       | 78c21c2 — preg_replace allowlist, confirmed_name, onClose, isConfirmed fix        |
-| 17  | Review       | `/review`               | done       | clean on attempt 2 — 4 nitpicks fixed: SSH test, confirmText, auth comment, test  |
-| 18  | Commit       | `/smart-commit`         | done       | 72ef319                                                                           |
-| 19  | Update       | `/update-task`          | done       | Phase 17 marked complete — all 15 tasks + 9 acceptance criteria checked off       |                                                                                   |
-| 20  | Finalize     | `/finish-feature`       | >> next << |                                                                                   |
-| 21  | Release      | `/release`              | not yet    |                                                                                   |
+| #   | Step         | Command                 | Status     | Notes                                                                           |
+| --- | ------------ | ----------------------- | ---------- | ------------------------------------------------------------------------------- |
+| 1   | Read Todo    | read `tasks/todo.md`    | done       | New phase — Phase 18 added during brainstorm                                    |
+| 2   | Read Lessons | read `tasks/lessons.md` | done       | Write tests alongside new code                                                  |
+| 3   | Explore      | `/brainstorm`           | done       | Approach A: Deep Space — logo-derived blue palette, precision dark surfaces     |
+| 4   | Design       | `/frontend-design`      | done       | Deep Space spec complete; Pencil mockup built — Dashboard, Servers Index, Login |
+| 5   | Plan         | `/write-plan`           | done       | 58 tasks across 7 waves written to tasks/todo.md                                |
+| 6   | Branch       | `/branch`               | done       | feature/ui-redesign-deep-space created from main                                |
+| 7   | Migrate      | `/schema-migrate`       | skipped    | Frontend-only — no schema changes                                               |
+| 8   | Write Tests  | `/write-tests`          | done       | Vitest setup + StatusDot tests (RED — fails on missing module as expected)      |
+| 9   | Implement    | `/execute-plan`         | done       | All 7 waves complete — 58 tasks, 57 pages, all components updated               |
+| 10  | Commit       | `/smart-commit`         | done       | 2 commits: 75 files Phase 18 impl + 9 config/docs files                         |
+| 11  | Lint         | `/lint`                 | done       | Pint: clean, PHPStan: 0 errors, Rector: 0 changes, ESLint: 18 errors fixed      |
+| 12  | Commit       | `/smart-commit`         | done       | lint fixes committed                                                            |
+| 13  | Verify Tests | `/test`                 | done       | BE: 1047 passed; FE: 10 passed — line 59 gap is v8/JSX artifact (closing delim) |
+| 14  | Commit       | `/smart-commit`         | skipped    | tests passed first try — no fixes needed                                        |
+| 15  | Security     | `/security-check`       | done       | All fixed: 5 Medium + 4 Low resolved; 1 false positive; 2 accepted low-risk     |
+| 16  | Commit       | `/smart-commit`         | done       | security fixes committed (09f43ca)                                              |
+| 17  | Review       | `/review`               | done       | 2 Critical + 5 Warning + 1 Nitpick found and fixed (e71b15b)                    |
+| 18  | Commit       | `/smart-commit`         | done       | review fixes committed (e71b15b)                                                |
+| 19  | Update       | `/update-task`          | >> next << |                                                                                 |
+| 20  | Finalize     | `/finish-feature`       | not yet    |                                                                                 |
+| 21  | Release      | `/release`              | not yet    |                                                                                 |

@@ -1,10 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
-import {
-    FolderOpen,
-    Globe,
-    Server,
-    ShieldCheck,
-} from 'lucide-react';
+import { FolderOpen, Globe, Server, ShieldCheck } from 'lucide-react';
+import { StatusDot } from '@/components/status-dot';
+import type { Status } from '@/components/status-dot';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -26,15 +23,25 @@ type StatsCardProps = {
     icon: React.ComponentType<{ className?: string }>;
 };
 
-function StatsCard({ title, value, subtitle, subtitleColor = 'text-muted-foreground', icon: Icon }: StatsCardProps) {
+function StatsCard({
+    title,
+    value,
+    subtitle,
+    subtitleColor = 'text-muted-foreground',
+    icon: Icon,
+}: StatsCardProps) {
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {title}
+                </CardTitle>
                 <Icon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold tracking-tight font-mono">{value}</div>
+                <div className="font-mono text-2xl font-bold tracking-tight">
+                    {value}
+                </div>
                 <p className={`text-xs ${subtitleColor}`}>{subtitle}</p>
             </CardContent>
         </Card>
@@ -95,31 +102,31 @@ function timeAgo(dateString: string): string {
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 
     if (seconds < 60) {
-return `${seconds}s ago`;
-}
+        return `${seconds}s ago`;
+    }
 
     const minutes = Math.floor(seconds / 60);
 
     if (minutes < 60) {
-return `${minutes}m ago`;
-}
+        return `${minutes}m ago`;
+    }
 
     const hours = Math.floor(minutes / 60);
 
     if (hours < 24) {
-return `${hours}h ago`;
-}
+        return `${hours}h ago`;
+    }
 
     const days = Math.floor(hours / 24);
 
     return `${days}d ago`;
 }
 
-const deployStatusColor: Record<string, string> = {
-    success: 'bg-green-500',
-    failed: 'bg-red-500',
-    pending: 'bg-yellow-500',
-    running: 'bg-blue-500',
+const deployStatusMap: Record<string, Status> = {
+    success: 'active',
+    failed: 'failed',
+    pending: 'pending',
+    running: 'pending',
 };
 
 export default function Dashboard({
@@ -135,10 +142,14 @@ export default function Dashboard({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-                        <p className="text-sm text-muted-foreground">Monitor your infrastructure at a glance.</p>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Dashboard
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Monitor your infrastructure at a glance.
+                        </p>
                     </div>
                     <div className="flex items-center gap-2">
                         <Button variant="outline" asChild>
@@ -160,27 +171,51 @@ export default function Dashboard({
                     <StatsCard
                         title="Projects"
                         value={String(projectCount)}
-                        subtitle={projectCount === 0 ? 'No projects yet' : `${projectCount} project${projectCount !== 1 ? 's' : ''}`}
-                        subtitleColor={projectCount > 0 ? 'text-green-500' : 'text-muted-foreground'}
+                        subtitle={
+                            projectCount === 0
+                                ? 'No projects yet'
+                                : `${projectCount} project${projectCount !== 1 ? 's' : ''}`
+                        }
+                        subtitleColor={
+                            projectCount > 0
+                                ? 'text-green-500'
+                                : 'text-muted-foreground'
+                        }
                         icon={FolderOpen}
                     />
                     <StatsCard
                         title="Servers"
                         value={String(serverCount)}
-                        subtitle={serverCount === 0 ? 'No servers yet' : `${serverCount} server${serverCount !== 1 ? 's' : ''}`}
+                        subtitle={
+                            serverCount === 0
+                                ? 'No servers yet'
+                                : `${serverCount} server${serverCount !== 1 ? 's' : ''}`
+                        }
                         icon={Server}
                     />
                     <StatsCard
                         title="Sites"
                         value={String(siteCount)}
-                        subtitle={siteCount === 0 ? 'No sites yet' : `${siteCount} site${siteCount !== 1 ? 's' : ''}`}
+                        subtitle={
+                            siteCount === 0
+                                ? 'No sites yet'
+                                : `${siteCount} site${siteCount !== 1 ? 's' : ''}`
+                        }
                         icon={Globe}
                     />
                     <StatsCard
                         title="Uptime"
                         value={uptime != null ? `${uptime}%` : '-'}
-                        subtitle={uptime != null ? 'Based on server status' : 'No data'}
-                        subtitleColor={uptime != null && uptime >= 99 ? 'text-green-500' : 'text-muted-foreground'}
+                        subtitle={
+                            uptime != null
+                                ? 'Based on server status'
+                                : 'No data'
+                        }
+                        subtitleColor={
+                            uptime != null && uptime >= 99
+                                ? 'text-green-500'
+                                : 'text-muted-foreground'
+                        }
                         icon={ShieldCheck}
                     />
                 </div>
@@ -189,8 +224,15 @@ export default function Dashboard({
                     {/* Projects */}
                     <Card className="flex flex-col">
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle className="text-base font-semibold">Projects</CardTitle>
-                            <Link href="/projects" className="text-sm font-medium text-primary">View all</Link>
+                            <CardTitle className="text-base font-semibold">
+                                Projects
+                            </CardTitle>
+                            <Link
+                                href="/projects"
+                                className="text-sm font-medium text-primary"
+                            >
+                                View all
+                            </Link>
                         </CardHeader>
                         <CardContent className="flex-1 p-0">
                             {recentProjects.length === 0 ? (
@@ -205,19 +247,38 @@ export default function Dashboard({
                                         className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0 hover:bg-muted/50"
                                     >
                                         {project.latest_deployment ? (
-                                            <div className={`h-2 w-2 rounded-full ${deployStatusColor[project.latest_deployment.status] ?? 'bg-gray-500'}`} />
+                                            <StatusDot
+                                                status={
+                                                    deployStatusMap[
+                                                        project
+                                                            .latest_deployment
+                                                            .status
+                                                    ] ?? 'inactive'
+                                                }
+                                            />
                                         ) : (
-                                            <div className="h-2 w-2 rounded-full bg-gray-500" />
+                                            <StatusDot status="inactive" />
                                         )}
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium">{project.name}</p>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm font-medium">
+                                                {project.name}
+                                            </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {project.sites_count} site{project.sites_count !== 1 ? 's' : ''}
+                                                {project.sites_count} site
+                                                {project.sites_count !== 1
+                                                    ? 's'
+                                                    : ''}
                                             </p>
                                         </div>
                                         {project.latest_deployment && (
                                             <span className="text-xs text-muted-foreground">
-                                                {timeAgo(project.latest_deployment.deployed_at ?? project.latest_deployment.created_at)}
+                                                {timeAgo(
+                                                    project.latest_deployment
+                                                        .deployed_at ??
+                                                        project
+                                                            .latest_deployment
+                                                            .created_at,
+                                                )}
                                             </span>
                                         )}
                                     </Link>
@@ -229,8 +290,15 @@ export default function Dashboard({
                     {/* Servers */}
                     <Card className="flex flex-col">
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle className="text-base font-semibold">Servers</CardTitle>
-                            <Link href="/servers" className="text-sm font-medium text-primary">View all</Link>
+                            <CardTitle className="text-base font-semibold">
+                                Servers
+                            </CardTitle>
+                            <Link
+                                href="/servers"
+                                className="text-sm font-medium text-primary"
+                            >
+                                View all
+                            </Link>
                         </CardHeader>
                         <CardContent className="flex-1 p-0">
                             {recentServers.length === 0 ? (
@@ -239,25 +307,60 @@ export default function Dashboard({
                                 </div>
                             ) : (
                                 recentServers.map((server) => (
-                                    <div key={server.id} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
-                                        <div className={`h-2 w-2 rounded-full ${server.status === 'active' || server.status === 'online' ? 'bg-green-500' : server.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'}`} />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium font-mono">{server.name}</p>
+                                    <div
+                                        key={server.id}
+                                        className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0"
+                                    >
+                                        <StatusDot
+                                            status={
+                                                ([
+                                                    'active',
+                                                    'online',
+                                                    'pending',
+                                                    'failed',
+                                                    'offline',
+                                                    'inactive',
+                                                    'provisioning',
+                                                ].includes(server.status)
+                                                    ? server.status
+                                                    : 'inactive') as Status
+                                            }
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-mono text-sm font-medium">
+                                                {server.name}
+                                            </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {server.cpu && server.ram ? `${server.cpu} vCPU · ${server.ram} GB` : server.ip}
-                                                {server.region ? ` · ${server.region}` : ''}
+                                                {server.cpu && server.ram
+                                                    ? `${server.cpu} vCPU · ${server.ram} GB`
+                                                    : server.ip}
+                                                {server.region
+                                                    ? ` · ${server.region}`
+                                                    : ''}
                                             </p>
                                         </div>
                                         <div className="flex gap-4 text-right">
                                             <div>
-                                                <p className="text-sm font-medium font-mono">{server.cpu_usage != null ? `${server.cpu_usage}%` : '-'}</p>
-                                                <p className="text-[11px] text-muted-foreground">CPU</p>
+                                                <p className="font-mono text-sm font-medium">
+                                                    {server.cpu_usage != null
+                                                        ? `${server.cpu_usage}%`
+                                                        : '-'}
+                                                </p>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    CPU
+                                                </p>
                                             </div>
                                             <div>
-                                                <p className={`text-sm font-medium font-mono ${(server.ram_usage ?? 0) > 70 ? 'text-amber-500' : ''}`}>
-                                                    {server.ram_usage != null ? `${server.ram_usage}%` : '-'}
+                                                <p
+                                                    className={`font-mono text-sm font-medium ${(server.ram_usage ?? 0) > 70 ? 'text-amber-500' : ''}`}
+                                                >
+                                                    {server.ram_usage != null
+                                                        ? `${server.ram_usage}%`
+                                                        : '-'}
                                                 </p>
-                                                <p className="text-[11px] text-muted-foreground">RAM</p>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    RAM
+                                                </p>
                                             </div>
                                         </div>
                                     </div>
@@ -269,8 +372,15 @@ export default function Dashboard({
                     {/* Recent Deployments */}
                     <Card className="flex flex-col">
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle className="text-base font-semibold">Recent Deployments</CardTitle>
-                            <Link href="/deployments" className="text-sm font-medium text-primary">View all</Link>
+                            <CardTitle className="text-base font-semibold">
+                                Recent Deployments
+                            </CardTitle>
+                            <Link
+                                href="/deployments"
+                                className="text-sm font-medium text-primary"
+                            >
+                                View all
+                            </Link>
                         </CardHeader>
                         <CardContent className="flex-1 p-0">
                             {recentDeployments.length === 0 ? (
@@ -279,16 +389,36 @@ export default function Dashboard({
                                 </div>
                             ) : (
                                 recentDeployments.map((deploy) => (
-                                    <div key={deploy.id} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
-                                        <div className={`h-2 w-2 rounded-full ${deploy.status === 'success' ? 'bg-green-500' : deploy.status === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}`} />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium">{deploy.site.domain}</p>
-                                            <p className="text-xs text-muted-foreground font-mono">
-                                                {deploy.branch ?? '-'} · {deploy.commit_hash ? deploy.commit_hash.substring(0, 7) : '-'}
+                                    <div
+                                        key={deploy.id}
+                                        className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0"
+                                    >
+                                        <StatusDot
+                                            status={
+                                                deployStatusMap[
+                                                    deploy.status
+                                                ] ?? 'inactive'
+                                            }
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm font-medium">
+                                                {deploy.site.domain}
+                                            </p>
+                                            <p className="font-mono text-xs text-muted-foreground">
+                                                {deploy.branch ?? '-'} ·{' '}
+                                                {deploy.commit_hash
+                                                    ? deploy.commit_hash.substring(
+                                                          0,
+                                                          7,
+                                                      )
+                                                    : '-'}
                                             </p>
                                         </div>
                                         <span className="text-xs text-muted-foreground">
-                                            {timeAgo(deploy.deployed_at ?? deploy.created_at)}
+                                            {timeAgo(
+                                                deploy.deployed_at ??
+                                                    deploy.created_at,
+                                            )}
                                         </span>
                                     </div>
                                 ))

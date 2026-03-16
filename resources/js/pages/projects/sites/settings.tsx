@@ -3,7 +3,13 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import {
     Dialog,
     DialogClose,
@@ -48,7 +54,13 @@ type Project = {
     name: string;
 };
 
-export default function ProjectSiteSettings({ project, site }: { project: Project; site: Site }) {
+export default function ProjectSiteSettings({
+    project,
+    site,
+}: {
+    project: Project;
+    site: Site;
+}) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const p = `/projects/${project.id}/sites/${site.id}`;
     const [deleteOpen, setDeleteOpen] = useState(false);
@@ -81,16 +93,35 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${site.domain} - Settings`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+                <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Settings
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Configure settings for{' '}
+                            <span className="font-mono">{site.domain}</span>.
+                        </p>
+                    </div>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <a href={p} className="hover:text-foreground">Overview</a>
+                        <a href={p} className="hover:text-foreground">
+                            Overview
+                        </a>
                         <span>|</span>
-                        <a href={`${p}/domains`} className="hover:text-foreground">Domains</a>
+                        <a
+                            href={`${p}/domains`}
+                            className="hover:text-foreground"
+                        >
+                            Domains
+                        </a>
                         <span>|</span>
-                        <a href={`${p}/env`} className="hover:text-foreground">Environment</a>
+                        <a href={`${p}/env`} className="hover:text-foreground">
+                            Environment
+                        </a>
                         <span>|</span>
-                        <span className="text-foreground font-medium">Settings</span>
+                        <span className="font-medium text-foreground">
+                            Settings
+                        </span>
                     </div>
                 </div>
 
@@ -103,7 +134,9 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Site Configuration</CardTitle>
-                        <CardDescription>Update your site settings.</CardDescription>
+                        <CardDescription>
+                            Update your site settings.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={handleSubmit} className="space-y-6">
@@ -112,7 +145,9 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
                                 <Input
                                     id="domain"
                                     value={data.domain}
-                                    onChange={(e) => setData('domain', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('domain', e.target.value)
+                                    }
                                     placeholder="example.com"
                                     required
                                 />
@@ -121,14 +156,25 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
 
                             <div className="grid gap-2">
                                 <Label htmlFor="type">Type</Label>
-                                <Select value={data.type} onValueChange={(value) => setData('type', value)}>
+                                <Select
+                                    value={data.type}
+                                    onValueChange={(value) =>
+                                        setData('type', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select site type" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="laravel">Laravel</SelectItem>
-                                        <SelectItem value="nodejs">Node.js</SelectItem>
-                                        <SelectItem value="static">Static</SelectItem>
+                                        <SelectItem value="laravel">
+                                            Laravel
+                                        </SelectItem>
+                                        <SelectItem value="nodejs">
+                                            Node.js
+                                        </SelectItem>
+                                        <SelectItem value="static">
+                                            Static
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.type} />
@@ -136,11 +182,18 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
 
                             {data.type === 'laravel' && (
                                 <div className="grid gap-2">
-                                    <Label htmlFor="php_version">PHP Version</Label>
+                                    <Label htmlFor="php_version">
+                                        PHP Version
+                                    </Label>
                                     <Input
                                         id="php_version"
                                         value={data.php_version}
-                                        onChange={(e) => setData('php_version', e.target.value)}
+                                        onChange={(e) =>
+                                            setData(
+                                                'php_version',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="8.3"
                                     />
                                     <InputError message={errors.php_version} />
@@ -152,7 +205,9 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
                                 <Input
                                     id="web_root"
                                     value={data.web_root}
-                                    onChange={(e) => setData('web_root', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('web_root', e.target.value)
+                                    }
                                     placeholder="/public"
                                 />
                                 <InputError message={errors.web_root} />
@@ -163,7 +218,9 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
                                 <Input
                                     id="branch"
                                     value={data.branch}
-                                    onChange={(e) => setData('branch', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('branch', e.target.value)
+                                    }
                                     placeholder="main"
                                 />
                                 <InputError message={errors.branch} />
@@ -178,18 +235,28 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
 
                 <Card className="max-w-xl border-red-500/30">
                     <CardHeader>
-                        <CardTitle className="text-red-600 dark:text-red-400">Danger Zone</CardTitle>
-                        <CardDescription>Irreversible actions for this site.</CardDescription>
+                        <CardTitle className="text-red-600 dark:text-red-400">
+                            Danger Zone
+                        </CardTitle>
+                        <CardDescription>
+                            Irreversible actions for this site.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm font-medium">Delete this site</p>
+                                <p className="text-sm font-medium">
+                                    Delete this site
+                                </p>
                                 <p className="text-sm text-muted-foreground">
-                                    Once deleted, all site data will be permanently removed.
+                                    Once deleted, all site data will be
+                                    permanently removed.
                                 </p>
                             </div>
-                            <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+                            <Dialog
+                                open={deleteOpen}
+                                onOpenChange={setDeleteOpen}
+                            >
                                 <DialogTrigger asChild>
                                     <Button variant="destructive" size="sm">
                                         Delete Site
@@ -199,14 +266,21 @@ export default function ProjectSiteSettings({ project, site }: { project: Projec
                                     <DialogHeader>
                                         <DialogTitle>Delete Site</DialogTitle>
                                         <DialogDescription>
-                                            Are you sure you want to delete <strong>{site.domain}</strong>? This action cannot be undone.
+                                            Are you sure you want to delete{' '}
+                                            <strong>{site.domain}</strong>? This
+                                            action cannot be undone.
                                         </DialogDescription>
                                     </DialogHeader>
                                     <DialogFooter>
                                         <DialogClose asChild>
-                                            <Button variant="outline">Cancel</Button>
+                                            <Button variant="outline">
+                                                Cancel
+                                            </Button>
                                         </DialogClose>
-                                        <Button variant="destructive" onClick={handleDelete}>
+                                        <Button
+                                            variant="destructive"
+                                            onClick={handleDelete}
+                                        >
                                             Delete Site
                                         </Button>
                                     </DialogFooter>

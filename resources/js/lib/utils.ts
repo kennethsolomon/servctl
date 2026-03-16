@@ -10,3 +10,19 @@ export function cn(...inputs: ClassValue[]) {
 export function toUrl(url: NonNullable<InertiaLinkProps['href']>): string {
     return typeof url === 'string' ? url : url.url;
 }
+
+export function isSafeUrl(url: string): boolean {
+    return url.startsWith('https://') || url.startsWith('http://');
+}
+
+export function getCsrfToken(): string {
+    const row = document.cookie
+        .split('; ')
+        .find((r) => r.startsWith('XSRF-TOKEN='));
+
+    if (!row) {
+        return '';
+    }
+
+    return decodeURIComponent(row.split('=').slice(1).join('='));
+}
