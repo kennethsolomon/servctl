@@ -1,11 +1,17 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Database, Github } from 'lucide-react';
-import {  useCallback, useEffect, useState } from 'react';
-import type {FormEvent} from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import LoadingButton from '@/components/loading-button';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -80,7 +86,9 @@ export default function CreateSite({
         setLoadingRepos(true);
 
         try {
-            const response = await fetch(`/source-providers/${providerId}/repositories`);
+            const response = await fetch(
+                `/source-providers/${providerId}/repositories`,
+            );
 
             if (response.ok) {
                 const data = await response.json();
@@ -120,33 +128,51 @@ export default function CreateSite({
         post(`/projects/${project.id}/sites`);
     }
 
-    const githubProviders = sourceProviders.filter((p) => p.provider === 'github');
+    const githubProviders = sourceProviders.filter(
+        (p) => p.provider === 'github',
+    );
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Site" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Add Site to {project.name}</h1>
-                    <p className="text-sm text-muted-foreground">Deploy a new site to one of your servers.</p>
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Add Site to {project.name}
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Deploy a new site to one of your servers.
+                        </p>
+                    </div>
                 </div>
 
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Site Details</CardTitle>
-                        <CardDescription>Configure your new site deployment.</CardDescription>
+                        <CardDescription>
+                            Configure your new site deployment.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="server_id">Server</Label>
-                                <Select value={data.server_id} onValueChange={(value) => setData('server_id', value)}>
+                                <Select
+                                    value={data.server_id}
+                                    onValueChange={(value) =>
+                                        setData('server_id', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select a server" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {servers.map((server) => (
-                                            <SelectItem key={server.id} value={String(server.id)}>
+                                            <SelectItem
+                                                key={server.id}
+                                                value={String(server.id)}
+                                            >
                                                 {server.name} ({server.ip})
                                             </SelectItem>
                                         ))}
@@ -156,54 +182,95 @@ export default function CreateSite({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="domain" className="font-normal text-muted-foreground">Domain (optional)</Label>
+                                <Label
+                                    htmlFor="domain"
+                                    className="font-normal text-muted-foreground"
+                                >
+                                    Domain (optional)
+                                </Label>
                                 <Input
                                     id="domain"
                                     value={data.domain}
-                                    onChange={(e) => setData('domain', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('domain', e.target.value)
+                                    }
                                     placeholder="mysite.com"
                                     className="border-border/60"
                                 />
-                                <p className="text-xs text-muted-foreground">Leave blank to access your site via the server's IP address.</p>
+                                <p className="text-xs text-muted-foreground">
+                                    Leave blank to access your site via the
+                                    server's IP address.
+                                </p>
                                 <InputError message={errors.domain} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="type">Type</Label>
-                                <Select value={data.type} onValueChange={(value) => setData('type', value)}>
+                                <Select
+                                    value={data.type}
+                                    onValueChange={(value) =>
+                                        setData('type', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select site type" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="laravel">Laravel</SelectItem>
-                                        <SelectItem value="laravel-echo">Laravel + Echo/Reverb</SelectItem>
-                                        <SelectItem value="nextjs">Next.js</SelectItem>
-                                        <SelectItem value="nuxtjs">Nuxt.js</SelectItem>
-                                        <SelectItem value="nodejs">Node.js</SelectItem>
-                                        <SelectItem value="static">Static Site</SelectItem>
+                                        <SelectItem value="laravel">
+                                            Laravel
+                                        </SelectItem>
+                                        <SelectItem value="laravel-echo">
+                                            Laravel + Echo/Reverb
+                                        </SelectItem>
+                                        <SelectItem value="nextjs">
+                                            Next.js
+                                        </SelectItem>
+                                        <SelectItem value="nuxtjs">
+                                            Nuxt.js
+                                        </SelectItem>
+                                        <SelectItem value="nodejs">
+                                            Node.js
+                                        </SelectItem>
+                                        <SelectItem value="static">
+                                            Static Site
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.type} />
                             </div>
 
-                            {(data.type === 'laravel' || data.type === 'laravel-echo') && (
+                            {(data.type === 'laravel' ||
+                                data.type === 'laravel-echo') && (
                                 <div className="grid gap-2">
-                                    <Label htmlFor="php_version">PHP Version</Label>
+                                    <Label htmlFor="php_version">
+                                        PHP Version
+                                    </Label>
                                     <Input
                                         id="php_version"
                                         value={data.php_version}
-                                        onChange={(e) => setData('php_version', e.target.value)}
+                                        onChange={(e) =>
+                                            setData(
+                                                'php_version',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="8.3"
                                     />
                                     <InputError message={errors.php_version} />
                                 </div>
                             )}
 
-                            <div className="rounded-md border p-4 space-y-4">
+                            <div className="space-y-4 rounded-md border p-4">
                                 <div className="flex items-center justify-between">
-                                    <Label className="text-base font-medium">Repository</Label>
+                                    <Label className="text-base font-medium">
+                                        Repository
+                                    </Label>
                                     {githubProviders.length === 0 && (
-                                        <Button variant="outline" size="sm" asChild>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            asChild
+                                        >
                                             <a href="/source-providers/connect/github">
                                                 <Github className="mr-2 h-4 w-4" />
                                                 Connect GitHub
@@ -215,41 +282,79 @@ export default function CreateSite({
                                 {githubProviders.length > 0 && (
                                     <>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="source_provider">GitHub Account</Label>
-                                            <Select value={selectedProviderId} onValueChange={setSelectedProviderId}>
+                                            <Label htmlFor="source_provider">
+                                                GitHub Account
+                                            </Label>
+                                            <Select
+                                                value={selectedProviderId}
+                                                onValueChange={
+                                                    setSelectedProviderId
+                                                }
+                                            >
                                                 <SelectTrigger className="w-full">
                                                     <SelectValue placeholder="Select a GitHub account" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {githubProviders.map((provider) => (
-                                                        <SelectItem key={provider.id} value={String(provider.id)}>
-                                                            <div className="flex items-center gap-2">
-                                                                <Github className="h-4 w-4" />
-                                                                {provider.nickname ?? provider.name}
-                                                            </div>
-                                                        </SelectItem>
-                                                    ))}
+                                                    {githubProviders.map(
+                                                        (provider) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    provider.id
+                                                                }
+                                                                value={String(
+                                                                    provider.id,
+                                                                )}
+                                                            >
+                                                                <div className="flex items-center gap-2">
+                                                                    <Github className="h-4 w-4" />
+                                                                    {provider.nickname ??
+                                                                        provider.name}
+                                                                </div>
+                                                            </SelectItem>
+                                                        ),
+                                                    )}
                                                 </SelectContent>
                                             </Select>
                                         </div>
 
                                         {selectedProviderId && (
                                             <div className="grid gap-2">
-                                                <Label htmlFor="repo_select">Repository</Label>
+                                                <Label htmlFor="repo_select">
+                                                    Repository
+                                                </Label>
                                                 {loadingRepos ? (
-                                                    <p className="text-sm text-muted-foreground">Loading repositories...</p>
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Loading repositories...
+                                                    </p>
                                                 ) : (
-                                                    <Select onValueChange={selectRepo}>
+                                                    <Select
+                                                        onValueChange={
+                                                            selectRepo
+                                                        }
+                                                    >
                                                         <SelectTrigger className="w-full">
                                                             <SelectValue placeholder="Select a repository" />
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            {repos.map((repo) => (
-                                                                <SelectItem key={repo.id} value={repo.full_name}>
-                                                                    {repo.full_name}
-                                                                    {repo.private ? ' (private)' : ''}
-                                                                </SelectItem>
-                                                            ))}
+                                                            {repos.map(
+                                                                (repo) => (
+                                                                    <SelectItem
+                                                                        key={
+                                                                            repo.id
+                                                                        }
+                                                                        value={
+                                                                            repo.full_name
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            repo.full_name
+                                                                        }
+                                                                        {repo.private
+                                                                            ? ' (private)'
+                                                                            : ''}
+                                                                    </SelectItem>
+                                                                ),
+                                                            )}
                                                         </SelectContent>
                                                     </Select>
                                                 )}
@@ -259,11 +364,21 @@ export default function CreateSite({
                                 )}
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="repository">Repository URL {githubProviders.length > 0 ? '' : '(optional)'}</Label>
+                                    <Label htmlFor="repository">
+                                        Repository URL{' '}
+                                        {githubProviders.length > 0
+                                            ? ''
+                                            : '(optional)'}
+                                    </Label>
                                     <Input
                                         id="repository"
                                         value={data.repository}
-                                        onChange={(e) => setData('repository', e.target.value)}
+                                        onChange={(e) =>
+                                            setData(
+                                                'repository',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="https://github.com/user/repo"
                                     />
                                     <InputError message={errors.repository} />
@@ -274,7 +389,9 @@ export default function CreateSite({
                                     <Input
                                         id="branch"
                                         value={data.branch}
-                                        onChange={(e) => setData('branch', e.target.value)}
+                                        onChange={(e) =>
+                                            setData('branch', e.target.value)
+                                        }
                                         placeholder="main"
                                     />
                                     <InputError message={errors.branch} />
@@ -282,11 +399,13 @@ export default function CreateSite({
                             </div>
 
                             {/* Database */}
-                            <div className="rounded-md border p-4 space-y-4">
+                            <div className="space-y-4 rounded-md border p-4">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
                                         <Database className="h-4 w-4 text-muted-foreground" />
-                                        <Label className="text-base font-medium">Database</Label>
+                                        <Label className="text-base font-medium">
+                                            Database
+                                        </Label>
                                     </div>
                                     <Switch
                                         checked={data.create_database}
@@ -294,40 +413,80 @@ export default function CreateSite({
                                             setData((prev) => ({
                                                 ...prev,
                                                 create_database: checked,
-                                                database_name: checked && !prev.database_name
-                                                    ? prev.domain.replace(/[^a-zA-Z0-9]/g, '_').replace(/^_+|_+$/g, '').slice(0, 32) || 'app_db'
-                                                    : prev.database_name,
+                                                database_name:
+                                                    checked &&
+                                                    !prev.database_name
+                                                        ? prev.domain
+                                                              .replace(
+                                                                  /[^a-zA-Z0-9]/g,
+                                                                  '_',
+                                                              )
+                                                              .replace(
+                                                                  /^_+|_+$/g,
+                                                                  '',
+                                                              )
+                                                              .slice(0, 32) ||
+                                                          'app_db'
+                                                        : prev.database_name,
                                             }));
                                         }}
                                     />
                                 </div>
-                                <p className="text-xs text-muted-foreground">Create a database and link it to this site. A user and password will be auto-generated.</p>
+                                <p className="text-xs text-muted-foreground">
+                                    Create a database and link it to this site.
+                                    A user and password will be auto-generated.
+                                </p>
 
                                 {data.create_database && (
                                     <>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="database_name">Database Name</Label>
+                                            <Label htmlFor="database_name">
+                                                Database Name
+                                            </Label>
                                             <Input
                                                 id="database_name"
                                                 value={data.database_name}
-                                                onChange={(e) => setData('database_name', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'database_name',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="my_database"
                                             />
-                                            <InputError message={errors.database_name} />
+                                            <InputError
+                                                message={errors.database_name}
+                                            />
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="database_type">Database Type</Label>
-                                            <Select value={data.database_type} onValueChange={(value) => setData('database_type', value)}>
+                                            <Label htmlFor="database_type">
+                                                Database Type
+                                            </Label>
+                                            <Select
+                                                value={data.database_type}
+                                                onValueChange={(value) =>
+                                                    setData(
+                                                        'database_type',
+                                                        value,
+                                                    )
+                                                }
+                                            >
                                                 <SelectTrigger className="w-full">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="mysql">MySQL</SelectItem>
-                                                    <SelectItem value="postgresql">PostgreSQL</SelectItem>
+                                                    <SelectItem value="mysql">
+                                                        MySQL
+                                                    </SelectItem>
+                                                    <SelectItem value="postgresql">
+                                                        PostgreSQL
+                                                    </SelectItem>
                                                 </SelectContent>
                                             </Select>
-                                            <InputError message={errors.database_type} />
+                                            <InputError
+                                                message={errors.database_type}
+                                            />
                                         </div>
                                     </>
                                 )}
@@ -335,9 +494,14 @@ export default function CreateSite({
 
                             <div className="flex items-center gap-3 pt-2">
                                 <Button variant="outline" asChild>
-                                    <Link href={`/projects/${project.id}`}>Cancel</Link>
+                                    <Link href={`/projects/${project.id}`}>
+                                        Cancel
+                                    </Link>
                                 </Button>
-                                <LoadingButton type="submit" loading={processing}>
+                                <LoadingButton
+                                    type="submit"
+                                    loading={processing}
+                                >
                                     Create Site
                                 </LoadingButton>
                             </div>

@@ -101,11 +101,18 @@ export default function Login({
 
                         <div className="flex items-center gap-4">
                             <Separator className="flex-1" />
-                            <span className="text-xs text-muted-foreground">or</span>
+                            <span className="text-xs text-muted-foreground">
+                                or
+                            </span>
                             <Separator className="flex-1" />
                         </div>
 
-                        <Button variant="outline" className="w-full" type="button" tabIndex={5}>
+                        <Button
+                            variant="outline"
+                            className="w-full"
+                            type="button"
+                            tabIndex={5}
+                        >
                             <Github className="mr-2 h-4 w-4" />
                             Continue with GitHub
                         </Button>

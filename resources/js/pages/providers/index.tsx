@@ -3,7 +3,13 @@ import { Cloud, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -41,7 +47,11 @@ const providerLabels: Record<string, string> = {
     hetzner: 'Hetzner',
 };
 
-export default function ProvidersIndex({ credentials }: { credentials: Credential[] }) {
+export default function ProvidersIndex({
+    credentials,
+}: {
+    credentials: Credential[];
+}) {
     const addForm = useForm({
         provider: '',
         api_key: '',
@@ -77,15 +87,24 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Cloud Providers" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Cloud Providers</h1>
-                    <p className="text-sm text-muted-foreground">Manage your cloud provider API credentials and provision servers.</p>
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Cloud Providers
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Manage your cloud provider API credentials and provision
+                            servers.
+                        </p>
+                    </div>
                 </div>
 
                 <Card>
                     <CardHeader>
                         <CardTitle>Saved Credentials</CardTitle>
-                        <CardDescription>Your stored provider API keys.</CardDescription>
+                        <CardDescription>
+                            Your stored provider API keys.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="p-0">
                         <Table>
@@ -94,14 +113,20 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                                     <TableHead>Provider</TableHead>
                                     <TableHead>Label</TableHead>
                                     <TableHead>API Key</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">
+                                        Actions
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {credentials.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                                            No credentials saved yet. Add a provider below.
+                                        <TableCell
+                                            colSpan={4}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
+                                            No credentials saved yet. Add a
+                                            provider below.
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -110,7 +135,9 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                                         <TableCell className="font-medium">
                                             <div className="flex items-center gap-2">
                                                 <Cloud className="h-4 w-4 text-muted-foreground" />
-                                                {providerLabels[credential.provider] ?? credential.provider}
+                                                {providerLabels[
+                                                    credential.provider
+                                                ] ?? credential.provider}
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
@@ -123,7 +150,11 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
-                                                onClick={() => deleteCredential(credential.id)}
+                                                onClick={() =>
+                                                    deleteCredential(
+                                                        credential.id,
+                                                    )
+                                                }
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
@@ -138,20 +169,33 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Add Provider</CardTitle>
-                        <CardDescription>Store a new cloud provider API key.</CardDescription>
+                        <CardDescription>
+                            Store a new cloud provider API key.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submitCredential} className="space-y-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="provider">Provider</Label>
-                                <Select value={addForm.data.provider} onValueChange={(value) => addForm.setData('provider', value)}>
+                                <Select
+                                    value={addForm.data.provider}
+                                    onValueChange={(value) =>
+                                        addForm.setData('provider', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select a provider" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="digitalocean">DigitalOcean</SelectItem>
-                                        <SelectItem value="vultr">Vultr</SelectItem>
-                                        <SelectItem value="hetzner">Hetzner</SelectItem>
+                                        <SelectItem value="digitalocean">
+                                            DigitalOcean
+                                        </SelectItem>
+                                        <SelectItem value="vultr">
+                                            Vultr
+                                        </SelectItem>
+                                        <SelectItem value="hetzner">
+                                            Hetzner
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={addForm.errors.provider} />
@@ -163,7 +207,12 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                                     id="api_key"
                                     type="password"
                                     value={addForm.data.api_key}
-                                    onChange={(e) => addForm.setData('api_key', e.target.value)}
+                                    onChange={(e) =>
+                                        addForm.setData(
+                                            'api_key',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="Enter your API key"
                                     required
                                 />
@@ -175,7 +224,9 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                                 <Input
                                     id="label"
                                     value={addForm.data.label}
-                                    onChange={(e) => addForm.setData('label', e.target.value)}
+                                    onChange={(e) =>
+                                        addForm.setData('label', e.target.value)
+                                    }
                                     placeholder="e.g. Production, Staging"
                                 />
                                 <InputError message={addForm.errors.label} />
@@ -191,26 +242,52 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Create Server</CardTitle>
-                        <CardDescription>Provision a new server using a saved provider credential.</CardDescription>
+                        <CardDescription>
+                            Provision a new server using a saved provider
+                            credential.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submitServer} className="space-y-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="provider_credential_id">Provider Credential</Label>
-                                <Select value={serverForm.data.provider_credential_id} onValueChange={(value) => serverForm.setData('provider_credential_id', value)}>
+                                <Label htmlFor="provider_credential_id">
+                                    Provider Credential
+                                </Label>
+                                <Select
+                                    value={
+                                        serverForm.data.provider_credential_id
+                                    }
+                                    onValueChange={(value) =>
+                                        serverForm.setData(
+                                            'provider_credential_id',
+                                            value,
+                                        )
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select a credential" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {credentials.map((credential) => (
-                                            <SelectItem key={credential.id} value={String(credential.id)}>
-                                                {providerLabels[credential.provider] ?? credential.provider}
-                                                {credential.label ? ` - ${credential.label}` : ''}
+                                            <SelectItem
+                                                key={credential.id}
+                                                value={String(credential.id)}
+                                            >
+                                                {providerLabels[
+                                                    credential.provider
+                                                ] ?? credential.provider}
+                                                {credential.label
+                                                    ? ` - ${credential.label}`
+                                                    : ''}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                <InputError message={serverForm.errors.provider_credential_id} />
+                                <InputError
+                                    message={
+                                        serverForm.errors.provider_credential_id
+                                    }
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -218,11 +295,18 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                                 <Input
                                     id="region"
                                     value={serverForm.data.region}
-                                    onChange={(e) => serverForm.setData('region', e.target.value)}
+                                    onChange={(e) =>
+                                        serverForm.setData(
+                                            'region',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="e.g. nyc1, ewr, fsn1"
                                     required
                                 />
-                                <InputError message={serverForm.errors.region} />
+                                <InputError
+                                    message={serverForm.errors.region}
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -230,7 +314,12 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                                 <Input
                                     id="plan"
                                     value={serverForm.data.plan}
-                                    onChange={(e) => serverForm.setData('plan', e.target.value)}
+                                    onChange={(e) =>
+                                        serverForm.setData(
+                                            'plan',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="e.g. s-1vcpu-1gb, vc2-1c-1gb, cx22"
                                     required
                                 />
@@ -242,14 +331,22 @@ export default function ProvidersIndex({ credentials }: { credentials: Credentia
                                 <Input
                                     id="server_name"
                                     value={serverForm.data.name}
-                                    onChange={(e) => serverForm.setData('name', e.target.value)}
+                                    onChange={(e) =>
+                                        serverForm.setData(
+                                            'name',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="my-server"
                                     required
                                 />
                                 <InputError message={serverForm.errors.name} />
                             </div>
 
-                            <Button type="submit" disabled={serverForm.processing}>
+                            <Button
+                                type="submit"
+                                disabled={serverForm.processing}
+                            >
                                 Create Server
                             </Button>
                         </form>

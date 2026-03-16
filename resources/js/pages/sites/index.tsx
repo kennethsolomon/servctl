@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
+import { StatusDot } from '@/components/status-dot';
+import type { Status as DotStatus } from '@/components/status-dot';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -37,9 +39,7 @@ type Site = {
     latest_deployment?: Deployment | null;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Sites', href: '/sites' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Sites', href: '/sites' }];
 
 function formatTimeAgo(dateString: string): string {
     const date = new Date(dateString);
@@ -47,20 +47,20 @@ function formatTimeAgo(dateString: string): string {
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 
     if (seconds < 60) {
-return 'just now';
-}
+        return 'just now';
+    }
 
     const minutes = Math.floor(seconds / 60);
 
     if (minutes < 60) {
-return `${minutes}m ago`;
-}
+        return `${minutes}m ago`;
+    }
 
     const hours = Math.floor(minutes / 60);
 
     if (hours < 24) {
-return `${hours}h ago`;
-}
+        return `${hours}h ago`;
+    }
 
     const days = Math.floor(hours / 24);
 
@@ -72,10 +72,14 @@ export default function SitesIndex({ sites }: { sites: Site[] }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Sites" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Sites</h1>
-                        <p className="text-sm text-muted-foreground">Manage your deployed sites.</p>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Sites
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Manage your deployed sites.
+                        </p>
                     </div>
                     <Button asChild>
                         <Link href="/sites/create">
@@ -90,7 +94,9 @@ export default function SitesIndex({ sites }: { sites: Site[] }) {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-10">Status</TableHead>
+                                    <TableHead className="w-10">
+                                        Status
+                                    </TableHead>
                                     <TableHead>Domain</TableHead>
                                     <TableHead>Server</TableHead>
                                     <TableHead>Type</TableHead>
@@ -101,26 +107,57 @@ export default function SitesIndex({ sites }: { sites: Site[] }) {
                             <TableBody>
                                 {sites.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                                            No sites yet. Create your first site to get started.
+                                        <TableCell
+                                            colSpan={6}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
+                                            No sites yet. Create your first site
+                                            to get started.
                                         </TableCell>
                                     </TableRow>
                                 )}
                                 {sites.map((site) => {
-                                    const lastDeploy = site.deployments?.[0] ?? site.latest_deployment;
-                                    const lastDeployFailed = lastDeploy?.status === 'failed';
+                                    const lastDeploy =
+                                        site.deployments?.[0] ??
+                                        site.latest_deployment;
+                                    const lastDeployFailed =
+                                        lastDeploy?.status === 'failed';
 
                                     return (
-                                        <TableRow key={site.id} className="cursor-pointer" onClick={() => window.location.href = `/sites/${site.id}`}>
+                                        <TableRow
+                                            key={site.id}
+                                            className="cursor-pointer"
+                                            onClick={() =>
+                                                (window.location.href = `/sites/${site.id}`)
+                                            }
+                                        >
                                             <TableCell>
-                                                <div className={`h-2 w-2 rounded-full ${site.status === 'active' ? 'bg-green-500' : 'bg-red-500'}`} />
+                                                <StatusDot status={site.status as DotStatus} />
                                             </TableCell>
-                                            <TableCell className="font-medium">{site.url}</TableCell>
-                                            <TableCell className="font-mono text-muted-foreground">{site.server.name}</TableCell>
-                                            <TableCell className="text-muted-foreground">{site.type}</TableCell>
-                                            <TableCell className="font-mono text-muted-foreground">{site.branch ?? '-'}</TableCell>
-                                            <TableCell className={lastDeployFailed ? 'text-red-500' : 'text-muted-foreground'}>
-                                                {lastDeploy?.deployed_at ? formatTimeAgo(lastDeploy.deployed_at) : '-'}
+                                            <TableCell className="font-mono font-medium">
+                                                {site.url}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-muted-foreground">
+                                                {site.server.name}
+                                            </TableCell>
+                                            <TableCell className="text-muted-foreground">
+                                                {site.type}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-muted-foreground">
+                                                {site.branch ?? '-'}
+                                            </TableCell>
+                                            <TableCell
+                                                className={
+                                                    lastDeployFailed
+                                                        ? 'text-red-500'
+                                                        : 'text-muted-foreground'
+                                                }
+                                            >
+                                                {lastDeploy?.deployed_at
+                                                    ? formatTimeAgo(
+                                                          lastDeploy.deployed_at,
+                                                      )
+                                                    : '-'}
                                             </TableCell>
                                         </TableRow>
                                     );

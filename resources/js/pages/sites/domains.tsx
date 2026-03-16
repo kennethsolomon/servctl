@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -32,13 +33,24 @@ type Site = {
     domain: string;
 };
 
-const sslBadgeVariant: Record<string, string> = {
-    active: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
-    pending: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
-    failed: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+type BadgeVariant = 'active' | 'failed' | 'pending' | 'inactive';
+const sslBadgeVariantMap: Record<string, BadgeVariant> = {
+    active: 'active',
+    pending: 'pending',
+    failed: 'failed',
 };
 
-export default function SiteDomains({ site, domains }: { site: Site; domains: SiteDomain[] }) {
+function toSslBadgeVariant(status: string): BadgeVariant {
+    return sslBadgeVariantMap[status] ?? 'inactive';
+}
+
+export default function SiteDomains({
+    site,
+    domains,
+}: {
+    site: Site;
+    domains: SiteDomain[];
+}) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [showAddForm, setShowAddForm] = useState(false);
 
@@ -60,7 +72,10 @@ export default function SiteDomains({ site, domains }: { site: Site; domains: Si
         });
     }
 
-    function handleToggle(siteDomain: SiteDomain, field: 'force_https' | 'www_redirect' | 'is_primary') {
+    function handleToggle(
+        siteDomain: SiteDomain,
+        field: 'force_https' | 'www_redirect' | 'is_primary',
+    ) {
         router.put(`/sites/${site.id}/domains/${siteDomain.id}`, {
             [field]: !siteDomain[field],
         });
@@ -74,21 +89,46 @@ export default function SiteDomains({ site, domains }: { site: Site; domains: Si
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${site.domain} - Domains`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Domain Management</h1>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Domains
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Manage domains for <span className="font-mono">{site.domain}</span>.
+                        </p>
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <a href={`/sites/${site.id}`} className="hover:text-foreground">Overview</a>
+                            <a
+                                href={`/sites/${site.id}`}
+                                className="hover:text-foreground"
+                            >
+                                Overview
+                            </a>
                             <span>|</span>
-                            <span className="text-foreground font-medium">Domains</span>
+                            <span className="font-medium text-foreground">
+                                Domains
+                            </span>
                             <span>|</span>
-                            <a href={`/sites/${site.id}/env`} className="hover:text-foreground">Environment</a>
+                            <a
+                                href={`/sites/${site.id}/env`}
+                                className="hover:text-foreground"
+                            >
+                                Environment
+                            </a>
                             <span>|</span>
-                            <a href={`/sites/${site.id}/settings`} className="hover:text-foreground">Settings</a>
+                            <a
+                                href={`/sites/${site.id}/settings`}
+                                className="hover:text-foreground"
+                            >
+                                Settings
+                            </a>
                         </div>
-                        <Button size="sm" onClick={() => setShowAddForm(!showAddForm)}>
+                        <Button
+                            size="sm"
+                            onClick={() => setShowAddForm(!showAddForm)}
+                        >
                             <Plus className="mr-2 h-4 w-4" />
                             Add Domain
                         </Button>
@@ -104,22 +144,41 @@ export default function SiteDomains({ site, domains }: { site: Site; domains: Si
                 {showAddForm && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Add Domain</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Add Domain
+                            </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <form onSubmit={handleAdd} className="flex items-start gap-3">
+                            <form
+                                onSubmit={handleAdd}
+                                className="flex items-start gap-3"
+                            >
                                 <div className="grid flex-1 gap-1">
                                     <Input
                                         value={addForm.data.domain}
-                                        onChange={(e) => addForm.setData('domain', e.target.value)}
+                                        onChange={(e) =>
+                                            addForm.setData(
+                                                'domain',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="subdomain.example.com"
                                     />
-                                    <InputError message={addForm.errors.domain} />
+                                    <InputError
+                                        message={addForm.errors.domain}
+                                    />
                                 </div>
-                                <Button type="submit" disabled={addForm.processing}>
+                                <Button
+                                    type="submit"
+                                    disabled={addForm.processing}
+                                >
                                     Add
                                 </Button>
-                                <Button type="button" variant="outline" onClick={() => setShowAddForm(false)}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setShowAddForm(false)}
+                                >
                                     Cancel
                                 </Button>
                             </form>
@@ -137,13 +196,18 @@ export default function SiteDomains({ site, domains }: { site: Site; domains: Si
                                     <TableHead>Force HTTPS</TableHead>
                                     <TableHead>WWW Redirect</TableHead>
                                     <TableHead>SSL Status</TableHead>
-                                    <TableHead className="w-16 text-right">Actions</TableHead>
+                                    <TableHead className="w-16 text-right">
+                                        Actions
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {domains.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                                        <TableCell
+                                            colSpan={6}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
                                             No domains configured yet.
                                         </TableCell>
                                     </TableRow>
@@ -155,45 +219,80 @@ export default function SiteDomains({ site, domains }: { site: Site; domains: Si
                                         </TableCell>
                                         <TableCell>
                                             <Button
-                                                variant={siteDomain.is_primary ? 'default' : 'outline'}
+                                                variant={
+                                                    siteDomain.is_primary
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
                                                 size="sm"
                                                 className="h-7 text-xs"
-                                                onClick={() => handleToggle(siteDomain, 'is_primary')}
+                                                onClick={() =>
+                                                    handleToggle(
+                                                        siteDomain,
+                                                        'is_primary',
+                                                    )
+                                                }
                                             >
-                                                {siteDomain.is_primary ? 'Primary' : 'Set Primary'}
+                                                {siteDomain.is_primary
+                                                    ? 'Primary'
+                                                    : 'Set Primary'}
                                             </Button>
                                         </TableCell>
                                         <TableCell>
                                             <Button
-                                                variant={siteDomain.force_https ? 'default' : 'outline'}
+                                                variant={
+                                                    siteDomain.force_https
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
                                                 size="sm"
                                                 className="h-7 text-xs"
-                                                onClick={() => handleToggle(siteDomain, 'force_https')}
+                                                onClick={() =>
+                                                    handleToggle(
+                                                        siteDomain,
+                                                        'force_https',
+                                                    )
+                                                }
                                             >
-                                                {siteDomain.force_https ? 'On' : 'Off'}
+                                                {siteDomain.force_https
+                                                    ? 'On'
+                                                    : 'Off'}
                                             </Button>
                                         </TableCell>
                                         <TableCell>
                                             <Button
-                                                variant={siteDomain.www_redirect ? 'default' : 'outline'}
+                                                variant={
+                                                    siteDomain.www_redirect
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
                                                 size="sm"
                                                 className="h-7 text-xs"
-                                                onClick={() => handleToggle(siteDomain, 'www_redirect')}
+                                                onClick={() =>
+                                                    handleToggle(
+                                                        siteDomain,
+                                                        'www_redirect',
+                                                    )
+                                                }
                                             >
-                                                {siteDomain.www_redirect ? 'On' : 'Off'}
+                                                {siteDomain.www_redirect
+                                                    ? 'On'
+                                                    : 'Off'}
                                             </Button>
                                         </TableCell>
                                         <TableCell>
-                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${sslBadgeVariant[siteDomain.ssl_status] ?? ''}`}>
+                                            <Badge variant={toSslBadgeVariant(siteDomain.ssl_status)}>
                                                 {siteDomain.ssl_status}
-                                            </span>
+                                            </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <ConfirmModal
                                                 title={`Delete domain "${siteDomain.domain}"?`}
                                                 variant="destructive"
                                                 confirmLabel="Delete"
-                                                onConfirm={() => handleDelete(siteDomain)}
+                                                onConfirm={() =>
+                                                    handleDelete(siteDomain)
+                                                }
                                                 trigger={
                                                     <Button
                                                         variant="ghost"

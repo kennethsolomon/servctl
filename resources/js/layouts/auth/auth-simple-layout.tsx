@@ -8,7 +8,7 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
+        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,oklch(0.35_0.20_245_/_0.3),transparent)] p-6 md:p-10">
             <div className="w-full max-w-sm">
                 <div className="flex flex-col gap-8">
                     <div className="flex flex-col items-center gap-6">
@@ -16,11 +16,17 @@ export default function AuthSimpleLayout({
                             href={home()}
                             className="flex items-center gap-2.5 font-medium"
                         >
-                            <img src="/images/servctl-logo.png" alt="servctl" className="h-48 w-48 object-cover" />
+                            <img
+                                src="/images/servctl-logo.png"
+                                alt="servctl"
+                                className="h-48 w-48 object-cover"
+                            />
                         </Link>
 
                         <div className="space-y-1.5">
-                            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+                            <h1 className="text-2xl font-bold tracking-tight">
+                                {title}
+                            </h1>
                             <p className="text-sm text-muted-foreground">
                                 {description}
                             </p>

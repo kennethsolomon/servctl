@@ -7,7 +7,8 @@ const statusMessages: Record<number, { title: string; description: string }> = {
     },
     404: {
         title: 'Not Found',
-        description: "The page you're looking for doesn't exist or has been moved.",
+        description:
+            "The page you're looking for doesn't exist or has been moved.",
     },
     500: {
         title: 'Server Error',
@@ -15,7 +16,8 @@ const statusMessages: Record<number, { title: string; description: string }> = {
     },
     503: {
         title: 'Service Unavailable',
-        description: 'We are performing maintenance. Please check back shortly.',
+        description:
+            'We are performing maintenance. Please check back shortly.',
     },
 };
 
@@ -30,9 +32,18 @@ export default function Error({ status }: { status: number }) {
             <Head title={`${status} — ${title}`} />
             <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
                 <div className="text-center">
-                    <p className="font-mono text-7xl font-bold text-muted-foreground/30">{status}</p>
-                    <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">{title}</h1>
-                    <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+                    <p
+                        className="font-mono text-8xl font-bold"
+                        style={{ color: 'var(--primary-bright)' }}
+                    >
+                        {status}
+                    </p>
+                    <h1 className="mt-4 text-xl font-bold tracking-tight text-foreground">
+                        {title}
+                    </h1>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                        {description}
+                    </p>
                     <Link
                         href="/"
                         className="mt-6 inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"

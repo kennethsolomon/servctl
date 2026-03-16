@@ -1392,3 +1392,304 @@ vendor/bin/rector --dry-run                  # Rector — 0 changes suggested
 - **`site->status` value for provisioned sites**: brainstorm assumed `'active'` — verify against actual status enum/values in `Site` model before implementing the provisioning gate in 17.3
 - **`DialogContent` padding override**: shadcn `DialogContent` has built-in padding; `p-0` override needed so top border extends full width — test this in Storybook or browser before finalizing
 - **PostgreSQL user drop**: `DROP ROLE` may fail if the role owns objects; may need `REASSIGN OWNED` first — handle with try-catch per user, log and continue
+
+---
+
+## Phase 18: Full UI Redesign — Deep Space
+
+### Goal
+
+Replace the default shadcn/Zinc aesthetic with a logo-derived "Deep Space" design system across all 57 pages and shared components. No backend changes — frontend CSS/component styling only.
+
+### Design System Reference
+
+**Color Palette (OKLCH):**
+
+| CSS Variable | Value | Usage |
+|---|---|---|
+| `--background` | `oklch(0.09 0.015 240)` | Page background (`#080D17`) |
+| `--surface` | `oklch(0.13 0.018 240)` | Card backgrounds (`#0E1628`) |
+| `--surface-raised` | `oklch(0.16 0.018 240)` | Hover/elevated (`#131D33`) |
+| `--border` | `oklch(0.22 0.025 240)` | Default borders (`#1B2D52`) |
+| `--border-active` | `oklch(0.50 0.22 220)` | Hover/active borders (`#2C7BE8`) |
+| `--primary` | `oklch(0.58 0.22 220)` | Primary actions (`#2C7BE8`) |
+| `--primary-bright` | `oklch(0.72 0.18 215)` | Glow/highlights (`#52B4F8`) |
+| `--primary-deep` | `oklch(0.35 0.20 245)` | Sidebar gradient (`#1B3E9F`) |
+| `--foreground` | `oklch(0.95 0.005 240)` | Primary text (`#EEF2FF`) |
+| `--muted-foreground` | `oklch(0.55 0.02 240)` | Secondary text (`#8896B3`) |
+| `--success` | `oklch(0.65 0.17 155)` | Active/online teal-green (`#22D3A0`) |
+| `--warning` | `oklch(0.78 0.16 65)` | Warning amber (`#F59E0B`) |
+| `--destructive` | `oklch(0.60 0.22 25)` | Error/destructive red (`#EF4444`) |
+
+**Typography:** Syne (headings) + Outfit (body) + JetBrains Mono (mono)
+
+**No backend changes.** No new PHP actions, migrations, or Pest tests. ESLint + TypeScript + Prettier must pass after each wave.
+
+---
+
+#### Wave 1 — Foundation: Design Tokens (parallel)
+
+- [x] 18.1 Install fonts: `npm install @fontsource/syne @fontsource/outfit`
+- [x] 18.2 Update `resources/css/app.css`:
+    - Replace `:root` and `.dark` color variables with OKLCH Deep Space palette (13 tokens above)
+    - Import `@fontsource/syne/400.css`, `@fontsource/syne/700.css`, `@fontsource/outfit/400.css`, `@fontsource/outfit/500.css`
+    - Set `--font-sans: 'Outfit', sans-serif` and `--font-display: 'Syne', sans-serif` CSS variables
+    - Add `letter-spacing: -0.02em` rule on `h1, h2, h3` via CSS
+    - Add `@keyframes pulse-ring` — scale(1) → scale(1.8) at 0%/100%, opacity 1→0 over 2s for status dot outer ring
+    - Add `@keyframes shimmer` — translateX(-100%) → translateX(100%) over 1.5s for skeleton loading
+    - Remove old Zinc/neutral color values
+
+#### Wave 2 — Core shadcn Components (depends on Wave 1)
+
+- [x] 18.3 Update `resources/js/components/ui/card.tsx`:
+    - Background: `bg-[var(--surface)]`
+    - Border: `border-[var(--border)]` (blue-tinted)
+    - Hover: top border transitions to `var(--border-active)` via `hover:border-t-[var(--border-active)]`
+    - Replace `shadow-sm` with inner glow: `shadow-[inset_0_1px_0_oklch(0.30_0.025_240)]`
+    - Transition: `transition-[border-color,box-shadow] duration-200 ease-out`
+- [x] 18.4 Update `resources/js/components/ui/button.tsx`:
+    - Primary variant: add subtle gradient `bg-gradient-to-b from-primary/90 to-primary`
+    - Hover: `hover:-translate-y-px hover:shadow-[0_4px_12px_oklch(0.58_0.22_220_/_0.3)]`
+    - Destructive hover: same lift in red shadow
+    - Ghost hover: `hover:bg-[var(--surface-raised)]`
+    - Transition: `transition-[transform,box-shadow] duration-150`
+- [x] 18.5 Update `resources/js/components/ui/badge.tsx`:
+    - Add variant `active`: `bg-success/15 text-success border-success/30`
+    - Add variant `pending`: `bg-warning/15 text-warning border-warning/30`
+    - Add variant `failed`: `bg-destructive/15 text-destructive border-destructive/30`
+    - Add variant `inactive`: `bg-muted/15 text-muted-foreground border-muted/30`
+    - Keep existing `default`, `secondary`, `outline`, `destructive` variants
+- [x] 18.6 Update `resources/js/components/ui/table.tsx`:
+    - Header cells (`<TableHead>`): `bg-[var(--surface)] text-xs uppercase tracking-wider text-muted-foreground`
+    - Row hover (`<TableRow>`): `hover:bg-[var(--surface-raised)] transition-colors duration-150`
+    - Border: `border-[var(--border)]`
+    - Remove inner padding from `<TableCell>` that creates gutter inside cards — use `px-4` directly
+- [x] 18.7 Update `resources/js/components/ui/input.tsx`:
+    - Background: `bg-[var(--surface)]`
+    - Border: `border-[var(--border)]`
+    - Focus: `focus:border-[var(--border-active)] focus:ring-1 focus:ring-[var(--border-active)]`
+    - Placeholder: `placeholder:text-muted-foreground/50`
+
+#### Wave 3 — Layout Shell (parallel with Wave 2, depends on Wave 1)
+
+- [x] 18.8 Update `resources/js/components/app-sidebar.tsx`:
+    - Sidebar background: `oklch(0.08 0.015 240)` (slightly darker than `--background`)
+    - Logo/header area: gradient `from-[var(--primary-deep)] to-[var(--surface)]` behind logo block
+    - Active nav item: `border-l-2 border-[var(--primary)] bg-[var(--surface)] text-foreground`
+    - Inactive nav item: `text-muted-foreground hover:bg-[var(--surface)] transition-colors duration-150`
+    - User footer: `border-t border-[var(--border)]`
+- [x] 18.9 Update `resources/js/components/app-logo.tsx` and `resources/js/components/app-logo-icon.tsx`:
+    - Logo text "servctl": `font-mono text-foreground`
+    - Apply `font-display` (Syne) class for the wordmark if used separately
+- [x] 18.10 Update `resources/js/layouts/auth/auth-simple-layout.tsx`:
+    - Centered layout: `bg-[var(--background)] min-h-screen flex items-center justify-center`
+    - Subtle background texture: `bg-[radial-gradient(ellipse_at_top,var(--primary-deep)/20%,transparent_70%)]`
+
+#### Wave 4 — Shared Components (depends on Wave 2+3)
+
+- [x] 18.11 Create `resources/js/components/status-dot.tsx` — new reusable `<StatusDot>` component:
+    - Props: `status: 'active' | 'online' | 'pending' | 'provisioning' | 'failed' | 'offline' | 'inactive'`
+    - Renders 3-layer structure:
+        - Outer container: `relative inline-flex items-center justify-center w-4 h-4`
+        - Outer ring: `absolute inset-0 rounded-full opacity-20 animate-[pulse-ring_2s_infinite]` (active/online only)
+        - Inner dot: `w-1.5 h-1.5 rounded-full z-10`
+    - Color map: active/online → `var(--success)`, pending/provisioning → `var(--warning)`, failed/offline → `var(--destructive)`, inactive → `var(--muted-foreground)`
+    - No animation on pending/offline/failed — only active/online states pulse
+- [x] 18.12 Update `resources/js/components/loading-button.tsx`:
+    - Inherit new button styles (no changes needed if button.tsx is updated — verify pass-through)
+- [x] 18.13 Update `resources/js/components/diagnostic-card.tsx`:
+    - Border colors → use `var(--destructive)`, `var(--warning)`, `var(--primary-bright)` instead of hardcoded hex
+    - Background tint → `bg-[var(--destructive)]/5`, `bg-[var(--warning)]/5`, `bg-[var(--primary-bright)]/5`
+- [x] 18.14 Update `resources/js/components/health-check-banner.tsx`:
+    - Success: `border-[var(--success)] bg-[var(--success)]/5`
+    - Warning: `border-[var(--warning)] bg-[var(--warning)]/5`
+- [x] 18.15 Update `resources/js/components/confirm-modal.tsx`:
+    - Card background: `bg-[var(--surface)]` for dialog content
+    - Border: `border-[var(--border)]`
+    - Top accent border (destructive): `border-t-2 border-[var(--destructive)]`
+    - Confirm input: `font-mono bg-[var(--background)] border-[var(--border)]`
+
+#### Wave 5a — Core Domain Pages: Dashboard + Servers + Projects (depends on Wave 4, parallel tasks)
+
+All pages in this wave share these common changes:
+- Page title: `text-3xl font-bold tracking-tight` (Syne via `font-display` or heading rule)
+- Page subtitle: `text-sm text-muted-foreground mt-1`
+- Page header layout: `flex items-start justify-between pb-6 border-b border-[var(--border)]`
+- Replace inline `h-2 w-2 rounded-full bg-green-500` status dots → `<StatusDot status="..." />`
+- Replace hardcoded `bg-green-500`/`bg-red-500` badge colors → `<Badge variant="active">` / `<Badge variant="failed">`
+
+- [x] 18.16 Update `resources/js/pages/dashboard.tsx`:
+    - Apply page header pattern (title "Dashboard", no subtitle)
+    - Stats cards: `text-3xl font-bold` numbers, `text-xs uppercase tracking-wider text-muted-foreground` labels
+    - Replace status dots in server list panel with `<StatusDot>`
+    - Replace deployment status badges with semantic `<Badge>` variants
+- [x] 18.17 Update `resources/js/pages/servers/index.tsx`:
+    - Page header pattern with "Servers" title + subtitle showing count/status
+    - Replace status column dots with `<StatusDot>`
+    - Server names and IPs: `font-mono text-sm`
+    - Table: full-bleed layout (no inner card padding)
+- [x] 18.18 Update `resources/js/pages/servers/show.tsx`:
+    - Page header: server name (`font-mono text-3xl font-bold`) + status badge
+    - Resource metrics (CPU/RAM/Disk): progress bars using `var(--primary)` fill
+    - Services list: `<StatusDot>` per service
+- [x] 18.19 Update `resources/js/pages/servers/create.tsx`:
+    - Page header pattern ("Add Server")
+    - Form inputs: updated styling via Wave 2 input changes (automatic)
+- [x] 18.20 Update `resources/js/pages/servers/terminal.tsx`:
+    - Terminal container: `bg-[var(--background)] border border-[var(--border)]`
+    - Terminal text: `font-mono text-sm text-foreground`
+    - Command prompt: `text-[var(--primary-bright)]`
+- [x] 18.21 Update `resources/js/pages/projects/index.tsx`:
+    - Page header pattern ("Projects" title)
+    - Project cards: updated card styles (automatic from Wave 2)
+- [x] 18.22 Update `resources/js/pages/projects/show.tsx`:
+    - Page header: project name as title, resource count subtitle
+    - Sites and servers lists: `<StatusDot>` for status, `<Badge>` for states
+- [x] 18.23 Update `resources/js/pages/projects/create.tsx`:
+    - Page header pattern ("New Project")
+- [x] 18.24 Update `resources/js/pages/projects/edit.tsx`:
+    - Page header pattern ("Edit Project")
+
+#### Wave 5b — Sites Pages (depends on Wave 4, parallel with 5a)
+
+- [x] 18.25 Update `resources/js/pages/sites/index.tsx`:
+    - Page header ("Sites" title + count subtitle)
+    - Table: full-bleed, `<StatusDot>` for status, `font-mono` for domain column
+- [x] 18.26 Update `resources/js/pages/sites/show.tsx`:
+    - Page header: domain as title (`font-mono`) + status badge
+    - All section cards: updated styles (automatic)
+    - Status indicators in deployment timeline: semantic `<Badge>` variants
+- [x] 18.27 Update `resources/js/pages/sites/create.tsx`:
+    - Page header ("Create Site")
+- [x] 18.28 Update `resources/js/pages/sites/deploy-settings.tsx`:
+    - Page header ("Deploy Settings")
+    - Branch/commit display: `font-mono`
+- [x] 18.29 Update `resources/js/pages/sites/domains.tsx`:
+    - Page header ("Domains")
+    - Domain names: `font-mono`
+- [x] 18.30 Update `resources/js/pages/sites/env.tsx`:
+    - Page header ("Environment Variables")
+    - Env var keys/values: `font-mono text-sm`
+- [x] 18.31 Update `resources/js/pages/sites/logs.tsx`:
+    - Page header ("Logs")
+    - Log output: `font-mono text-xs bg-[var(--background)] text-foreground`
+- [x] 18.32 Update `resources/js/pages/sites/settings.tsx`:
+    - Page header ("Settings")
+- [x] 18.33 Update `resources/js/pages/sites/new/index.tsx`:
+    - Source selector cards: hover border glow, icon tint
+- [x] 18.34 Update `resources/js/pages/sites/new/templates.tsx`:
+    - Template cards: selected state uses `border-[var(--border-active)]`
+- [x] 18.35 Update `resources/js/pages/sites/new/github.tsx`:
+    - Repo list selected: `bg-[var(--surface)] border-l-2 border-[var(--primary)]`
+- [x] 18.36 Update `resources/js/pages/sites/new/upload.tsx`:
+    - Dropzone: `border-[var(--border)] hover:border-[var(--border-active)]`
+    - Drag-over: `border-[var(--primary)] bg-[var(--primary)]/5`
+- [x] 18.37 Update `resources/js/pages/sites/new/plan.tsx`:
+    - Action items: pending uses `border-l-2 border-[var(--warning)]`, failed uses `border-l-2 border-[var(--destructive)]`, resolved uses `text-muted-foreground`
+- [x] 18.38 Update project-namespaced site pages (`resources/js/pages/projects/sites/`):
+    - `create.tsx`, `deploy-settings.tsx`, `domains.tsx`, `env.tsx`, `show.tsx` — same patterns as Wave 5b above
+
+#### Wave 5c — Databases + Deployments (depends on Wave 4, parallel with 5a+5b)
+
+- [x] 18.39 Update `resources/js/pages/databases/index.tsx`:
+    - Page header ("Databases" + count)
+    - Status dots: `<StatusDot>`
+    - DB type badges: `<Badge variant="secondary">`
+- [x] 18.40 Update `resources/js/pages/databases/show.tsx`:
+    - Page header: DB name (`font-mono`) as title
+    - Connection detail values: `font-mono`
+    - Status: `<StatusDot>`
+- [x] 18.41 Update `resources/js/pages/databases/create.tsx`:
+    - Page header ("New Database")
+- [x] 18.42 Update `resources/js/pages/projects/databases/show.tsx`:
+    - Same as 18.40 but project-namespaced
+- [x] 18.43 Update `resources/js/pages/deployments/index.tsx`:
+    - Page header ("Deployments" + count)
+    - Status badges: semantic `<Badge>` variants
+    - Commit hashes: `font-mono text-xs`
+- [x] 18.44 Update `resources/js/pages/deployments/show.tsx`:
+    - Page header: commit hash (`font-mono`) as subtitle under "Deployment"
+    - Terminal log: `bg-[var(--background)] font-mono text-xs`
+    - `<DiagnosticCard>` and `<HealthCheckBanner>`: updated tokens (automatic from Wave 4)
+- [x] 18.45 Update `resources/js/pages/projects/deployments/show.tsx`:
+    - Same as 18.44 but project-namespaced
+- [x] 18.46 Update `resources/js/pages/projects/show.tsx` (already listed in 5a, cross-check 18.22 covers this)
+
+#### Wave 5d — Mail + Activity + Misc Domain Pages (depends on Wave 4, parallel with 5a-5c)
+
+- [x] 18.47 Update `resources/js/pages/mail/index.tsx`:
+    - Page header ("Mail" + domain count)
+    - Domain status: `<StatusDot>` or `<Badge>`
+- [x] 18.48 Update `resources/js/pages/mail/show-domain.tsx`:
+    - Page header: domain name (`font-mono`) as title
+    - DNS verification status: `<Badge>` variants
+- [x] 18.49 Update `resources/js/pages/mail/create-domain.tsx`:
+    - Page header ("Add Mail Domain")
+- [x] 18.50 Update `resources/js/pages/activity/index.tsx`:
+    - Page header ("Activity")
+    - Activity icons and timestamps: semantic colors from palette
+- [x] 18.51 Update `resources/js/pages/providers/index.tsx`:
+    - Page header ("Providers")
+    - Provider cards: updated card styles
+- [x] 18.52 Update `resources/js/pages/source-providers/index.tsx`:
+    - Page header ("Source Providers")
+- [x] 18.53 Update `resources/js/pages/ssh-keys/index.tsx`:
+    - Page header ("SSH Keys")
+    - Key fingerprints: `font-mono text-xs`
+
+#### Wave 6 — Auth + Onboarding Pages (depends on Wave 3, parallel with Wave 5)
+
+- [x] 18.54 Update `resources/js/pages/auth/login.tsx`:
+    - Background: radial gradient from `var(--primary-deep)/20%` to transparent at top
+    - Auth card: `bg-[var(--surface)] border-[var(--border)]`
+    - Logo mark: centered above card
+    - "servctl" wordmark: `font-mono`
+    - Page title "Sign In": `font-display text-2xl font-bold`
+- [x] 18.55 Update other auth pages (register, forgot-password, verify-email, confirm-password, two-factor):
+    - Same background gradient + card treatment as 18.54
+    - Page title uses `font-display`
+- [x] 18.56 Update `resources/js/pages/onboarding/index.tsx`:
+    - Onboarding steps: updated card styles, `<StatusDot>` for completed/pending steps
+
+#### Wave 7 — Error + Guide Pages (depends on Wave 1, parallel with Wave 5+6)
+
+- [x] 18.57 Update `resources/js/pages/errors/error.tsx`:
+    - Background: `bg-[var(--background)]`
+    - Error code: `text-[var(--primary-bright)] font-display text-8xl font-bold`
+    - Message: `text-foreground text-xl`
+    - "Go to Dashboard" button: primary variant (automatic)
+- [x] 18.58 Update `resources/js/pages/guide.tsx`:
+    - Page header ("Guide")
+    - Code blocks: `bg-[var(--background)] font-mono`
+    - Section headings: `font-display`
+
+### Verification Commands
+
+```bash
+npm run format           # Prettier — format resources/
+npm run lint             # ESLint — 0 errors
+npm run types:check      # TypeScript strict — 0 errors
+npm run build            # Vite production build — 0 errors
+```
+
+### Acceptance Criteria
+
+- [x] All pages use OKLCH Deep Space color palette — no remaining Zinc/neutral hardcoded colors
+- [x] Syne font renders on all page titles and section headings
+- [x] Outfit font renders on all body text
+- [x] JetBrains Mono remains on all code, IPs, hostnames, hashes, env vars
+- [x] `<StatusDot>` component used consistently — no remaining `h-2 w-2 rounded-full bg-green-500` patterns
+- [x] Semantic `<Badge>` variants (active/pending/failed/inactive) used — no `bg-green-500`/`bg-red-500`
+- [x] Card hover: top border transitions to primary blue (200ms)
+- [x] Button hover: lifts -1px with blue shadow (150ms)
+- [x] Sidebar: gradient header, 2px left border on active nav item, surface hover
+- [x] Auth pages: radial gradient background, Deep Space card
+- [x] All pages pass TypeScript strict, ESLint, and Prettier checks
+- [x] `npm run build` completes with 0 errors
+
+### Risks / Unknowns
+
+- **Tailwind v4 CSS variable resolution**: OKLCH values must be written correctly in CSS variables; Tailwind v4 should resolve `bg-[var(--surface)]` correctly — verify in Wave 1 before proceeding
+- **Syne + Outfit font loading**: `@fontsource` packages provide self-hosted fonts; verify they tree-shake correctly in Vite build (only import needed weights)
+- **Existing hardcoded colors**: grep for `bg-zinc-`, `bg-gray-`, `bg-green-`, `bg-red-`, `text-zinc-` patterns across all pages before starting — document count per wave
+- **shadcn component regeneration**: If any component was regenerated from shadcn CLI after initial setup, manual edits may be overwritten — keep Wave 2 changes minimal and well-documented

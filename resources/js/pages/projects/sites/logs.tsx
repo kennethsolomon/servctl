@@ -40,14 +40,40 @@ function getCsrfToken(): string {
 }
 
 const logFiles: LogFile[] = [
-    { key: 'laravel', label: 'Laravel', description: 'storage/logs/laravel.log' },
-    { key: 'nginx-access', label: 'Nginx Access', description: '/var/log/nginx/access.log' },
-    { key: 'nginx-error', label: 'Nginx Error', description: '/var/log/nginx/error.log' },
-    { key: 'supervisor-reverb', label: 'Reverb', description: 'Reverb WebSocket server log' },
-    { key: 'supervisor-worker', label: 'Queue Worker', description: 'Queue worker process log' },
+    {
+        key: 'laravel',
+        label: 'Laravel',
+        description: 'storage/logs/laravel.log',
+    },
+    {
+        key: 'nginx-access',
+        label: 'Nginx Access',
+        description: '/var/log/nginx/access.log',
+    },
+    {
+        key: 'nginx-error',
+        label: 'Nginx Error',
+        description: '/var/log/nginx/error.log',
+    },
+    {
+        key: 'supervisor-reverb',
+        label: 'Reverb',
+        description: 'Reverb WebSocket server log',
+    },
+    {
+        key: 'supervisor-worker',
+        label: 'Queue Worker',
+        description: 'Queue worker process log',
+    },
 ];
 
-export default function SiteLogs({ project, site }: { project: Project; site: Site }) {
+export default function SiteLogs({
+    project,
+    site,
+}: {
+    project: Project;
+    site: Site;
+}) {
     const [activeLog, setActiveLog] = useState('laravel');
     const [output, setOutput] = useState('');
     const [logPath, setLogPath] = useState('');
@@ -65,27 +91,33 @@ export default function SiteLogs({ project, site }: { project: Project; site: Si
         { title: 'Logs', href: `${p}/logs` },
     ];
 
-    const fetchLog = useCallback(async (file: string) => {
-        setLoading(true);
+    const fetchLog = useCallback(
+        async (file: string) => {
+            setLoading(true);
 
-        try {
-            const response = await fetch(`${p}/logs/tail?file=${file}&lines=200`, {
-                headers: {
-                    'X-XSRF-TOKEN': getCsrfToken(),
-                    Accept: 'application/json',
-                },
-                credentials: 'same-origin',
-            });
+            try {
+                const response = await fetch(
+                    `${p}/logs/tail?file=${file}&lines=200`,
+                    {
+                        headers: {
+                            'X-XSRF-TOKEN': getCsrfToken(),
+                            Accept: 'application/json',
+                        },
+                        credentials: 'same-origin',
+                    },
+                );
 
-            if (response.ok) {
-                const data = await response.json();
-                setOutput(data.output ?? '');
-                setLogPath(data.path ?? '');
+                if (response.ok) {
+                    const data = await response.json();
+                    setOutput(data.output ?? '');
+                    setLogPath(data.path ?? '');
+                }
+            } finally {
+                setLoading(false);
             }
-        } finally {
-            setLoading(false);
-        }
-    }, [p]);
+        },
+        [p],
+    );
 
     useEffect(() => {
         fetchLog(activeLog);
@@ -116,9 +148,12 @@ export default function SiteLogs({ project, site }: { project: Project; site: Si
 
     // Filter log files based on site type
     const availableLogs = logFiles.filter((f) => {
-        if (f.key === 'laravel' && !['laravel', 'laravel-echo'].includes(site.type)) {
-return false;
-}
+        if (
+            f.key === 'laravel' &&
+            !['laravel', 'laravel-echo'].includes(site.type)
+        ) {
+            return false;
+        }
 
         return true;
     });
@@ -127,28 +162,44 @@ return false;
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Logs — ${site.domain}`} />
             <div className="flex h-full flex-1 flex-col gap-4 p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
                     <div className="flex items-center gap-3">
                         <FileText className="h-5 w-5 text-muted-foreground" />
                         <div>
-                            <h1 className="text-lg font-semibold">Logs</h1>
-                            <p className="text-xs text-muted-foreground">{site.domain} on {site.server.name}</p>
+                            <h1 className="text-3xl font-bold tracking-tight">Logs</h1>
+                            <p className="text-sm text-muted-foreground mt-1">
+                                <span className="font-mono">{site.domain}</span> on {site.server.name}
+                            </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <a href={p} className="hover:text-foreground">Overview</a>
+                            <a href={p} className="hover:text-foreground">
+                                Overview
+                            </a>
                             <span>|</span>
-                            <span className="text-foreground font-medium">Logs</span>
+                            <span className="font-medium text-foreground">
+                                Logs
+                            </span>
                             <span>|</span>
-                            <a href={`${p}/env`} className="hover:text-foreground">Environment</a>
+                            <a
+                                href={`${p}/env`}
+                                className="hover:text-foreground"
+                            >
+                                Environment
+                            </a>
                             <span>|</span>
-                            <a href={`${p}/settings`} className="hover:text-foreground">Settings</a>
+                            <a
+                                href={`${p}/settings`}
+                                className="hover:text-foreground"
+                            >
+                                Settings
+                            </a>
                         </div>
                     </div>
                 </div>
 
-                <div className="flex gap-4 flex-1">
+                <div className="flex flex-1 gap-4">
                     {/* Sidebar */}
                     <div className="w-48 shrink-0 space-y-1">
                         {availableLogs.map((file) => (
@@ -158,7 +209,7 @@ return false;
                                 className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
                                     activeLog === file.key
                                         ? 'bg-primary/10 font-medium text-primary'
-                                        : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }`}
                             >
                                 {file.label}
@@ -167,23 +218,38 @@ return false;
                     </div>
 
                     {/* Log viewer */}
-                    <Card className="flex-1 flex flex-col">
+                    <Card className="flex flex-1 flex-col">
                         <CardHeader className="flex flex-row items-center justify-between py-3">
                             <div>
-                                <CardTitle className="text-sm font-medium">{activeFile?.label}</CardTitle>
-                                <p className="text-xs text-muted-foreground font-mono mt-0.5">{logPath}</p>
+                                <CardTitle className="text-sm font-medium">
+                                    {activeFile?.label}
+                                </CardTitle>
+                                <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                                    {logPath}
+                                </p>
                             </div>
                             <div className="flex items-center gap-2">
                                 <Button
-                                    variant={autoRefresh ? 'default' : 'outline'}
+                                    variant={
+                                        autoRefresh ? 'default' : 'outline'
+                                    }
                                     size="sm"
                                     onClick={() => setAutoRefresh(!autoRefresh)}
                                 >
-                                    {autoRefresh && <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />}
+                                    {autoRefresh && (
+                                        <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
+                                    )}
                                     {autoRefresh ? 'Live' : 'Auto-refresh'}
                                 </Button>
-                                <Button variant="outline" size="sm" onClick={() => fetchLog(activeLog)} disabled={loading}>
-                                    <RefreshCw className={`mr-1.5 h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => fetchLog(activeLog)}
+                                    disabled={loading}
+                                >
+                                    <RefreshCw
+                                        className={`mr-1.5 h-3 w-3 ${loading ? 'animate-spin' : ''}`}
+                                    />
                                     Refresh
                                 </Button>
                             </div>
@@ -191,19 +257,26 @@ return false;
                         <CardContent className="flex-1 p-0">
                             <div
                                 ref={terminalRef}
-                                className="h-[calc(100vh-280px)] overflow-y-auto bg-[#0a0a0a] p-4 font-mono text-xs leading-relaxed rounded-b-lg"
+                                className="h-[calc(100vh-280px)] overflow-y-auto rounded-b-lg bg-[#0a0a0a] p-4 font-mono text-xs leading-relaxed"
                             >
                                 {loading && !output ? (
-                                    <div className="flex items-center gap-2 justify-center py-8">
+                                    <div className="flex items-center justify-center gap-2 py-8">
                                         <Loader2 className="h-4 w-4 animate-spin text-yellow-500" />
-                                        <span className="text-muted-foreground">Loading log...</span>
+                                        <span className="text-muted-foreground">
+                                            Loading log...
+                                        </span>
                                     </div>
                                 ) : output ? (
                                     output.split('\n').map((line, i) => (
-                                        <div key={i} className={lineColor(line)}>{line}</div>
+                                        <div
+                                            key={i}
+                                            className={lineColor(line)}
+                                        >
+                                            {line}
+                                        </div>
                                     ))
                                 ) : (
-                                    <div className="text-muted-foreground text-center py-8">
+                                    <div className="py-8 text-center text-muted-foreground">
                                         Log file is empty or does not exist yet.
                                     </div>
                                 )}
@@ -218,28 +291,28 @@ return false;
 
 function lineColor(line: string): string {
     if (/\b(ERROR|EMERGENCY|ALERT|CRITICAL)\b/i.test(line)) {
-return 'text-red-400';
-}
+        return 'text-red-400';
+    }
 
     if (/\b(WARNING|WARN)\b/i.test(line)) {
-return 'text-yellow-400';
-}
+        return 'text-yellow-400';
+    }
 
     if (/\b(INFO)\b/i.test(line)) {
-return 'text-blue-400';
-}
+        return 'text-blue-400';
+    }
 
     if (/\b(DEBUG)\b/i.test(line)) {
-return 'text-green-400';
-}
+        return 'text-green-400';
+    }
 
     if (/\b(500|502|503|504|404|403|401)\b/.test(line)) {
-return 'text-red-400';
-}
+        return 'text-red-400';
+    }
 
     if (/^\[.*\]\s/.test(line)) {
-return 'text-muted-foreground';
-}
+        return 'text-muted-foreground';
+    }
 
     return 'text-muted-foreground';
 }

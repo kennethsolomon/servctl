@@ -1,6 +1,21 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import Echo from 'laravel-echo';
-import { Check, Copy, Cpu, HardDrive, Loader2, MemoryStick, RefreshCw, RotateCw, Terminal, Trash2, Wifi, Play } from 'lucide-react';
+import { StatusDot } from '@/components/status-dot';
+import type { Status } from '@/components/status-dot';
+import {
+    Check,
+    Copy,
+    Cpu,
+    HardDrive,
+    Loader2,
+    MemoryStick,
+    RefreshCw,
+    RotateCw,
+    Terminal,
+    Trash2,
+    Wifi,
+    Play,
+} from 'lucide-react';
 import Pusher from 'pusher-js';
 import React, { useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
@@ -74,7 +89,10 @@ export default function ServerShow({ server }: { server: Server }) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [copied, setCopied] = useState(false);
     const [testingConnection, setTestingConnection] = useState(false);
-    const [connectionResult, setConnectionResult] = useState<{ success: boolean; message: string } | null>(null);
+    const [connectionResult, setConnectionResult] = useState<{
+        success: boolean;
+        message: string;
+    } | null>(null);
     const [bootstrapping, setBootstrapping] = useState(false);
     const [refreshingServices, setRefreshingServices] = useState(false);
     const [echoServices, setEchoServices] = useState<Service[] | null>(null);
@@ -96,23 +114,27 @@ export default function ServerShow({ server }: { server: Server }) {
             wsHost: import.meta.env.VITE_REVERB_HOST,
             wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
             wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            forceTLS:
+                (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
             enabledTransports: ['ws', 'wss'],
         });
 
         const channel = echo.private(`server.${server.id}.bootstrap`);
 
-        channel.listen('.App\\Events\\BootstrapLogUpdated', (event: BootstrapLogEvent) => {
-            if (event.log_line) {
-                setBootstrapLines((prev) => [...prev, event.log_line]);
-            }
+        channel.listen(
+            '.App\\Events\\BootstrapLogUpdated',
+            (event: BootstrapLogEvent) => {
+                if (event.log_line) {
+                    setBootstrapLines((prev) => [...prev, event.log_line]);
+                }
 
-            setCurrentStatus(event.status);
+                setCurrentStatus(event.status);
 
-            if (event.status === 'active' || event.status === 'failed') {
-                setTimeout(() => router.reload(), 1500);
-            }
-        });
+                if (event.status === 'active' || event.status === 'failed') {
+                    setTimeout(() => router.reload(), 1500);
+                }
+            },
+        );
 
         return () => {
             channel.stopListening('.App\\Events\\BootstrapLogUpdated');
@@ -123,7 +145,8 @@ export default function ServerShow({ server }: { server: Server }) {
     // Auto-scroll bootstrap terminal
     useEffect(() => {
         if (bootstrapTerminalRef.current) {
-            bootstrapTerminalRef.current.scrollTop = bootstrapTerminalRef.current.scrollHeight;
+            bootstrapTerminalRef.current.scrollTop =
+                bootstrapTerminalRef.current.scrollHeight;
         }
     }, [bootstrapLines]);
 
@@ -137,15 +160,19 @@ export default function ServerShow({ server }: { server: Server }) {
             wsHost: import.meta.env.VITE_REVERB_HOST,
             wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
             wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            forceTLS:
+                (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
             enabledTransports: ['ws', 'wss'],
         });
 
         const channel = echo.private(`server.${server.id}.services`);
 
-        channel.listen('.App\\Events\\ServiceStatusUpdated', (event: ServiceStatusEvent) => {
-            setEchoServices(event.services);
-        });
+        channel.listen(
+            '.App\\Events\\ServiceStatusUpdated',
+            (event: ServiceStatusEvent) => {
+                setEchoServices(event.services);
+            },
+        );
 
         return () => {
             channel.stopListening('.App\\Events\\ServiceStatusUpdated');
@@ -184,7 +211,7 @@ export default function ServerShow({ server }: { server: Server }) {
             headers: {
                 'Content-Type': 'application/json',
                 'X-XSRF-TOKEN': csrfToken ? decodeURIComponent(csrfToken) : '',
-                'Accept': 'application/json',
+                Accept: 'application/json',
             },
             credentials: 'same-origin',
         })
@@ -193,7 +220,10 @@ export default function ServerShow({ server }: { server: Server }) {
                 setConnectionResult(data);
             })
             .catch(() => {
-                setConnectionResult({ success: false, message: 'Request failed.' });
+                setConnectionResult({
+                    success: false,
+                    message: 'Request failed.',
+                });
             })
             .finally(() => {
                 setTestingConnection(false);
@@ -202,16 +232,24 @@ export default function ServerShow({ server }: { server: Server }) {
 
     function handleBootstrap() {
         setBootstrapping(true);
-        router.post(`/servers/${server.id}/bootstrap`, {}, {
-            onFinish: () => setBootstrapping(false),
-        });
+        router.post(
+            `/servers/${server.id}/bootstrap`,
+            {},
+            {
+                onFinish: () => setBootstrapping(false),
+            },
+        );
     }
 
     function handleRefreshServices() {
         setRefreshingServices(true);
-        router.post(`/servers/${server.id}/refresh-services`, {}, {
-            onFinish: () => setRefreshingServices(false),
-        });
+        router.post(
+            `/servers/${server.id}/refresh-services`,
+            {},
+            {
+                onFinish: () => setRefreshingServices(false),
+            },
+        );
     }
 
     function handleCopyPublicKey() {
@@ -222,12 +260,7 @@ export default function ServerShow({ server }: { server: Server }) {
         }
     }
 
-    const statusColor: Record<string, string> = {
-        active: 'bg-green-500',
-        online: 'bg-green-500',
-        pending: 'bg-yellow-500',
-        failed: 'bg-red-500',
-    };
+    const validStatuses = new Set(['active', 'online', 'pending', 'failed', 'offline', 'inactive', 'provisioning']);
 
     const cpuUsage = server.cpu_usage ?? 0;
     const ramUsage = server.ram_usage ?? 0;
@@ -237,16 +270,25 @@ export default function ServerShow({ server }: { server: Server }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={server.name} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold tracking-tight font-mono">{server.name}</h1>
-                        <div className={`h-2.5 w-2.5 rounded-full ${statusColor[server.status] ?? 'bg-gray-500'}`} />
+                        <h1 className="font-mono text-3xl font-bold tracking-tight">
+                            {server.name}
+                        </h1>
+                        <StatusDot
+                            status={(validStatuses.has(server.status) ? server.status : 'inactive') as Status}
+                        />
                         <Badge variant="outline">{server.status}</Badge>
                     </div>
                     <div className="flex items-center gap-2">
                         {server.status === 'pending' && (
                             <>
-                                <Button variant="outline" size="sm" onClick={handleTestConnection} disabled={testingConnection}>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleTestConnection}
+                                    disabled={testingConnection}
+                                >
                                     {testingConnection ? (
                                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                     ) : (
@@ -254,7 +296,12 @@ export default function ServerShow({ server }: { server: Server }) {
                                     )}
                                     Test Connection
                                 </Button>
-                                <Button variant="outline" size="sm" onClick={handleBootstrap} disabled={bootstrapping}>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleBootstrap}
+                                    disabled={bootstrapping}
+                                >
                                     {bootstrapping ? (
                                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                     ) : (
@@ -264,7 +311,13 @@ export default function ServerShow({ server }: { server: Server }) {
                                 </Button>
                             </>
                         )}
-                        <Button variant="outline" size="sm" onClick={() => router.visit(`/servers/${server.id}/terminal`)}>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                                router.visit(`/servers/${server.id}/terminal`)
+                            }
+                        >
                             <Terminal className="mr-2 h-4 w-4" />
                             Terminal
                         </Button>
@@ -283,13 +336,17 @@ export default function ServerShow({ server }: { server: Server }) {
                                     Delete
                                 </Button>
                             }
-                            onConfirm={() => router.delete(`/servers/${server.id}`)}
+                            onConfirm={() =>
+                                router.delete(`/servers/${server.id}`)
+                            }
                         />
                     </div>
                 </div>
 
                 {connectionResult && (
-                    <div className={`rounded-md border p-3 text-sm ${connectionResult.success ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}>
+                    <div
+                        className={`rounded-md border p-3 text-sm ${connectionResult.success ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}
+                    >
                         {connectionResult.message}
                     </div>
                 )}
@@ -317,21 +374,30 @@ export default function ServerShow({ server }: { server: Server }) {
                 )}
 
                 {/* Bootstrap Log */}
-                {(currentStatus === 'provisioning' || currentStatus === 'pending' || server.bootstrap_log) && (
+                {(currentStatus === 'provisioning' ||
+                    currentStatus === 'pending' ||
+                    server.bootstrap_log) && (
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle className="text-base font-semibold">Bootstrap Log</CardTitle>
-                            {(currentStatus === 'provisioning' || currentStatus === 'pending') && (
+                            <CardTitle className="text-base font-semibold">
+                                Bootstrap Log
+                            </CardTitle>
+                            {(currentStatus === 'provisioning' ||
+                                currentStatus === 'pending') && (
                                 <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
                                     <Loader2 className="h-4 w-4 animate-spin" />
                                     <span>Bootstrapping...</span>
                                 </div>
                             )}
                             {currentStatus === 'active' && (
-                                <Badge variant="outline" className="border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400">Complete</Badge>
+                                <Badge variant="active">
+                                    Complete
+                                </Badge>
                             )}
                             {currentStatus === 'failed' && (
-                                <Badge variant="outline" className="border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400">Failed</Badge>
+                                <Badge variant="failed">
+                                    Failed
+                                </Badge>
                             )}
                         </CardHeader>
                         <CardContent>
@@ -341,16 +407,31 @@ export default function ServerShow({ server }: { server: Server }) {
                             >
                                 {bootstrapLines.length > 0 ? (
                                     bootstrapLines.map((line, i) => (
-                                        <div key={i} className="text-muted-foreground">{line}</div>
+                                        <div
+                                            key={i}
+                                            className="text-muted-foreground"
+                                        >
+                                            {line}
+                                        </div>
                                     ))
                                 ) : server.bootstrap_log ? (
-                                    server.bootstrap_log.split('\n').filter(Boolean).map((line, i) => (
-                                        <div key={i} className="text-muted-foreground">{line}</div>
-                                    ))
+                                    server.bootstrap_log
+                                        .split('\n')
+                                        .filter(Boolean)
+                                        .map((line, i) => (
+                                            <div
+                                                key={i}
+                                                className="text-muted-foreground"
+                                            >
+                                                {line}
+                                            </div>
+                                        ))
                                 ) : (
-                                    <div className="flex items-center gap-2 justify-center py-4">
+                                    <div className="flex items-center justify-center gap-2 py-4">
                                         <Loader2 className="h-4 w-4 animate-spin text-yellow-500" />
-                                        <span className="text-muted-foreground">Waiting for bootstrap to start...</span>
+                                        <span className="text-muted-foreground">
+                                            Waiting for bootstrap to start...
+                                        </span>
                                     </div>
                                 )}
                             </div>
@@ -369,15 +450,25 @@ export default function ServerShow({ server }: { server: Server }) {
                     <ResourceCard
                         title="Memory"
                         value={`${ramUsage}%`}
-                        subtitle={server.ram ? `${server.ram} MB total` : undefined}
+                        subtitle={
+                            server.ram ? `${server.ram} MB total` : undefined
+                        }
                         progress={ramUsage}
                         icon={MemoryStick}
-                        color={ramUsage > 85 ? 'red' : ramUsage > 60 ? 'amber' : 'green'}
+                        color={
+                            ramUsage > 85
+                                ? 'red'
+                                : ramUsage > 60
+                                  ? 'amber'
+                                  : 'green'
+                        }
                     />
                     <ResourceCard
                         title="Disk"
                         value={`${diskUsage}%`}
-                        subtitle={server.disk ? `${server.disk} GB total` : undefined}
+                        subtitle={
+                            server.disk ? `${server.disk} GB total` : undefined
+                        }
                         progress={diskUsage}
                         icon={HardDrive}
                         color={diskUsage > 80 ? 'amber' : 'green'}
@@ -387,29 +478,55 @@ export default function ServerShow({ server }: { server: Server }) {
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Server Info</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Server Info
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <InfoRow label="IP Address" value={server.ip} mono />
+                            <InfoRow
+                                label="IP Address"
+                                value={server.ip}
+                                mono
+                            />
                             <InfoRow label="OS" value={server.os ?? '-'} />
-                            <InfoRow label="Region" value={server.region ?? '-'} />
-                            <InfoRow label="Provider" value={server.provider ?? '-'} />
-                            <InfoRow label="Uptime" value={server.uptime ?? '-'} />
+                            <InfoRow
+                                label="Region"
+                                value={server.region ?? '-'}
+                            />
+                            <InfoRow
+                                label="Provider"
+                                value={server.provider ?? '-'}
+                            />
+                            <InfoRow
+                                label="Uptime"
+                                value={server.uptime ?? '-'}
+                            />
                         </CardContent>
                     </Card>
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Sites on this server</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Sites on this server
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="p-0">
                             {server.sites.length === 0 && (
-                                <p className="px-6 pb-6 text-sm text-muted-foreground">No sites deployed on this server.</p>
+                                <p className="px-6 pb-6 text-sm text-muted-foreground">
+                                    No sites deployed on this server.
+                                </p>
                             )}
                             {server.sites.map((site) => (
-                                <div key={site.id} className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0">
-                                    <div className={`h-2 w-2 rounded-full ${site.status === 'active' ? 'bg-green-500' : 'bg-red-500'}`} />
-                                    <span className="text-sm font-medium">{site.domain}</span>
+                                <div
+                                    key={site.id}
+                                    className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0"
+                                >
+                                    <StatusDot
+                                        status={(validStatuses.has(site.status) ? site.status : 'inactive') as Status}
+                                    />
+                                    <span className="text-sm font-medium">
+                                        {site.domain}
+                                    </span>
                                 </div>
                             ))}
                         </CardContent>
@@ -418,8 +535,15 @@ export default function ServerShow({ server }: { server: Server }) {
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle className="text-base font-semibold">Services</CardTitle>
-                        <Button variant="outline" size="sm" onClick={handleRefreshServices} disabled={refreshingServices}>
+                        <CardTitle className="text-base font-semibold">
+                            Services
+                        </CardTitle>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleRefreshServices}
+                            disabled={refreshingServices}
+                        >
                             {refreshingServices ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             ) : (
@@ -430,30 +554,36 @@ export default function ServerShow({ server }: { server: Server }) {
                     </CardHeader>
                     <CardContent>
                         {services.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">No service data. Click Refresh to check services.</p>
+                            <p className="text-sm text-muted-foreground">
+                                No service data. Click Refresh to check
+                                services.
+                            </p>
                         ) : (
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {services.map((service) => {
-                                    const serviceStatusColor: Record<string, string> = {
-                                        active: 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400',
-                                        inactive: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-                                        'not-installed': 'border-gray-500/30 bg-gray-500/10 text-gray-500 dark:text-gray-400',
-                                    };
-                                    const dotColor: Record<string, string> = {
-                                        active: 'bg-green-500',
-                                        inactive: 'bg-red-500',
-                                        'not-installed': 'bg-yellow-500',
+
+                                    const badgeVariant: Record<string, 'active' | 'failed' | 'inactive'> = {
+                                        active: 'active',
+                                        inactive: 'failed',
+                                        'not-installed': 'inactive',
                                     };
 
                                     return (
-                                        <div key={service.id ?? service.name} className="flex items-center justify-between rounded-md border border-border p-3">
+                                        <div
+                                            key={service.id ?? service.name}
+                                            className="flex items-center justify-between rounded-md border border-border p-3"
+                                        >
                                             <div className="flex items-center gap-2">
-                                                <div className={`h-2 w-2 rounded-full ${dotColor[service.status] ?? 'bg-yellow-500'}`} />
-                                                <span className="text-sm font-medium capitalize">{service.name}</span>
+                                                <StatusDot
+                                                    status={(validStatuses.has(service.status) ? service.status : 'inactive') as Status}
+                                                />
+                                                <span className="text-sm font-medium capitalize">
+                                                    {service.name}
+                                                </span>
                                             </div>
-                                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${serviceStatusColor[service.status] ?? serviceStatusColor['not-installed']}`}>
+                                            <Badge variant={badgeVariant[service.status] ?? 'inactive'}>
                                                 {service.status}
-                                            </span>
+                                            </Badge>
                                         </div>
                                     );
                                 })}
@@ -465,8 +595,14 @@ export default function ServerShow({ server }: { server: Server }) {
                 {server.ssh_key && (
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle className="text-base font-semibold">Public SSH Key</CardTitle>
-                            <Button variant="outline" size="sm" onClick={handleCopyPublicKey}>
+                            <CardTitle className="text-base font-semibold">
+                                Public SSH Key
+                            </CardTitle>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleCopyPublicKey}
+                            >
                                 {copied ? (
                                     <Check className="mr-2 h-4 w-4" />
                                 ) : (
@@ -477,7 +613,11 @@ export default function ServerShow({ server }: { server: Server }) {
                         </CardHeader>
                         <CardContent>
                             <p className="mb-2 text-xs text-muted-foreground">
-                                Add this key to your server's <code className="rounded bg-muted px-1 py-0.5">~/.ssh/authorized_keys</code> file.
+                                Add this key to your server's{' '}
+                                <code className="rounded bg-muted px-1 py-0.5">
+                                    ~/.ssh/authorized_keys
+                                </code>{' '}
+                                file.
                             </p>
                             <textarea
                                 readOnly
@@ -487,7 +627,10 @@ export default function ServerShow({ server }: { server: Server }) {
                             />
                             {server.ssh_key.fingerprint && (
                                 <p className="mt-2 text-xs text-muted-foreground">
-                                    Fingerprint: <span className="font-mono">{server.ssh_key.fingerprint}</span>
+                                    Fingerprint:{' '}
+                                    <span className="font-mono">
+                                        {server.ssh_key.fingerprint}
+                                    </span>
                                 </p>
                             )}
                         </CardContent>
@@ -523,19 +666,33 @@ function ResourceCard({
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {title}
+                </CardTitle>
                 <Icon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="space-y-2">
-                <div className="text-2xl font-bold tracking-tight font-mono">{value}</div>
-                {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+                <div className="font-mono text-2xl font-bold tracking-tight">
+                    {value}
+                </div>
+                {subtitle && (
+                    <p className="text-xs text-muted-foreground">{subtitle}</p>
+                )}
                 <Progress value={progress} className={colorMap[color]} />
             </CardContent>
         </Card>
     );
 }
 
-function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function InfoRow({
+    label,
+    value,
+    mono,
+}: {
+    label: string;
+    value: string;
+    mono?: boolean;
+}) {
     return (
         <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{label}</span>

@@ -42,9 +42,9 @@ export function ConfirmModal({
     const isDestructive = variant === 'destructive';
     const isConfirmed = confirmText ? inputValue === confirmText : !isDestructive;
 
-    const borderColor = isDestructive ? 'border-red-500' : 'border-amber-500';
-    const iconColor = isDestructive ? 'text-red-500' : 'text-amber-500';
-    const focusRing = isDestructive ? 'focus-visible:ring-red-500' : undefined;
+    const borderColor = isDestructive ? 'border-[var(--destructive)]' : 'border-[var(--warning)]';
+    const iconColor = isDestructive ? 'text-[var(--destructive)]' : 'text-[var(--warning)]';
+    const focusRing = isDestructive ? 'focus-visible:ring-[var(--destructive)]' : undefined;
 
     function handleOpenChange(next: boolean) {
         if (!next) {
@@ -65,7 +65,7 @@ export function ConfirmModal({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>{trigger}</DialogTrigger>
-            <DialogContent className="overflow-hidden p-0">
+            <DialogContent className="overflow-hidden bg-[var(--surface)] p-0">
                 <div className={`border-t-2 ${borderColor} p-6`}>
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
@@ -92,7 +92,7 @@ export function ConfirmModal({
                                 id="confirm-input"
                                 value={inputValue}
                                 onChange={(e) => setInputValue(e.target.value)}
-                                className={`font-mono text-sm${focusRing ? ` ${focusRing}` : ''}`}
+                                className={`bg-[var(--surface)] border-[var(--border)] font-mono text-sm${focusRing ? ` ${focusRing}` : ''}`}
                             />
                         </div>
                     )}

@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { StatusDot } from '@/components/status-dot';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     Table,
@@ -38,21 +39,21 @@ type PaginatedData<T> = {
     total: number;
 };
 
-const statusColors: Record<string, string> = {
-    success: 'bg-green-500',
-    failed: 'bg-red-500',
-    pending: 'bg-yellow-500',
-    running: 'bg-blue-500',
+const statusDotMap: Record<string, 'active' | 'failed' | 'pending' | 'provisioning'> = {
+    success: 'active',
+    failed: 'failed',
+    pending: 'pending',
+    running: 'provisioning',
 };
 
 function formatDuration(seconds: number | null): string {
     if (seconds == null) {
-return '-';
-}
+        return '-';
+    }
 
     if (seconds < 60) {
-return `${seconds}s`;
-}
+        return `${seconds}s`;
+    }
 
     const minutes = Math.floor(seconds / 60);
     const remaining = seconds % 60;
@@ -62,8 +63,8 @@ return `${seconds}s`;
 
 function formatDate(dateString: string | null): string {
     if (!dateString) {
-return '-';
-}
+        return '-';
+    }
 
     const date = new Date(dateString);
 
@@ -78,16 +79,26 @@ function deploymentUrl(deployment: Deployment): string {
     return '#';
 }
 
-export default function DeploymentsIndex({ deployments }: { deployments: PaginatedData<Deployment> }) {
+export default function DeploymentsIndex({
+    deployments,
+}: {
+    deployments: PaginatedData<Deployment>;
+}) {
     const items = deployments.data;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Deployments" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Deployments</h1>
-                    <p className="text-sm text-muted-foreground">All deployments across your sites.</p>
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Deployments
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            All deployments across your sites.
+                        </p>
+                    </div>
                 </div>
 
                 <Card>
@@ -95,7 +106,9 @@ export default function DeploymentsIndex({ deployments }: { deployments: Paginat
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-10">Status</TableHead>
+                                    <TableHead className="w-10">
+                                        Status
+                                    </TableHead>
                                     <TableHead>Site</TableHead>
                                     <TableHead>Commit</TableHead>
                                     <TableHead>Branch</TableHead>
@@ -106,8 +119,12 @@ export default function DeploymentsIndex({ deployments }: { deployments: Paginat
                             <TableBody>
                                 {items.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                                            No deployments yet. Deploy a site to see it here.
+                                        <TableCell
+                                            colSpan={6}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
+                                            No deployments yet. Deploy a site to
+                                            see it here.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
@@ -115,23 +132,38 @@ export default function DeploymentsIndex({ deployments }: { deployments: Paginat
                                         <TableRow
                                             key={deployment.id}
                                             className="cursor-pointer"
-                                            onClick={() => window.location.href = deploymentUrl(deployment)}
+                                            onClick={() =>
+                                                (window.location.href =
+                                                    deploymentUrl(deployment))
+                                            }
                                         >
                                             <TableCell>
-                                                <div className={`h-2 w-2 rounded-full ${statusColors[deployment.status] ?? 'bg-gray-500'}`} />
+                                                <StatusDot status={statusDotMap[deployment.status] ?? 'inactive'} />
                                             </TableCell>
-                                            <TableCell className="font-medium">{deployment.site.domain}</TableCell>
-                                            <TableCell className="font-mono text-muted-foreground">
-                                                {deployment.commit_hash ? deployment.commit_hash.substring(0, 7) : '-'}
+                                            <TableCell className="font-medium">
+                                                {deployment.site.domain}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-xs text-muted-foreground">
+                                                {deployment.commit_hash
+                                                    ? deployment.commit_hash.substring(
+                                                          0,
+                                                          7,
+                                                      )
+                                                    : '-'}
                                             </TableCell>
                                             <TableCell className="font-mono text-muted-foreground">
                                                 {deployment.branch ?? '-'}
                                             </TableCell>
                                             <TableCell className="font-mono text-muted-foreground">
-                                                {formatDuration(deployment.duration)}
+                                                {formatDuration(
+                                                    deployment.duration,
+                                                )}
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">
-                                                {formatDate(deployment.deployed_at ?? deployment.created_at)}
+                                                {formatDate(
+                                                    deployment.deployed_at ??
+                                                        deployment.created_at,
+                                                )}
                                             </TableCell>
                                         </TableRow>
                                     ))
@@ -143,7 +175,10 @@ export default function DeploymentsIndex({ deployments }: { deployments: Paginat
 
                 {deployments.last_page > 1 && (
                     <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>Page {deployments.current_page} of {deployments.last_page} ({deployments.total} total)</span>
+                        <span>
+                            Page {deployments.current_page} of{' '}
+                            {deployments.last_page} ({deployments.total} total)
+                        </span>
                     </div>
                 )}
             </div>

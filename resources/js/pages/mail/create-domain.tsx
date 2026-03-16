@@ -3,7 +3,13 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import LoadingButton from '@/components/loading-button';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -37,7 +43,8 @@ const mailModes = [
     {
         value: 'standard',
         label: 'Standard',
-        description: 'Send & receive email. Connect via Apple Mail, Thunderbird, etc.',
+        description:
+            'Send & receive email. Connect via Apple Mail, Thunderbird, etc.',
         ram: '~50 MB',
     },
     {
@@ -64,15 +71,23 @@ export default function CreateMailDomain({ servers }: { servers: Server[] }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Add Domain" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Add Domain</h1>
-                    <p className="text-sm text-muted-foreground">Add a new mail domain to your account.</p>
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Add Domain
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Add a new mail domain to your account.
+                        </p>
+                    </div>
                 </div>
 
                 <Card className="max-w-xl">
                     <CardHeader>
                         <CardTitle>Domain Details</CardTitle>
-                        <CardDescription>Configure your new mail domain.</CardDescription>
+                        <CardDescription>
+                            Configure your new mail domain.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={submit} className="space-y-6">
@@ -81,7 +96,9 @@ export default function CreateMailDomain({ servers }: { servers: Server[] }) {
                                 <Input
                                     id="domain"
                                     value={data.domain}
-                                    onChange={(e) => setData('domain', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('domain', e.target.value)
+                                    }
                                     placeholder="example.com"
                                     required
                                 />
@@ -90,13 +107,21 @@ export default function CreateMailDomain({ servers }: { servers: Server[] }) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="server_id">Mail Server</Label>
-                                <Select value={data.server_id} onValueChange={(value) => setData('server_id', value)}>
+                                <Select
+                                    value={data.server_id}
+                                    onValueChange={(value) =>
+                                        setData('server_id', value)
+                                    }
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue placeholder="Select a server" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {servers.map((server) => (
-                                            <SelectItem key={server.id} value={String(server.id)}>
+                                            <SelectItem
+                                                key={server.id}
+                                                value={String(server.id)}
+                                            >
                                                 {server.name} ({server.ip})
                                             </SelectItem>
                                         ))}
@@ -121,16 +146,30 @@ export default function CreateMailDomain({ servers }: { servers: Server[] }) {
                                                 type="radio"
                                                 name="mail_mode"
                                                 value={mode.value}
-                                                checked={data.mail_mode === mode.value}
-                                                onChange={(e) => setData('mail_mode', e.target.value)}
+                                                checked={
+                                                    data.mail_mode ===
+                                                    mode.value
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'mail_mode',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 className="mt-1"
                                             />
                                             <div className="flex-1">
                                                 <div className="flex items-center justify-between">
-                                                    <span className="text-sm font-medium">{mode.label}</span>
-                                                    <span className="font-mono text-xs text-muted-foreground">{mode.ram} RAM</span>
+                                                    <span className="text-sm font-medium">
+                                                        {mode.label}
+                                                    </span>
+                                                    <span className="font-mono text-xs text-muted-foreground">
+                                                        {mode.ram} RAM
+                                                    </span>
                                                 </div>
-                                                <p className="mt-0.5 text-xs text-muted-foreground">{mode.description}</p>
+                                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                                    {mode.description}
+                                                </p>
                                             </div>
                                         </label>
                                     ))}
@@ -142,7 +181,10 @@ export default function CreateMailDomain({ servers }: { servers: Server[] }) {
                                 <Button variant="outline" asChild>
                                     <Link href="/mail">Cancel</Link>
                                 </Button>
-                                <LoadingButton type="submit" loading={processing}>
+                                <LoadingButton
+                                    type="submit"
+                                    loading={processing}
+                                >
                                     Add Domain
                                 </LoadingButton>
                             </div>

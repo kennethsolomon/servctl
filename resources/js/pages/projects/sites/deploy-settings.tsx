@@ -5,7 +5,13 @@ import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -81,7 +87,10 @@ export default function ProjectDeploySettings({
     }
 
     function removeDir(dir: string) {
-        form.setData('linked_dirs', form.data.linked_dirs.filter((d) => d !== dir));
+        form.setData(
+            'linked_dirs',
+            form.data.linked_dirs.filter((d) => d !== dir),
+        );
     }
 
     function addFile() {
@@ -94,7 +103,10 @@ export default function ProjectDeploySettings({
     }
 
     function removeFile(file: string) {
-        form.setData('linked_files', form.data.linked_files.filter((f) => f !== file));
+        form.setData(
+            'linked_files',
+            form.data.linked_files.filter((f) => f !== file),
+        );
     }
 
     function handleRegenerateSecret() {
@@ -105,9 +117,15 @@ export default function ProjectDeploySettings({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`${site.domain} - Deploy Settings`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Deploy Settings</h1>
-                    <p className="text-sm text-muted-foreground">Configure deployment behavior for {site.domain}.</p>
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Deploy Settings
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Configure deployment behavior for <span className="font-mono">{site.domain}</span>.
+                        </p>
+                    </div>
                 </div>
 
                 {flash?.message && (
@@ -119,18 +137,26 @@ export default function ProjectDeploySettings({
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Deploy Script</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Deploy Script
+                            </CardTitle>
                             <CardDescription>
-                                Custom commands to run during deployment. Leave empty to use the default script.
+                                Custom commands to run during deployment. Leave
+                                empty to use the default script.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             <textarea
                                 value={form.data.deploy_script}
-                                onChange={(e) => form.setData('deploy_script', e.target.value)}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'deploy_script',
+                                        e.target.value,
+                                    )
+                                }
                                 placeholder={DEFAULT_DEPLOY_SCRIPT}
                                 rows={10}
-                                className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-md border bg-transparent px-3 py-2 font-mono text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
+                                className="w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             />
                             <InputError message={form.errors.deploy_script} />
                         </CardContent>
@@ -138,16 +164,30 @@ export default function ProjectDeploySettings({
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Linked Directories</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Linked Directories
+                            </CardTitle>
                             <CardDescription>
-                                Directories to symlink from shared/ to each release. Persists data across deployments.
+                                Directories to symlink from shared/ to each
+                                release. Persists data across deployments.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             {form.data.linked_dirs.map((dir) => (
-                                <div key={dir} className="flex items-center gap-2">
-                                    <span className="flex-1 rounded-md border px-3 py-1.5 font-mono text-sm">{dir}</span>
-                                    <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => removeDir(dir)}>
+                                <div
+                                    key={dir}
+                                    className="flex items-center gap-2"
+                                >
+                                    <span className="flex-1 rounded-md border px-3 py-1.5 font-mono text-sm">
+                                        {dir}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-8 w-8 p-0"
+                                        onClick={() => removeDir(dir)}
+                                    >
                                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
                                     </Button>
                                 </div>
@@ -165,7 +205,12 @@ export default function ProjectDeploySettings({
                                         }
                                     }}
                                 />
-                                <Button type="button" variant="outline" size="sm" onClick={addDir}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={addDir}
+                                >
                                     <Plus className="mr-1 h-3.5 w-3.5" />
                                     Add
                                 </Button>
@@ -176,16 +221,30 @@ export default function ProjectDeploySettings({
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Linked Files</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Linked Files
+                            </CardTitle>
                             <CardDescription>
-                                Files to symlink from shared/ to each release. Persists config across deployments.
+                                Files to symlink from shared/ to each release.
+                                Persists config across deployments.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             {form.data.linked_files.map((file) => (
-                                <div key={file} className="flex items-center gap-2">
-                                    <span className="flex-1 rounded-md border px-3 py-1.5 font-mono text-sm">{file}</span>
-                                    <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => removeFile(file)}>
+                                <div
+                                    key={file}
+                                    className="flex items-center gap-2"
+                                >
+                                    <span className="flex-1 rounded-md border px-3 py-1.5 font-mono text-sm">
+                                        {file}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-8 w-8 p-0"
+                                        onClick={() => removeFile(file)}
+                                    >
                                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
                                     </Button>
                                 </div>
@@ -203,7 +262,12 @@ export default function ProjectDeploySettings({
                                         }
                                     }}
                                 />
-                                <Button type="button" variant="outline" size="sm" onClick={addFile}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={addFile}
+                                >
                                     <Plus className="mr-1 h-3.5 w-3.5" />
                                     Add
                                 </Button>
@@ -214,21 +278,32 @@ export default function ProjectDeploySettings({
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-semibold">Webhook</CardTitle>
+                            <CardTitle className="text-base font-semibold">
+                                Webhook
+                            </CardTitle>
                             <CardDescription>
-                                Add this URL as a webhook in your GitHub repo settings to enable auto-deploy on push.
+                                Add this URL as a webhook in your GitHub repo
+                                settings to enable auto-deploy on push.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="grid gap-2">
                                 <Label>Webhook URL</Label>
                                 <div className="flex items-center gap-2">
-                                    <Input value={webhookUrl} readOnly className="font-mono text-sm" />
+                                    <Input
+                                        value={webhookUrl}
+                                        readOnly
+                                        className="font-mono text-sm"
+                                    />
                                     <Button
                                         type="button"
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => navigator.clipboard.writeText(webhookUrl)}
+                                        onClick={() =>
+                                            navigator.clipboard.writeText(
+                                                webhookUrl,
+                                            )
+                                        }
                                     >
                                         Copy
                                     </Button>
@@ -238,38 +313,76 @@ export default function ProjectDeploySettings({
                                 <Label>Webhook Secret</Label>
                                 <div className="flex items-center gap-2">
                                     <Input
-                                        value={webhookSecret ? (showSecret ? webhookSecret : '••••••••••••••••••••') : 'Not generated'}
+                                        value={
+                                            webhookSecret
+                                                ? showSecret
+                                                    ? webhookSecret
+                                                    : '••••••••••••••••••••'
+                                                : 'Not generated'
+                                        }
                                         readOnly
                                         className="font-mono text-sm"
                                     />
                                     {webhookSecret && (
-                                        <Button type="button" variant="outline" size="sm" onClick={() => setShowSecret(!showSecret)}>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                setShowSecret(!showSecret)
+                                            }
+                                        >
                                             {showSecret ? 'Hide' : 'Show'}
                                         </Button>
                                     )}
                                     <ConfirmModal
-                                        title={webhookSecret ? 'Regenerate webhook secret?' : 'Generate webhook secret?'}
-                                        description={webhookSecret ? 'You will need to update the secret in your GitHub repo settings.' : undefined}
-                                        confirmLabel={webhookSecret ? 'Regenerate' : 'Generate'}
+                                        title={
+                                            webhookSecret
+                                                ? 'Regenerate webhook secret?'
+                                                : 'Generate webhook secret?'
+                                        }
+                                        description={
+                                            webhookSecret
+                                                ? 'You will need to update the secret in your GitHub repo settings.'
+                                                : undefined
+                                        }
+                                        confirmLabel={
+                                            webhookSecret
+                                                ? 'Regenerate'
+                                                : 'Generate'
+                                        }
                                         onConfirm={handleRegenerateSecret}
                                         trigger={
-                                            <Button type="button" variant="outline" size="sm">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                            >
                                                 <RefreshCw className="mr-1 h-3.5 w-3.5" />
-                                                {webhookSecret ? 'Regenerate' : 'Generate'}
+                                                {webhookSecret
+                                                    ? 'Regenerate'
+                                                    : 'Generate'}
                                             </Button>
                                         }
                                     />
                                 </div>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                In your GitHub repo, go to Settings &gt; Webhooks &gt; Add webhook. Set the Payload URL to the webhook URL above,
-                                Content type to application/json, and the Secret to the webhook secret. Select "Just the push event."
+                                In your GitHub repo, go to Settings &gt;
+                                Webhooks &gt; Add webhook. Set the Payload URL
+                                to the webhook URL above, Content type to
+                                application/json, and the Secret to the webhook
+                                secret. Select "Just the push event."
                             </p>
                         </CardContent>
                     </Card>
 
                     <div className="flex items-center gap-3">
-                        <Button type="button" variant="outline" onClick={() => router.visit(p)}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.visit(p)}
+                        >
                             Cancel
                         </Button>
                         <Button type="submit" disabled={form.processing}>

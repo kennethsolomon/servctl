@@ -30,17 +30,21 @@ type MailDomain = {
     server: Server | null;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Email', href: '/mail' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Email', href: '/mail' }];
 
-export default function MailIndex({ mailDomains }: { mailDomains: MailDomain[] }) {
-    const hasProvisioning = mailDomains.some((d) => d.status === 'provisioning');
+export default function MailIndex({
+    mailDomains,
+}: {
+    mailDomains: MailDomain[];
+}) {
+    const hasProvisioning = mailDomains.some(
+        (d) => d.status === 'provisioning',
+    );
 
     useEffect(() => {
         if (!hasProvisioning) {
-return;
-}
+            return;
+        }
 
         const interval = setInterval(() => {
             router.reload({ only: ['mailDomains'] });
@@ -53,10 +57,14 @@ return;
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Email" />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between pb-6 border-b border-border mb-6">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Email</h1>
-                        <p className="text-sm text-muted-foreground">Manage your mail domains and mailboxes.</p>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Email
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-1">
+                            Manage your mail domains and mailboxes.
+                        </p>
                     </div>
                     <Button asChild>
                         <Link href="/mail/domains/create">
@@ -82,8 +90,12 @@ return;
                             <TableBody>
                                 {mailDomains.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                                            No mail domains yet. Add your first domain to get started.
+                                        <TableCell
+                                            colSpan={6}
+                                            className="py-8 text-center text-muted-foreground"
+                                        >
+                                            No mail domains yet. Add your first
+                                            domain to get started.
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -91,29 +103,42 @@ return;
                                     <TableRow
                                         key={mailDomain.id}
                                         className="cursor-pointer"
-                                        onClick={() => window.location.href = `/mail/domains/${mailDomain.id}`}
+                                        onClick={() =>
+                                            (window.location.href = `/mail/domains/${mailDomain.id}`)
+                                        }
                                     >
-                                        <TableCell className="font-medium">{mailDomain.domain}</TableCell>
+                                        <TableCell className="font-medium">
+                                            {mailDomain.domain}
+                                        </TableCell>
                                         <TableCell className="font-mono text-muted-foreground">
                                             {mailDomain.server?.name ?? '-'}
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant="outline" className="capitalize">{mailDomain.mail_mode}</Badge>
+                                            <Badge
+                                                variant="outline"
+                                                className="capitalize"
+                                            >
+                                                {mailDomain.mail_mode}
+                                            </Badge>
                                         </TableCell>
-                                        <TableCell className="text-muted-foreground">{mailDomain.mailboxes_count}</TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {mailDomain.mailboxes_count}
+                                        </TableCell>
                                         <TableCell>
                                             {mailDomain.dns_verified ? (
-                                                <Badge className="border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400">
+                                                <Badge variant="active">
                                                     Verified
                                                 </Badge>
                                             ) : (
-                                                <Badge className="border-yellow-500/30 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400">
+                                                <Badge variant="pending">
                                                     Unverified
                                                 </Badge>
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            <MailDomainStatusBadge status={mailDomain.status} />
+                                            <MailDomainStatusBadge
+                                                status={mailDomain.status}
+                                            />
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -129,7 +154,7 @@ return;
 function MailDomainStatusBadge({ status }: { status: string }) {
     if (status === 'provisioning') {
         return (
-            <Badge className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400">
+            <Badge variant="pending">
                 <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                 provisioning
             </Badge>
@@ -137,19 +162,11 @@ function MailDomainStatusBadge({ status }: { status: string }) {
     }
 
     if (status === 'active') {
-        return (
-            <Badge className="border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400">
-                active
-            </Badge>
-        );
+        return <Badge variant="active">active</Badge>;
     }
 
     if (status === 'failed') {
-        return (
-            <Badge className="border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400">
-                failed
-            </Badge>
-        );
+        return <Badge variant="failed">failed</Badge>;
     }
 
     return <Badge variant="outline">{status}</Badge>;
