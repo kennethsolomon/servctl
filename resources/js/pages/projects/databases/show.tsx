@@ -182,6 +182,8 @@ export default function DatabaseShow({
     );
     const [loadingCredentials, setLoadingCredentials] = useState(false);
 
+    const p = `/projects/${project.id}/databases/${database.id}`;
+
     async function revealCredentials() {
         if (credentials) {
             setShowPassword(!showPassword);
@@ -202,12 +204,12 @@ export default function DatabaseShow({
                 setCredentials(data);
                 setShowPassword(true);
             }
+        } catch {
+            // JSON parse error or network error — loading resets via finally
         } finally {
             setLoadingCredentials(false);
         }
     }
-
-    const p = `/projects/${project.id}/databases/${database.id}`;
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Projects', href: '/projects' },

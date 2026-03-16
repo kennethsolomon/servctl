@@ -28,6 +28,7 @@ type Server = {
 type Site = {
     id: number;
     domain: string;
+    url: string;
     server: Server;
 };
 
@@ -283,7 +284,7 @@ export default function DeploymentShow({
                             <HealthCheckBanner
                                 healthy={false}
                                 diagnostic={deployment.diagnostics[0]}
-                                siteUrl={`http://${site.domain}`}
+                                siteUrl={site.url}
                             />
                         </div>
                     )}
@@ -291,10 +292,7 @@ export default function DeploymentShow({
                 {currentStatus === 'success' &&
                     (!deployment.diagnostics ||
                         deployment.diagnostics.length === 0) && (
-                        <HealthCheckBanner
-                            healthy={true}
-                            url={`http://${site.domain}`}
-                        />
+                        <HealthCheckBanner healthy={true} url={site.url} />
                     )}
 
                 {/* Diagnostic cards */}
@@ -302,8 +300,8 @@ export default function DeploymentShow({
                     deployment.diagnostics.length > 0 && (
                         <div className="space-y-3">
                             <h3 className="text-sm font-medium">Diagnostics</h3>
-                            {deployment.diagnostics.map((d, i) => (
-                                <DiagnosticCard key={i} diagnostic={d} />
+                            {deployment.diagnostics.map((d) => (
+                                <DiagnosticCard key={d.title} diagnostic={d} />
                             ))}
                         </div>
                     )}

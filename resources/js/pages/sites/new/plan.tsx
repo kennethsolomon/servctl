@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     CheckCircle2,
     AlertTriangle,
@@ -215,8 +215,11 @@ export default function PlanPage({ project, plan, source }: Props) {
                         </CardHeader>
                         <CardContent>
                             <div className="rounded-lg bg-muted p-3">
-                                {plan.buildCommands.map((cmd, i) => (
-                                    <div key={i} className="font-mono text-xs">
+                                {plan.buildCommands.map((cmd) => (
+                                    <div
+                                        key={cmd}
+                                        className="font-mono text-xs"
+                                    >
                                         <span className="text-muted-foreground">
                                             ${' '}
                                         </span>
@@ -233,7 +236,11 @@ export default function PlanPage({ project, plan, source }: Props) {
                         <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => window.history.back()}
+                            onClick={() =>
+                                router.visit(
+                                    sitesRoutes.newMethod.url(project.id),
+                                )
+                            }
                         >
                             Back
                         </Button>

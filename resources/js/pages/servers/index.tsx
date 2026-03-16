@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { StatusDot } from '@/components/status-dot';
 import type { Status } from '@/components/status-dot';
@@ -90,7 +90,9 @@ export default function ServersIndex({ servers }: { servers: Server[] }) {
                                         key={server.id}
                                         className="cursor-pointer"
                                         onClick={() =>
-                                            (window.location.href = `/servers/${server.id}`)
+                                            router.visit(
+                                                `/servers/${server.id}`,
+                                            )
                                         }
                                     >
                                         <TableCell>

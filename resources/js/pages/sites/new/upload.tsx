@@ -71,7 +71,9 @@ export default function UploadPage({ project, servers }: Props) {
         formData.append('domain', domain);
         formData.append('file', file);
 
-        router.post(uploadRoutes.scan.url(project.id), formData);
+        router.post(uploadRoutes.scan.url(project.id), formData, {
+            onFinish: () => setUploading(false),
+        });
     }
 
     const formatSize = (bytes: number) => {

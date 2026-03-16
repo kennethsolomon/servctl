@@ -100,13 +100,10 @@ export default function ServerShow({ server }: { server: Server }) {
     const [bootstrapLines, setBootstrapLines] = useState<string[]>([]);
     const [currentStatus, setCurrentStatus] = useState(server.status);
     const bootstrapTerminalRef = useRef<HTMLDivElement>(null);
+    const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Real-time bootstrap log via Echo
+    // Consolidated Echo subscription — single WS connection for all channels
     useEffect(() => {
-        if (currentStatus !== 'provisioning' && currentStatus !== 'pending') {
-            return;
-        }
-
         window.Pusher = Pusher;
 
         const echo = new Echo({
@@ -120,28 +117,60 @@ export default function ServerShow({ server }: { server: Server }) {
             enabledTransports: ['ws', 'wss'],
         });
 
-        const channel = echo.private(`server.${server.id}.bootstrap`);
-
-        channel.listen(
-            '.App\\Events\\BootstrapLogUpdated',
-            (event: BootstrapLogEvent) => {
-                if (event.log_line) {
-                    setBootstrapLines((prev) => [...prev, event.log_line]);
-                }
-
-                setCurrentStatus(event.status);
-
-                if (event.status === 'active' || event.status === 'failed') {
-                    setTimeout(() => router.reload(), 1500);
-                }
+        const servicesChannel = echo.private(`server.${server.id}.services`);
+        servicesChannel.listen(
+            '.App\\Events\\ServiceStatusUpdated',
+            (event: ServiceStatusEvent) => {
+                setEchoServices(event.services);
             },
         );
 
+        // Bootstrap subscription only needed while provisioning
+        const isProvisioning =
+            currentStatus === 'provisioning' || currentStatus === 'pending';
+
+        if (isProvisioning) {
+            const bootstrapChannel = echo.private(
+                `server.${server.id}.bootstrap`,
+            );
+            bootstrapChannel.listen(
+                '.App\\Events\\BootstrapLogUpdated',
+                (event: BootstrapLogEvent) => {
+                    if (event.log_line) {
+                        setBootstrapLines((prev) => [...prev, event.log_line]);
+                    }
+
+                    setCurrentStatus(event.status);
+
+                    if (
+                        event.status === 'active' ||
+                        event.status === 'failed'
+                    ) {
+                        reloadTimerRef.current = setTimeout(
+                            () => router.reload(),
+                            1500,
+                        );
+                    }
+                },
+            );
+        }
+
         return () => {
-            channel.stopListening('.App\\Events\\BootstrapLogUpdated');
-            echo.leave(`server.${server.id}.bootstrap`);
+            if (reloadTimerRef.current) {
+                clearTimeout(reloadTimerRef.current);
+            }
+
+            servicesChannel.stopListening('.App\\Events\\ServiceStatusUpdated');
+            echo.leave(`server.${server.id}.services`);
+
+            if (isProvisioning) {
+                echo.leave(`server.${server.id}.bootstrap`);
+            }
+
+            echo.disconnect();
         };
-    }, [server.id, currentStatus]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [server.id]); // currentStatus checked at mount — reload brings fresh component state
 
     // Auto-scroll bootstrap terminal
     useEffect(() => {
@@ -150,36 +179,6 @@ export default function ServerShow({ server }: { server: Server }) {
                 bootstrapTerminalRef.current.scrollHeight;
         }
     }, [bootstrapLines]);
-
-    // Real-time service status via Echo
-    useEffect(() => {
-        window.Pusher = Pusher;
-
-        const echo = new Echo({
-            broadcaster: 'reverb',
-            key: import.meta.env.VITE_REVERB_APP_KEY,
-            wsHost: import.meta.env.VITE_REVERB_HOST,
-            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-            forceTLS:
-                (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
-            enabledTransports: ['ws', 'wss'],
-        });
-
-        const channel = echo.private(`server.${server.id}.services`);
-
-        channel.listen(
-            '.App\\Events\\ServiceStatusUpdated',
-            (event: ServiceStatusEvent) => {
-                setEchoServices(event.services);
-            },
-        );
-
-        return () => {
-            channel.stopListening('.App\\Events\\ServiceStatusUpdated');
-            echo.leave(`server.${server.id}.services`);
-        };
-    }, [server.id]);
 
     // Polling fallback every 30 seconds
     useEffect(() => {

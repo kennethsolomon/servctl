@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { StatusDot } from '@/components/status-dot';
 import type { Status as DotStatus } from '@/components/status-dot';
@@ -128,13 +128,25 @@ export default function SitesIndex({ sites }: { sites: Site[] }) {
                                             key={site.id}
                                             className="cursor-pointer"
                                             onClick={() =>
-                                                (window.location.href = `/sites/${site.id}`)
+                                                router.visit(
+                                                    `/sites/${site.id}`,
+                                                )
                                             }
                                         >
                                             <TableCell>
                                                 <StatusDot
                                                     status={
-                                                        site.status as DotStatus
+                                                        ([
+                                                            'active',
+                                                            'online',
+                                                            'pending',
+                                                            'provisioning',
+                                                            'failed',
+                                                            'offline',
+                                                            'inactive',
+                                                        ].includes(site.status)
+                                                            ? site.status
+                                                            : 'inactive') as DotStatus
                                                     }
                                                 />
                                             </TableCell>

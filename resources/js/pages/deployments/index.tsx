@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { StatusDot } from '@/components/status-dot';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -136,8 +136,9 @@ export default function DeploymentsIndex({
                                             key={deployment.id}
                                             className="cursor-pointer"
                                             onClick={() =>
-                                                (window.location.href =
-                                                    deploymentUrl(deployment))
+                                                router.visit(
+                                                    deploymentUrl(deployment),
+                                                )
                                             }
                                         >
                                             <TableCell>

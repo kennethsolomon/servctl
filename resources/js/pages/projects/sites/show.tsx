@@ -241,6 +241,8 @@ export default function SiteShow({
                 setSiteCredentials(data);
                 setShowPassword(true);
             }
+        } catch {
+            // JSON parse error or network error — loading resets via finally
         } finally {
             setLoadingSiteCredentials(false);
         }

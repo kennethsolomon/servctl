@@ -12,7 +12,12 @@ export default defineConfig({
         include: ['resources/js/**/*.test.{ts,tsx}'],
         coverage: {
             provider: 'v8',
-            include: ['resources/js/components/**/*.tsx'],
+            include: [
+                'resources/js/components/**/*.tsx',
+                'resources/js/pages/**/*.tsx',
+                'resources/js/hooks/**/*.ts',
+                'resources/js/lib/**/*.ts',
+            ],
             exclude: ['resources/js/components/ui/**'],
         },
     },

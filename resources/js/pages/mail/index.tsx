@@ -104,7 +104,9 @@ export default function MailIndex({
                                         key={mailDomain.id}
                                         className="cursor-pointer"
                                         onClick={() =>
-                                            (window.location.href = `/mail/domains/${mailDomain.id}`)
+                                            router.visit(
+                                                `/mail/domains/${mailDomain.id}`,
+                                            )
                                         }
                                     >
                                         <TableCell className="font-medium">
