@@ -93,6 +93,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -139,6 +140,7 @@ final class DeploySiteHandleTest extends TestCase
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')
             ->andThrow(new \RuntimeException('Connection lost'));
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
 
         $this->mockSshService($mockSsh);
 
@@ -199,6 +201,7 @@ final class DeploySiteHandleTest extends TestCase
 
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')->andReturn('');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -230,6 +233,7 @@ final class DeploySiteHandleTest extends TestCase
 
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')->andReturn('');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -254,6 +258,7 @@ final class DeploySiteHandleTest extends TestCase
 
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')->andReturn('');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -286,6 +291,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -313,6 +319,7 @@ final class DeploySiteHandleTest extends TestCase
 
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')->andReturn('');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -351,6 +358,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -395,6 +403,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -435,6 +444,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -475,6 +485,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -531,6 +542,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -578,6 +590,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -632,6 +645,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -671,6 +685,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
 
         $this->mockSshService($mockSsh);
 
@@ -714,6 +729,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -760,6 +776,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
 
         $this->mockSshService($mockSsh);
 
@@ -810,6 +827,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
 
         $this->mockSshService($mockSsh);
 
@@ -855,6 +873,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -888,6 +907,7 @@ final class DeploySiteHandleTest extends TestCase
 
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')->andReturn('');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -929,6 +949,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -977,6 +998,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -1021,6 +1043,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -1039,6 +1062,120 @@ final class DeploySiteHandleTest extends TestCase
         });
     }
 
+    public function test_deploy_aborts_when_git_clone_fails(): void
+    {
+        Event::fake([DeployLogUpdated::class]);
+
+        $deployment = Deployment::factory()->create([
+            'site_id' => $this->site->id,
+            'status' => 'pending',
+        ]);
+
+        $callCount = 0;
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->andReturnUsing(function (string $command) use (&$callCount): string {
+            $callCount++;
+            if (str_contains($command, 'git clone')) {
+                return "fatal: could not read Username for 'https://github.com': No such device or address";
+            }
+
+            return '';
+        });
+        $mockSsh->shouldReceive('getExitStatus')->andReturnUsing(function () use (&$callCount): int {
+            // mkdir succeeds (call 1), git clone fails (call 2)
+            return $callCount <= 1 ? 0 : 128;
+        });
+        $mockSsh->shouldReceive('disconnect')->once();
+
+        $this->mockSshService($mockSsh);
+
+        $job = new DeploySite($deployment);
+        app()->call([$job, 'handle']);
+
+        $deployment->refresh();
+        $this->assertSame('failed', $deployment->status);
+        $this->assertStringContainsString('fatal: could not read Username', $deployment->log);
+        $this->assertStringContainsString('non-zero exit code', $deployment->log);
+        // Symlink swap should NOT have happened
+        $this->assertStringNotContainsString('ln -sfn', $deployment->log);
+        $this->assertNotNull($deployment->duration);
+
+        Event::assertDispatched(DeployLogUpdated::class, function (DeployLogUpdated $event): bool {
+            return $event->status === 'failed';
+        });
+    }
+
+    public function test_deploy_aborts_when_build_command_fails(): void
+    {
+        Event::fake([DeployLogUpdated::class]);
+
+        $nextjsSite = Site::factory()->create([
+            'user_id' => $this->user->id,
+            'server_id' => $this->server->id,
+            'domain' => 'failbuild.com',
+            'type' => 'nextjs',
+            'branch' => 'main',
+            'repository' => 'git@github.com:user/failbuild.git',
+        ]);
+
+        $deployment = Deployment::factory()->create([
+            'site_id' => $nextjsSite->id,
+            'status' => 'pending',
+        ]);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $execCalls = 0;
+        $npmCiCallIndex = null;
+        $mockSsh->shouldReceive('exec')->andReturnUsing(function (string $command) use (&$execCalls, &$npmCiCallIndex): string {
+            $execCalls++;
+            if (str_contains($command, 'npm ci')) {
+                $npmCiCallIndex = $execCalls;
+
+                return "npm error code EUSAGE\nnpm error The `npm ci` command can only install with an existing package-lock.json";
+            }
+
+            return '';
+        });
+        $mockSsh->shouldReceive('getExitStatus')->andReturnUsing(function () use (&$execCalls, &$npmCiCallIndex): int {
+            return $execCalls === $npmCiCallIndex ? 1 : 0;
+        });
+        $mockSsh->shouldReceive('disconnect')->once();
+
+        $this->mockSshService($mockSsh);
+
+        $job = new DeploySite($deployment);
+        app()->call([$job, 'handle']);
+
+        $deployment->refresh();
+        $this->assertSame('failed', $deployment->status);
+        $this->assertStringContainsString('npm error', $deployment->log);
+        $this->assertStringContainsString('non-zero exit code', $deployment->log);
+        // Symlink swap should NOT have happened
+        $this->assertStringNotContainsString('ln -sfn', $deployment->log);
+    }
+
+    public function test_deploy_succeeds_when_build_commands_have_or_true(): void
+    {
+        Event::fake([DeployLogUpdated::class]);
+
+        // Laravel type has || true on npm commands — they should not abort even on failure
+        $deployment = Deployment::factory()->create([
+            'site_id' => $this->site->id,
+            'status' => 'pending',
+        ]);
+
+        $mockSsh = $this->createSuccessMockSsh();
+        $this->mockSshService($mockSsh);
+
+        $job = new DeploySite($deployment);
+        app()->call([$job, 'handle']);
+
+        $deployment->refresh();
+        // || true means exit code is always 0, so deploy succeeds
+        $this->assertSame('success', $deployment->status);
+    }
+
     private function createSuccessMockSsh(): SSH2&Mockery\MockInterface
     {
         $mockSsh = Mockery::mock(SSH2::class);
@@ -1052,6 +1189,7 @@ final class DeploySiteHandleTest extends TestCase
 
             return '';
         });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         return $mockSsh;

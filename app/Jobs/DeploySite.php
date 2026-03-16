@@ -22,6 +22,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
+use phpseclib3\Net\SSH2;
 use Throwable;
 
 final class DeploySite implements ShouldQueue
@@ -70,8 +71,6 @@ final class DeploySite implements ShouldQueue
             $safeDomain = escapeshellarg((string) $domain);
             $safeBranch = escapeshellarg($branch);
             $safeRepository = escapeshellarg((string) $repository);
-            $safeBasePath = escapeshellarg((string) $basePath);
-
             $releaseDir = "{$basePath}/{$domain}/releases/{$deploymentId}";
             $sharedDir = "{$basePath}/{$domain}/shared";
             $safeReleaseDir = escapeshellarg($releaseDir);
@@ -79,7 +78,7 @@ final class DeploySite implements ShouldQueue
 
             $type = $site->type;
 
-            // Phase 1: Clone the repository
+            // Phase 1: Clone the repository (abort on failure)
             $cloneCommands = [
                 "mkdir -p {$safeReleaseDir}",
                 "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
@@ -92,11 +91,18 @@ final class DeploySite implements ShouldQueue
                 $this->deployment->update(['log' => $log]);
 
                 $output = $ssh->exec($command);
+                $exitCode = $ssh->getExitStatus();
                 $log .= $output."\n";
 
                 if ($output !== '') {
                     $this->broadcastLog($output, 'running');
                     $this->deployment->update(['log' => $log]);
+                }
+
+                if (is_int($exitCode) && $exitCode !== 0) {
+                    $this->failDeploy($log, $ssh, $startTime);
+
+                    return;
                 }
             }
 
@@ -150,11 +156,11 @@ final class DeploySite implements ShouldQueue
                 $this->deployment->update(['log' => $log]);
             }
 
-            // Phase 3: Build commands
+            // Phase 3: Build commands (abort before symlink swap on failure)
             if ($site->deploy_script) {
-                $commands = array_filter(array_map(trim(...), explode("\n", (string) $site->deploy_script)));
+                $buildCommands = array_filter(array_map(trim(...), explode("\n", (string) $site->deploy_script)));
             } else {
-                $commands = match ($type) {
+                $buildCommands = match ($type) {
                     'laravel', 'laravel-echo' => [
                         "cd {$safeReleaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
                         "cd {$safeReleaseDir} && npm ci 2>&1 || true",
@@ -173,17 +179,42 @@ final class DeploySite implements ShouldQueue
                 };
             }
 
+            foreach ($buildCommands as $command) {
+                $logLine = "$ {$command}";
+                $log .= $logLine."\n";
+                $this->broadcastLog($logLine, 'running');
+                $this->deployment->update(['log' => $log]);
+
+                $output = $ssh->exec($command);
+                $exitCode = $ssh->getExitStatus();
+                $log .= $output."\n";
+
+                if ($output !== '') {
+                    $this->broadcastLog($output, 'running');
+                    $this->deployment->update(['log' => $log]);
+                }
+
+                if (is_int($exitCode) && $exitCode !== 0) {
+                    $this->failDeploy($log, $ssh, $startTime);
+
+                    return;
+                }
+            }
+
+            // Phase 4: Activate release (linked dirs/files, symlink, permissions)
+            $activateCommands = [];
+
             $linkedDirs = $site->linked_dirs ?? [];
             $linkedFiles = $site->linked_files ?? [];
 
             if ($linkedDirs !== [] || $linkedFiles !== []) {
-                $commands[] = "mkdir -p {$safeSharedDir}";
+                $activateCommands[] = "mkdir -p {$safeSharedDir}";
 
                 foreach ($linkedDirs as $dir) {
                     $safeDir = escapeshellarg((string) $dir);
-                    $commands[] = "mkdir -p {$safeSharedDir}/{$safeDir}";
-                    $commands[] = "rm -rf {$safeReleaseDir}/{$safeDir}";
-                    $commands[] = "ln -sfn {$safeSharedDir}/{$safeDir} {$safeReleaseDir}/{$safeDir}";
+                    $activateCommands[] = "mkdir -p {$safeSharedDir}/{$safeDir}";
+                    $activateCommands[] = "rm -rf {$safeReleaseDir}/{$safeDir}";
+                    $activateCommands[] = "ln -sfn {$safeSharedDir}/{$safeDir} {$safeReleaseDir}/{$safeDir}";
                 }
 
                 foreach ($linkedFiles as $file) {
@@ -191,22 +222,22 @@ final class DeploySite implements ShouldQueue
                     $fileDir = dirname((string) $file);
                     if ($fileDir !== '.') {
                         $safeFileDir = escapeshellarg($fileDir);
-                        $commands[] = "mkdir -p {$safeSharedDir}/{$safeFileDir}";
+                        $activateCommands[] = "mkdir -p {$safeSharedDir}/{$safeFileDir}";
                     }
-                    $commands[] = "test -f {$safeSharedDir}/{$safeFile} || touch {$safeSharedDir}/{$safeFile}";
-                    $commands[] = "ln -sfn {$safeSharedDir}/{$safeFile} {$safeReleaseDir}/{$safeFile}";
+                    $activateCommands[] = "test -f {$safeSharedDir}/{$safeFile} || touch {$safeSharedDir}/{$safeFile}";
+                    $activateCommands[] = "ln -sfn {$safeSharedDir}/{$safeFile} {$safeReleaseDir}/{$safeFile}";
                 }
             }
 
             // Symlink current release
-            $commands[] = 'rm -rf '.escapeshellarg("{$basePath}/{$domain}/current");
-            $commands[] = "ln -sfn {$safeReleaseDir} ".escapeshellarg("{$basePath}/{$domain}/current");
+            $activateCommands[] = 'rm -rf '.escapeshellarg("{$basePath}/{$domain}/current");
+            $activateCommands[] = "ln -sfn {$safeReleaseDir} ".escapeshellarg("{$basePath}/{$domain}/current");
 
             // Fix permissions so nginx (www-data) can serve the site
-            $commands[] = 'chown -R www-data:www-data '.escapeshellarg("{$basePath}/{$domain}");
-            $commands[] = 'chmod -R 755 '.escapeshellarg("{$basePath}/{$domain}");
+            $activateCommands[] = 'chown -R www-data:www-data '.escapeshellarg("{$basePath}/{$domain}");
+            $activateCommands[] = 'chmod -R 755 '.escapeshellarg("{$basePath}/{$domain}");
 
-            foreach ($commands as $command) {
+            foreach ($activateCommands as $command) {
                 $logLine = "$ {$command}";
                 $log .= $logLine."\n";
                 $this->broadcastLog($logLine, 'running');
@@ -247,6 +278,34 @@ final class DeploySite implements ShouldQueue
 
             // Post-deploy commands vary by site type
             $safeCurrentDir = escapeshellarg("{$basePath}/{$domain}/current");
+            $needsPm2 = in_array($type, ['nextjs', 'nuxtjs', 'nodejs'], true);
+
+            // Ensure pm2 is available for Node-based site types
+            if ($needsPm2) {
+                $pm2Check = trim($ssh->exec('command -v pm2 2>/dev/null'));
+                if ($pm2Check === '') {
+                    $installMsg = '$ [installing pm2 globally]';
+                    $log .= $installMsg."\n";
+                    $this->broadcastLog($installMsg, 'running');
+                    $this->deployment->update(['log' => $log]);
+
+                    $output = $ssh->exec('npm install -g pm2 2>&1');
+                    $exitCode = $ssh->getExitStatus();
+                    $log .= $output."\n";
+
+                    if ($output !== '') {
+                        $this->broadcastLog($output, 'running');
+                        $this->deployment->update(['log' => $log]);
+                    }
+
+                    if (is_int($exitCode) && $exitCode !== 0) {
+                        $this->failDeploy($log, $ssh, $startTime);
+
+                        return;
+                    }
+                }
+            }
+
             $postDeployCommands = match ($type) {
                 'laravel' => [
                     "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
@@ -288,11 +347,18 @@ final class DeploySite implements ShouldQueue
                 $this->deployment->update(['log' => $log]);
 
                 $output = $ssh->exec($command);
+                $exitCode = $ssh->getExitStatus();
                 $log .= $output."\n";
 
                 if ($output !== '') {
                     $this->broadcastLog($output, 'running');
                     $this->deployment->update(['log' => $log]);
+                }
+
+                if (is_int($exitCode) && $exitCode !== 0) {
+                    $this->failDeploy($log, $ssh, $startTime);
+
+                    return;
                 }
             }
 
@@ -396,6 +462,30 @@ final class DeploySite implements ShouldQueue
             ]);
             $this->broadcastLog('Deployment failed. Check server connectivity and configuration.', 'failed');
         }
+    }
+
+    private function failDeploy(string $log, SSH2 $ssh, Carbon $startTime): void
+    {
+        $failMessage = 'Deployment aborted — a command returned a non-zero exit code.';
+        $log .= $failMessage."\n";
+        $this->broadcastLog($failMessage, 'failed');
+
+        $diagnostics = null;
+        try {
+            $results = app(DiagnoseDeployment::class)->execute($log);
+            $diagnostics = array_map(fn ($r) => $r->toArray(), $results);
+        } catch (Throwable) {
+            // Ignore diagnosis errors
+        }
+
+        $ssh->disconnect();
+
+        $this->deployment->update([
+            'status' => 'failed',
+            'log' => $log,
+            'diagnostics' => $diagnostics,
+            'duration' => $startTime->diffInSeconds(Carbon::now()),
+        ]);
     }
 
     private function logDeploy(string &$log, string $message, string $status): void
