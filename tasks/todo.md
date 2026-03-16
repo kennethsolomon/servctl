@@ -1707,20 +1707,20 @@ Replace the placeholder `welcome.tsx` with a conversion-focused "Mission Control
 
 #### Wave 1 — Foundations (parallel)
 
-- [ ] 19A.1 Add CSS keyframe animations to `resources/css/app.css`:
+- [x] 19A.1 Add CSS keyframe animations to `resources/css/app.css`:
     - `@keyframes scan-beam` — 1px horizontal rule translating top→bottom over hero (10s loop, opacity 0→0.4→0)
     - `@keyframes float-panel` — translateY 0→-10px→0 (5s ease-in-out infinite)
     - `@keyframes terminal-reveal` — opacity 0 + translateY 4px → opacity 1 + translateY 0 (0.4s forwards)
     - `@keyframes fade-in-up` — opacity 0 + translateY 16px → opacity 1 + translateY 0 (0.6s forwards)
     - `.animate-scan-beam`, `.animate-float-panel`, `.terminal-line` (with `--delay` CSS var), `.animate-fade-in-up` helper classes
-- [ ] 19A.2 Create `resources/js/layouts/landing-layout.tsx`:
+- [x] 19A.2 Create `resources/js/layouts/landing-layout.tsx`:
     - Fixed top nav: `bg-[var(--background)]/90 backdrop-blur` sticky, logo (real `servctl-logo.png` via `<img>`), nav links (Roadmap, Pricing), "Sign In" ghost button, "Get Started" primary button
     - Footer: logo + "Mission control for your servers", 3 link columns (Product, Resources, Legal), divider, copyright line (no social icons)
     - Props: `children: React.ReactNode`
 
 #### Wave 2 — Landing Page (depends on Wave 1)
 
-- [ ] 19A.3 Replace `resources/js/pages/welcome.tsx` entirely with Deep Space landing page using `LandingLayout`:
+- [x] 19A.3 Replace `resources/js/pages/welcome.tsx` entirely with Deep Space landing page using `LandingLayout`:
     - **Hero**: radial blue bloom `bg-[radial-gradient(...)]`, dot-grid inline style, `.animate-scan-beam` overlay, Syne 76px headline (white line 1, `text-[var(--primary-bright)]` line 2), Outfit 18px subheadline, inline email form (`<WaitlistForm>` — email input + "Request Early Access" submit button in one pill row), "View Roadmap →" small text link below the form — NO separate standalone CTA buttons
     - **Connect (Step 01)**: `id="connect"` anchor, text left + browser-chrome mockup right — mock Add Server form card (Name, IP, SSH Key select, Test Connection button in `var(--surface-raised)` card with `var(--border)`)
     - **Deploy (Step 02)**: terminal panel left (`.animate-float-panel` + staggered `.terminal-line` with `--delay` CSS vars) + text right — mock `$` commands → `✓ Deploy complete` success line
@@ -1734,64 +1734,64 @@ Replace the placeholder `welcome.tsx` with a conversion-focused "Mission Control
 
 #### Wave 1 — Schema (parallel)
 
-- [ ] 19B.1 Create migration `create_waitlists_table`:
+- [x] 19B.1 Create migration `create_waitlists_table`:
     - `id` (bigIncrements), `email` (string, unique), `name` (string, nullable), `referral_token` (string, unique), `referred_by_id` (foreignId nullable → waitlists.id), `position` (unsignedInteger, default 0), `invited_at` (timestamp nullable), `timestamps`
-- [ ] 19B.2 Verify Resend mail driver configured: check `MAIL_MAILER=resend` in `.env.example`, `config/mail.php` has `resend` driver entry; add `RESEND_API_KEY=` to `.env.example` if missing
+- [x] 19B.2 Verify Resend mail driver configured: check `MAIL_MAILER=resend` in `.env.example`, `config/mail.php` has `resend` driver entry; add `RESEND_API_KEY=` to `.env.example` if missing
 
 #### Wave 2 — Models (depends on Wave 1)
 
-- [ ] 19B.3 Create `app/Models/Waitlist.php`:
+- [x] 19B.3 Create `app/Models/Waitlist.php`:
     - `$fillable`: email, name, referral_token, referred_by_id, position, invited_at
     - `referredBy()` belongsTo self, `referrals()` hasMany self
     - `isInvited(): bool` → `invited_at !== null`
     - Cast `invited_at` as `datetime`
-- [ ] 19B.4 Create `database/factories/WaitlistFactory.php` using Faker email, nullable name, unique referral_token (Str::random(12))
+- [x] 19B.4 Create `database/factories/WaitlistFactory.php` using Faker email, nullable name, unique referral_token (Str::random(12))
 
 #### Wave 3 — Backend (depends on Wave 2)
 
-- [ ] 19B.5 Create `app/Http/Requests/StoreWaitlistRequest.php`:
+- [x] 19B.5 Create `app/Http/Requests/StoreWaitlistRequest.php`:
     - `email` required|email|max:255|unique:waitlists
     - `name` nullable|string|max:255
-- [ ] 19B.6 Create `app/Actions/JoinWaitlist.php`:
+- [x] 19B.6 Create `app/Actions/JoinWaitlist.php`:
     - `handle(StoreWaitlistRequest $request): Waitlist`
     - Generates `referral_token` = `Str::random(12)`, sets `position` = `Waitlist::count() + 1`
     - Creates Waitlist entry
     - Dispatches `WaitlistConfirmationMail` via `Mail::to($waitlist->email)->send()`
     - Returns created Waitlist
-- [ ] 19B.7 Create `app/Mail/WaitlistConfirmationMail.php` (Markdown mailable):
+- [x] 19B.7 Create `app/Mail/WaitlistConfirmationMail.php` (Markdown mailable):
     - Subject: "You're on the list — servctl early access"
     - Body: position number, referral link (`url('/') . '?ref=' . $waitlist->referral_token`), "We'll send your invite soon" message
     - Template: `resources/views/mail/waitlist-confirmation.blade.php`
-- [ ] 19B.8 Create `app/Actions/InviteFromWaitlist.php`:
+- [x] 19B.8 Create `app/Actions/InviteFromWaitlist.php`:
     - `handle(Waitlist $entry): void`
     - Generates `invite_token` = `Str::random(32)`, stores in a new `waitlist_invite_tokens` table OR as a signed URL (use `URL::temporarySignedRoute('waitlist.join', now()->addDays(7), ['token' => $token])`)
     - Sets `invited_at = now()` on the entry
     - Sends `WaitlistInviteMail` via Resend
-- [ ] 19B.9 Create `app/Mail/WaitlistInviteMail.php` (Markdown mailable):
+- [x] 19B.9 Create `app/Mail/WaitlistInviteMail.php` (Markdown mailable):
     - Subject: "Your servctl invite is ready"
     - Body: magic join link, 7-day expiry notice
     - Template: `resources/views/mail/waitlist-invite.blade.php`
-- [ ] 19B.10 Create `app/Console/Commands/WaitlistInvite.php`:
+- [x] 19B.10 Create `app/Console/Commands/WaitlistInvite.php`:
     - Signature: `waitlist:invite {--batch=50 : Number of entries to invite}`
     - Fetches oldest uninvited entries (`invited_at = null`) ordered by position, limited to `--batch`
     - Calls `InviteFromWaitlist->handle($entry)` for each
     - Outputs count of invited entries
-- [ ] 19B.11 Create `app/Http/Controllers/WaitlistController.php`:
+- [x] 19B.11 Create `app/Http/Controllers/WaitlistController.php`:
     - `store(StoreWaitlistRequest $request)`: calls `JoinWaitlist->handle($request)`, returns `back()->with('waitlist_success', true)` OR JSON `{position: N}` for Inertia
     - `join(Request $request, string $token)`: validates signed URL, redirects to `/register?invite_token={token}` (or renders join page)
-- [ ] 19B.12 Add routes to `routes/web.php`:
+- [x] 19B.12 Add routes to `routes/web.php`:
     - `Route::post('/waitlist', [WaitlistController::class, 'store'])->name('waitlist.store')`
     - `Route::get('/join/{token}', [WaitlistController::class, 'join'])->name('waitlist.join')`
 
 #### Wave 4 — Frontend (depends on Wave 3)
 
-- [ ] 19B.13 Create `resources/js/components/waitlist-form.tsx`:
+- [x] 19B.13 Create `resources/js/components/waitlist-form.tsx`:
     - `useForm({ email: '' })` (Inertia form helper), `POST` to `route('waitlist.store')`
     - Input: `type="email"`, placeholder "you@company.com", Deep Space styled (`bg-[var(--surface)] border-[var(--border)]`)
     - Submit button: "Request Early Access" primary variant with loading state
     - Success state: replaces form with "You're on the list! We'll be in touch." confirmation message
     - Error state: inline field error on email
-- [ ] 19B.14 Create `resources/js/pages/join.tsx` (public Inertia page for `/join/{token}`):
+- [x] 19B.14 Create `resources/js/pages/join.tsx` (public Inertia page for `/join/{token}`):
     - Shows "Your invite is ready" Deep Space card
     - "Create your account" button → links to `/register`
     - Expiry notice
@@ -1801,17 +1801,17 @@ Replace the placeholder `welcome.tsx` with a conversion-focused "Mission Control
 
 #### Wave 1 — Route + Controller (parallel with Milestone B)
 
-- [ ] 19C.1 Create `app/Http/Controllers/RoadmapController.php`:
+- [x] 19C.1 Create `app/Http/Controllers/RoadmapController.php`:
     - `index()`: returns `Inertia::render('roadmap', ['items' => [...]])`
     - Hardcoded roadmap data: 3 groups — Shipped (green), In Progress (blue), Coming Soon (muted)
     - Shipped: Server Management, Deployments, Databases, Workers, Email Server, Monitoring
     - In Progress: Landing Page + Waitlist, Activity Log v2, Roadmap Page
     - Coming Soon: Team Collaboration, Billing (Stripe), Documentation (Mintlify), Kubernetes Support
-- [ ] 19C.2 Add `Route::get('/roadmap', [RoadmapController::class, 'index'])->name('roadmap')` to `routes/web.php` (public, no auth middleware)
+- [x] 19C.2 Add `Route::get('/roadmap', [RoadmapController::class, 'index'])->name('roadmap')` to `routes/web.php` (public, no auth middleware)
 
 #### Wave 2 — Frontend (depends on Wave 1)
 
-- [ ] 19C.3 Create `resources/js/pages/roadmap.tsx`:
+- [x] 19C.3 Create `resources/js/pages/roadmap.tsx`:
     - Uses `LandingLayout`
     - Page header: "Roadmap" (Syne) + subtext "What we've shipped and what's coming next"
     - 3-column grid (`grid-cols-1 md:grid-cols-3 gap-6`):
@@ -1824,21 +1824,21 @@ Replace the placeholder `welcome.tsx` with a conversion-focused "Mission Control
 
 #### Wave 1 — Backend Tests (parallel with Milestone B Wave 3)
 
-- [ ] 19T.1 `tests/Feature/WaitlistTest.php`:
+- [x] 19T.1 `tests/Feature/WaitlistTest.php`:
     - `it('stores a waitlist entry with valid email')` — POST /waitlist → 302, DB has entry, referral_token set
     - `it('rejects duplicate email on waitlist')` → 422 validation error
     - `it('rejects invalid email on waitlist')` → 422 validation error
     - `it('sends confirmation email on signup')` — `Mail::fake()`, assert `WaitlistConfirmationMail` sent
     - `it('join route validates signed url')` — unsigned request → 403
-- [ ] 19T.2 `tests/Unit/JoinWaitlistTest.php`:
+- [x] 19T.2 `tests/Unit/JoinWaitlistTest.php`:
     - `it('assigns sequential position')` — 2 entries → positions 1, 2
     - `it('generates unique referral token')`
-- [ ] 19T.3 `tests/Feature/WaitlistInviteCommandTest.php`:
+- [x] 19T.3 `tests/Feature/WaitlistInviteCommandTest.php`:
     - `it('invites up to batch limit')` — 100 entries → only 50 invited, `invited_at` set, mail sent
 
 #### Wave 2 — Frontend Tests (parallel with Milestone B Wave 4)
 
-- [ ] 19T.4 `resources/js/tests/waitlist-form.test.tsx`:
+- [x] 19T.4 `resources/js/tests/waitlist-form.test.tsx`:
     - Renders email input + submit button
     - Shows success state after mock POST success
     - Shows field error on validation failure
