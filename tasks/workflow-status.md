@@ -16,10 +16,10 @@
 | 12  | Commit       | `/smart-commit`         | done       | b4c1e85 — style: fix phpstan type annotations and prettier formatting                      |
 | 13  | Verify Tests | `/test`                 | done       | 1086 BE passed, 20 FE passed — all Phase 19 files 100% coverage. Fixed run() timing + added 8 missing tests |
 | 14  | Commit       | `/smart-commit`         | done       | 2dd4333 — test(waitlist): fix PendingCommand timing and add missing coverage tests          |
-| 15  | Security     | `/security-check`       | partial    | 0 critical, 1 high, 4 medium, 4 low — see tasks/security-findings.md                      |
-| 16  | Commit       | `/smart-commit`         | not yet    |                                                                                            |
-| 17  | Review       | `/review`               | not yet    |                                                                                            |
-| 18  | Commit       | `/smart-commit`         | not yet    |                                                                                            |
-| 19  | Update       | `/update-task`          | not yet    |                                                                                            |
-| 20  | Finalize     | `/finish-feature`       | not yet    |                                                                                            |
+| 15  | Security     | `/security-check`       | done       | All 11 findings resolved: 1 high + 4 medium + 4 low — 0 open issues                       |
+| 16  | Commit       | `/smart-commit`         | done       | 0e8c35a — fix(waitlist): resolve all security findings from audit                          |
+| 17  | Review       | `/review`               | done       | 3 fixed: DB transaction atomicity, dead code (redundant sig check), test token type bug. Simplify: SESSION_INVITE_KEY constant extracted. 0 open issues. |
+| 18  | Commit       | `/smart-commit`         | done       | 829e268 — fix(waitlist): address review findings — atomicity, dead code, test correctness  |
+| 19  | Update       | `/update-task`          | done       | Phase 19 all subtasks confirmed complete; completion logged to progress.md                 |
+| 20  | Finalize     | `/finish-feature`       | >> next << |                                                                                            |
 | 21  | Release      | `/release`              | not yet    |                                                                                            |

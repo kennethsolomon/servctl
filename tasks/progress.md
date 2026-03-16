@@ -670,3 +670,10 @@ Made the Email page fully functional with Postfix + Dovecot + OpenDKIM + rspamd 
 [19C.3] Created resources/js/pages/roadmap.tsx — 3-column kanban (Shipped/In Progress/Coming Soon), StatusDot indicators, LandingLayout
 [19B.13] Created resources/js/components/waitlist-form.tsx — inline email+submit, success state, error display, submitLabel prop
 [19B.14] Created resources/js/pages/join.tsx — invite ready card, create account CTA, 7-day expiry notice
+
+### 2026-03-17 Phase 19: Landing Page + Waitlist + Roadmap — COMPLETED
+- Branch: `feature/landing-page-waitlist-roadmap`
+- Changes: Landing page (Deep Space design, Mission Control narrative, hero + steps + features + CTA), waitlist system (model, factory, migration, actions, mails, controller, command, routes), roadmap page, join invite page, DB transaction atomicity fix, SESSION_INVITE_KEY constant, test correctness fix
+- Tests: 1097 BE (Pest) + 20 FE (Vitest) passed — 100% coverage on all Phase 19 files
+- Files changed: 25 implementation + 4 test files + 8 commit fixes
+- Commits: 70590b1 → 73c66e3 → b4c1e85 → 2dd4333 → 0e8c35a → 829e268
