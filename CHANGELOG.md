@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Full UI Redesign — Deep Space** — complete visual overhaul across all 57 pages and shared components
+- Deep Space OKLCH palette: `#0d1117` base, `#1e2a3a` surfaces, `#3b82f6` accent, semantic status colors
+- Typography: Syne (display/headings) + Outfit (body) with responsive fluid sizes
+- Unified design system: CSS custom properties (`--card-inset-highlight`, OKLCH vars), shadcn/ui tokens rewired to Deep Space palette
+- All 57 Inertia pages restyled: servers, sites, deployments, databases, mail, projects, providers, activity, auth, onboarding
+- `StatusDot` component — pure display pill with ARIA `role="img"` + `aria-label`, wrapped in `React.memo`
+- `LoadingButton`, `DiagnosticCard`, `HealthCheckBanner`, sidebar, auth layouts — all aligned to new design tokens
+- Navigation replaced `window.location.href` with `router.visit()` throughout (servers, sites, deployments, mail index pages)
+- Echo WebSocket instances consolidated into a single connection on `servers/show.tsx` with proper timer cleanup
+
 ### Added
 
 - **SSH-cleanup site deletion** — `DeleteSite` action performs full server cleanup on deletion: stops pm2/queue workers, removes supervisor configs, removes nginx config and reloads, removes site files from deploy path
