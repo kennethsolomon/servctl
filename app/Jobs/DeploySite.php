@@ -81,10 +81,12 @@ final class DeploySite implements ShouldQueue
 
             // Build clone URL (authenticated if source_provider_id is set)
             $cloneUrl = $safeRepository;
-            if ($site->source_provider_id !== null && $site->sourceProvider !== null) {
+            /** @var SourceProvider|null $sourceProvider */
+            $sourceProvider = $site->sourceProvider;
+            if ($site->source_provider_id !== null && $sourceProvider !== null) {
                 $authUrl = str_replace(
                     'https://github.com/',
-                    "https://x-access-token:{$site->sourceProvider->token}@github.com/",
+                    "https://x-access-token:{$sourceProvider->token}@github.com/",
                     (string) $repository
                 );
                 $cloneUrl = escapeshellarg($authUrl);

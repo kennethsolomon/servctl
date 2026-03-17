@@ -1720,6 +1720,18 @@ parameters:
 			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
+			path: tests/Feature/GithubScanTest.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: tests/Feature/GithubScanTest.php
+
+		-
+			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
 			path: tests/Unit/Actions/CheckServiceStatusTest.php
 
 		-

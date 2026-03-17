@@ -128,6 +128,7 @@ final class Site extends Model
         return $this->hasOne(Database::class, 'linked_site_id');
     }
 
+    /** @return BelongsTo<SourceProvider, $this> */
     public function sourceProvider(): BelongsTo
     {
         return $this->belongsTo(SourceProvider::class);

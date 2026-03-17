@@ -23,8 +23,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
-import * as githubRoutes from '@/routes/projects/sites/github';
 import * as sitesRoutes from '@/routes/projects/sites';
+import * as githubRoutes from '@/routes/projects/sites/github';
 
 type Server = { id: number; name: string; ip: string };
 type Project = { id: number; name: string };
@@ -60,25 +60,31 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
     const [selectedRepo, setSelectedRepo] = useState<GitHubRepo | null>(null);
 
     useEffect(() => {
-        if (!provider) return;
+        if (!provider) {
+            return;
+        }
 
-        setReposLoading(true);
-        setReposError(false);
+        void (async () => {
+            setReposLoading(true);
+            setReposError(false);
 
-        fetch(`/source-providers/${provider.id}/repositories`)
-            .then((res) => {
-                if (!res.ok) throw new Error('Failed to load');
-                return res.json() as Promise<GitHubRepo[]>;
-            })
-            .then((data) => {
+            try {
+                const res = await fetch(`/source-providers/${provider.id}/repositories`);
+
+                if (!res.ok) {
+                    throw new Error('Failed to load');
+                }
+
+                const data = (await res.json()) as GitHubRepo[];
+
                 setRepos(data);
                 setReposLoading(false);
-            })
-            .catch(() => {
+            } catch {
                 setReposError(true);
                 setReposLoading(false);
-            });
-    }, [provider?.id]);
+            }
+        })();
+    }, [provider]);
 
     function handleRepoSelect(repo: GitHubRepo) {
         setSelectedRepo(repo);
@@ -86,14 +92,20 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
         setData('branch', '');
         setRepoOpen(false);
 
-        if (!provider) return;
+        if (!provider) {
+            return;
+        }
 
         const [owner, repoName] = repo.full_name.split('/');
+
         setBranchesLoading(true);
 
         fetch(`/source-providers/${provider.id}/repos/${owner}/${repoName}/branches`)
             .then((res) => {
-                if (!res.ok) throw new Error('Failed to load');
+                if (!res.ok) {
+                    throw new Error('Failed to load');
+                }
+
                 return res.json() as Promise<GitHubBranch[]>;
             })
             .then((data) => {

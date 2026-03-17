@@ -438,6 +438,7 @@ final class SiteController extends Controller
             'domain' => ['nullable', 'string'],
         ]);
 
+        /** @var SourceProvider $sourceProvider */
         $sourceProvider = SourceProvider::findOrFail($validated['source_provider_id']);
         $authCloneUrl = "https://x-access-token:{$sourceProvider->token}@github.com/{$validated['repository']}.git";
 
@@ -537,14 +538,18 @@ final class SiteController extends Controller
             return null;
         }
 
+        if (! is_string($repository)) {
+            return null;
+        }
+
         if (
             $validated['source_type'] === 'github' &&
-            ! str_starts_with((string) $repository, 'https://') &&
-            preg_match('/^[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$/', (string) $repository)
+            ! str_starts_with($repository, 'https://') &&
+            preg_match('/^[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$/', $repository)
         ) {
             return "https://github.com/{$repository}.git";
         }
 
-        return (string) $repository;
+        return $repository;
     }
 }
