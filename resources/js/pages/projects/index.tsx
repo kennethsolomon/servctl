@@ -164,7 +164,6 @@ export default function ProjectsIndex({ projects }: { projects: Project[] }) {
                                                 </span>
                                             )}
                                         </div>
-
                                     </CardContent>
                                 </Card>
                             </Link>
