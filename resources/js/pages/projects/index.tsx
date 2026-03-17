@@ -21,7 +21,6 @@ type Project = {
     id: number;
     name: string;
     description: string | null;
-    repository: string | null;
     status: string;
     sites_count: number;
     databases_count: number;

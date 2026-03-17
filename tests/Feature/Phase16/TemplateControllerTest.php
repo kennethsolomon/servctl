@@ -21,7 +21,6 @@ final class TemplateControllerTest extends TestCase
     public function test_it_can_view_template_gallery_page(): void
     {
         $user = User::factory()->create();
-        $server = Server::factory()->create(['user_id' => $user->id]);
         $project = Project::factory()->create(['user_id' => $user->id]);
 
         $response = $this->actingAs($user)->get(route('projects.templates.index', $project));

@@ -59,8 +59,6 @@ type Project = {
     id: number;
     name: string;
     description: string | null;
-    repository: string | null;
-    default_branch: string;
     status: string;
 };
 
