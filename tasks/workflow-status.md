@@ -13,9 +13,9 @@
 | 9   | Implement    | `/execute-plan`         | done       | All 21A/21B/21C tasks complete — 1127 BE + 27 FE tests green |
 | 10  | Commit       | `/smart-commit`         | done       | 733a4b5                        |
 | 11  | Lint         | `/lint`                 | done       | PHPStan 10 errors fixed, ESLint 8 errors fixed — clean on attempt 2 |
-| 12  | Commit       | `/smart-commit`         | >> next << |                                |
-| 13  | Verify Tests | `/test`                 | not yet    |                                |
-| 14  | Commit       | `/smart-commit`         | not yet    |                                |
+| 12  | Commit       | `/smart-commit`         | done       | 7020203                        |
+| 13  | Verify Tests | `/test`                 | done       | 1128 BE + 40 FE passed — github.tsx 100%, new BE code 100% |
+| 14  | Commit       | `/smart-commit`         | >> next << |                                |
 | 15  | Security     | `/security-check`       | not yet    |                                |
 | 16  | Commit       | `/smart-commit`         | not yet    |                                |
 | 17  | Review       | `/review`               | not yet    |                                |

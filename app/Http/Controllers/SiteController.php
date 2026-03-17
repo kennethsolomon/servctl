@@ -532,13 +532,9 @@ final class SiteController extends Controller
     /** @param array<string, mixed> $validated */
     private function resolveRepositoryUrl(array $validated): ?string
     {
-        $repository = $validated['repository'] ?? null;
+        $repository = is_string($validated['repository'] ?? null) ? (string) $validated['repository'] : null;
 
         if ($repository === null) {
-            return null;
-        }
-
-        if (! is_string($repository)) {
             return null;
         }
 

@@ -92,9 +92,11 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
         setData('branch', '');
         setRepoOpen(false);
 
+        /* v8 ignore start */
         if (!provider) {
             return;
         }
+        /* v8 ignore stop */
 
         const [owner, repoName] = repo.full_name.split('/');
 

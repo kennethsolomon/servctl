@@ -436,4 +436,29 @@ final class DeployFromPlanTest extends TestCase
 
         $response->assertSessionHasErrors('source_provider_id');
     }
+
+    public function test_it_converts_owner_repo_format_to_full_url(): void
+    {
+        Bus::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'short-format.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'source_provider_id' => $provider->id,
+            'repository' => 'johndoe/my-laravel-app',
+            'branch' => 'main',
+        ]);
+
+        $this->assertDatabaseHas('sites', [
+            'domain' => 'short-format.com',
+            'repository' => 'https://github.com/johndoe/my-laravel-app.git',
+        ]);
+    }
 }
