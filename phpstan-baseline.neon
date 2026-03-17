@@ -1585,6 +1585,18 @@ parameters:
 			path: tests/Feature/ExampleTest.php
 
 		-
+			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: tests/Feature/GithubScanTest.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: tests/Feature/GithubScanTest.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 2
@@ -1715,18 +1727,6 @@ parameters:
 			identifier: argument.type
 			count: 7
 			path: tests/Feature/WebhookTest.php
-
-		-
-			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: tests/Feature/GithubScanTest.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
-			path: tests/Feature/GithubScanTest.php
 
 		-
 			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
@@ -2097,13 +2097,13 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
-			count: 20
+			count: 21
 			path: tests/Unit/Jobs/DeploySiteHandleTest.php
 
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringNotContainsString\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
-			count: 4
+			count: 6
 			path: tests/Unit/Jobs/DeploySiteHandleTest.php
 
 		-

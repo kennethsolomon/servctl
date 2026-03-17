@@ -93,15 +93,20 @@ final class DeploySite implements ShouldQueue
             }
 
             // Phase 1: Clone the repository (abort on failure)
-            $cloneCommands = [
-                "mkdir -p {$safeReleaseDir}",
-                "git clone -b {$safeBranch} {$cloneUrl} {$safeReleaseDir}",
-            ];
+            if (! $this->runCommand($ssh, "mkdir -p {$safeReleaseDir}", $log, $startTime)) {
+                return;
+            }
 
-            foreach ($cloneCommands as $command) {
-                if (! $this->runCommand($ssh, $command, $log, $startTime)) {
-                    return;
-                }
+            // Clone repo — execute with auth URL but log the clean URL (token must never appear in logs)
+            if (! $this->runCommand(
+                $ssh,
+                "git clone -b {$safeBranch} {$cloneUrl} {$safeReleaseDir}",
+                $log,
+                $startTime,
+                true,
+                "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+            )) {
+                return;
             }
 
             // Strip auth token from git remote (security: token must not persist on server)
@@ -422,9 +427,9 @@ final class DeploySite implements ShouldQueue
         }
     }
 
-    private function runCommand(SSH2 $ssh, string $command, string &$log, Carbon $startTime, bool $abortOnFailure = true): bool
+    private function runCommand(SSH2 $ssh, string $command, string &$log, Carbon $startTime, bool $abortOnFailure = true, ?string $logAs = null): bool
     {
-        $logLine = "$ {$command}";
+        $logLine = '$ '.($logAs ?? $command);
         $log .= $logLine."\n";
         $this->broadcastLog($logLine, 'running');
         $this->deployment->update(['log' => $log]);

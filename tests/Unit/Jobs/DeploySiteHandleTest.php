@@ -13,6 +13,7 @@ use App\Models\SourceProvider;
 use App\Models\User;
 use App\Services\SshService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Mockery;
 use phpseclib3\Net\SSH2;
@@ -516,11 +517,11 @@ final class DeploySiteHandleTest extends TestCase
         // Create environment variables for the site
         $this->site->environmentVariables()->create([
             'key' => 'APP_KEY',
-            'value_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString('base64:testkey'),
+            'value_encrypted' => Crypt::encryptString('base64:testkey'),
         ]);
         $this->site->environmentVariables()->create([
             'key' => 'DB_HOST',
-            'value_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString('127.0.0.1'),
+            'value_encrypted' => Crypt::encryptString('127.0.0.1'),
         ]);
 
         $deployment = Deployment::factory()->create([
@@ -976,7 +977,7 @@ final class DeploySiteHandleTest extends TestCase
         // Create environment variables
         $this->site->environmentVariables()->create([
             'key' => 'APP_KEY',
-            'value_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString('base64:testkey'),
+            'value_encrypted' => Crypt::encryptString('base64:testkey'),
         ]);
 
         $deployment = Deployment::factory()->create([
@@ -1229,7 +1230,68 @@ final class DeploySiteHandleTest extends TestCase
             ->first(fn (string $cmd): bool => str_contains($cmd, 'git clone'));
 
         $this->assertNotNull($cloneCommand, 'git clone command was not executed');
+        // The SSH command sent to the server MUST contain the auth token
         $this->assertStringContainsString('x-access-token:test-auth-token@github.com', $cloneCommand);
+        // But the deployment log must NOT expose the token
+        $deployment->refresh();
+        $this->assertStringNotContainsString('test-auth-token', $deployment->log);
+    }
+
+    public function test_token_is_not_logged_in_deployment_log_nor_broadcast(): void
+    {
+        Event::fake([DeployLogUpdated::class]);
+
+        $provider = SourceProvider::factory()->create([
+            'user_id' => $this->user->id,
+            'token' => 'super-secret-github-token',
+        ]);
+
+        $authenticatedSite = Site::factory()->create([
+            'user_id' => $this->user->id,
+            'server_id' => $this->server->id,
+            'domain' => 'token-log-test.com',
+            'type' => 'laravel',
+            'branch' => 'main',
+            'repository' => 'https://github.com/user/repo.git',
+            'source_provider_id' => $provider->id,
+        ]);
+
+        $deployment = Deployment::factory()->create([
+            'site_id' => $authenticatedSite->id,
+            'status' => 'pending',
+        ]);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->andReturnUsing(function (string $command): string {
+            if (str_contains($command, 'git rev-parse HEAD')) {
+                return 'abc123';
+            }
+            if (str_contains($command, 'cat') && str_contains($command, 'composer.json')) {
+                return '{}';
+            }
+
+            return '';
+        });
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
+        $mockSsh->shouldReceive('disconnect')->once();
+        $this->mockSshService($mockSsh);
+
+        $job = new DeploySite($deployment);
+        app()->call([$job, 'handle']);
+
+        $deployment->refresh();
+        $this->assertSame('success', $deployment->status);
+
+        // Token must not appear in the persisted deployment log
+        $this->assertStringNotContainsString('super-secret-github-token', $deployment->log);
+
+        // The clean URL (without token) must appear in the log
+        $this->assertStringContainsString('https://github.com/user/repo.git', $deployment->log);
+
+        // Token must not appear in any broadcast event
+        Event::assertNotDispatched(DeployLogUpdated::class, function (DeployLogUpdated $event): bool {
+            return str_contains($event->log_line, 'super-secret-github-token');
+        });
     }
 
     public function test_strips_token_from_git_remote_after_clone(): void

@@ -106,6 +106,13 @@ final class SourceProviderController extends Controller
     {
         $this->authorize('view', $sourceProvider);
 
+        abort_unless(
+            preg_match('/^[a-zA-Z0-9_.\-]+$/', $owner) === 1 &&
+            preg_match('/^[a-zA-Z0-9_.\-]+$/', $repo) === 1,
+            422,
+            'Invalid owner or repository name.',
+        );
+
         $response = Http::withToken($sourceProvider->token)
             ->get("https://api.github.com/repos/{$owner}/{$repo}/branches", [
                 'per_page' => 100,

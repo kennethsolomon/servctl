@@ -459,3 +459,57 @@ None.
 | Medium   | 0    | 4                 |
 | Low      | 0    | 4                 |
 | **Total** | **0** | **9**            |
+
+---
+
+# Security Audit — 2026-03-17 (Phase 21: GitHub OAuth Repo Flow)
+
+**Scope:** Changed files on branch `feature/github-oauth-repo-flow`
+**Stack:** Laravel 12 / PHP 8.4 / React 19 / TypeScript
+**Files audited:** 15 (4 PHP, 1 migration, 1 routes, 3 TSX/TS, 3 test, 3 tasks)
+
+## Critical (must fix before deploy)
+
+None.
+
+## High (fix before production)
+
+- [x] **[app/Jobs/DeploySite.php:98]** GitHub OAuth token logged to deployment database and broadcast over WebSocket. *(resolved)*
+  **Fix:** Added optional `$logAs` parameter to `runCommand()`. The git clone is now called with the auth URL as the executed command but the clean URL (no token) as the logged display string. Both the `deployments.log` DB column and all WebSocket broadcasts are now token-free.
+
+## Medium (should fix)
+
+- [x] **[app/Http/Controllers/SourceProviderController.php:110]** Route parameters `$owner` and `$repo` interpolated into GitHub API URL without validation. *(resolved)*
+  **Fix:** Added `abort_unless(preg_match(...) === 1 && preg_match(...) === 1, 422)` at the top of `branches()`. Both params must match `[a-zA-Z0-9_.\-]+` or the request is rejected with 422.
+
+## Low / Informational
+
+- [ ] **[app/Http/Controllers/SiteController.php:457]** `exec()` return value not checked in `scanGithub()`. *(deferred)*
+  `exec("git clone ... 2>/dev/null")` suppresses all output and ignores exit code. If the clone fails (bad token, repo not found), `$scanProject->execute($tempDir)` runs on an empty directory.
+  **Deferred reason:** Fixing this requires extracting `exec()` to an injectable service (e.g., `GitService`) so the failure path can be unit-tested. The fix itself is trivial (`exec(..., $out, $exitCode); abort_if($exitCode !== 0, 422, '...')`) but applying it without a testable abstraction would break the existing feature test that mocks `ScanProject` but cannot mock `exec()`. This is a reliability issue, not a direct credential exposure, and is Low severity.
+  **Recommended fix in follow-up:** Extract to `app/Services/GitService.php` with an `clone()` method, bind in `AppServiceProvider`, and inject into `scanGithub()`. This also benefits `DeploySite.php` where SSH git clone is similarly hard to unit-test.
+
+## Passed Checks
+
+- **OWASP A01 — Broken Access Control:** `scanGithub()` validates both `server_id` and `source_provider_id` with `Rule::exists(...)->where('user_id', ...)` ownership constraints. `repositories()` and `branches()` use `$this->authorize('view', $sourceProvider)`. `deployFromPlan()` validates `source_provider_id` with ownership constraint in `DeployFromPlanRequest`. All routes are within the `['auth', 'verified']` middleware group.
+- **OWASP A02 — Token Storage:** `SourceProvider` model casts `token` and `refresh_token` as `encrypted` — stored encrypted at rest in the database. Token only decrypted in memory when needed.
+- **OWASP A03 — SQL Injection:** All DB operations use Eloquent parameterized queries. No raw SQL.
+- **OWASP A03 — Shell Injection:** All user-supplied values in `scanGithub()` and `DeploySite.php` are passed through `escapeshellarg()` before use in `exec()` or SSH commands. Repository validated to `owner/repo` format by strict regex before any shell use.
+- **OWASP A03 — XSS:** No `dangerouslySetInnerHTML` in `github.tsx`. All JSX interpolation auto-escaped by React.
+- **OWASP A04 — Insecure Design:** `repository` field in `scanGithub()` validated to exact `owner/repo` format only (`/^[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$/`) — prevents `file://`, `git://`, or arbitrary URL input. `DeployFromPlanRequest` regex also blocks non-http schemes.
+- **OWASP A10 — SSRF:** GitHub API calls use hardcoded `https://api.github.com` base — no user-controlled host. Repository format validation prevents `file://` local path clones. `resolveRepositoryUrl()` only converts `owner/repo` to `https://github.com/` — does not accept arbitrary URLs.
+- **Token cleanup post-clone:** After git clone, `git remote set-url origin {$safeRepository}` strips the auth token from the git remote on the server. The server filesystem never persists the token. *(Note: the token is still in the deployment log — see High finding above.)*
+- **CSRF:** All routes within Inertia CSRF middleware. State-changing routes use POST.
+- **Migration:** Additive nullable FK with `nullOnDelete()`. Proper `down()` implemented.
+- **Frontend secrets:** No API keys, tokens, or credentials in `github.tsx`. `source_provider_id` (integer ID) passed as form field — token never sent to frontend.
+- **Provider allowlist:** `redirect()` and `callback()` validate provider against `SUPPORTED_PROVIDERS = ['github']` — no arbitrary OAuth provider injection.
+
+## Summary
+
+| Severity | Open | Resolved this run |
+|----------|------|-------------------|
+| Critical | 0    | 0                 |
+| High     | 0    | 1                 |
+| Medium   | 0    | 1                 |
+| Low      | 1    | 0                 |
+| **Total** | **1** | **2**            |

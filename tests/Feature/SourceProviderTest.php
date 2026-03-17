@@ -366,4 +366,28 @@ final class SourceProviderTest extends TestCase
 
         $response->assertUnauthorized();
     }
+
+    public function test_branches_rejects_invalid_owner_param(): void
+    {
+        $user = User::factory()->create();
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $url = "/source-providers/{$provider->id}/repos/owner%21%40%23/my-repo/branches";
+
+        $response = $this->actingAs($user)->getJson($url);
+
+        $response->assertUnprocessable();
+    }
+
+    public function test_branches_rejects_invalid_repo_param(): void
+    {
+        $user = User::factory()->create();
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $url = "/source-providers/{$provider->id}/repos/johndoe/repo%21%40%23/branches";
+
+        $response = $this->actingAs($user)->getJson($url);
+
+        $response->assertUnprocessable();
+    }
 }
