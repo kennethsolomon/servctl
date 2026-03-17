@@ -9,6 +9,7 @@ use App\Jobs\DeploySite;
 use App\Models\Deployment;
 use App\Models\Server;
 use App\Models\Site;
+use App\Models\SourceProvider;
 use App\Models\User;
 use App\Services\SshService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -1174,6 +1175,153 @@ final class DeploySiteHandleTest extends TestCase
         $deployment->refresh();
         // || true means exit code is always 0, so deploy succeeds
         $this->assertSame('success', $deployment->status);
+    }
+
+    // ── Phase 21: Authenticated clone (source_provider_id) ───────
+
+    public function test_uses_authenticated_clone_url_when_source_provider_id_is_set(): void
+    {
+        Event::fake([DeployLogUpdated::class]);
+
+        $provider = SourceProvider::factory()->create([
+            'user_id' => $this->user->id,
+            'token' => 'test-auth-token',
+        ]);
+
+        $authenticatedSite = Site::factory()->create([
+            'user_id' => $this->user->id,
+            'server_id' => $this->server->id,
+            'domain' => 'auth-clone.com',
+            'type' => 'laravel',
+            'branch' => 'main',
+            'repository' => 'https://github.com/user/repo.git',
+            'source_provider_id' => $provider->id,
+        ]);
+
+        $deployment = Deployment::factory()->create([
+            'site_id' => $authenticatedSite->id,
+            'status' => 'pending',
+        ]);
+
+        $executedCommands = [];
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->andReturnUsing(
+            function (string $command) use (&$executedCommands): string {
+                $executedCommands[] = $command;
+                if (str_contains($command, 'git rev-parse HEAD')) {
+                    return 'abc123def456';
+                }
+                if (str_contains($command, 'cat') && str_contains($command, 'composer.json')) {
+                    return '{}';
+                }
+
+                return '';
+            }
+        );
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
+        $mockSsh->shouldReceive('disconnect')->once();
+        $this->mockSshService($mockSsh);
+
+        $job = new DeploySite($deployment);
+        app()->call([$job, 'handle']);
+
+        $cloneCommand = collect($executedCommands)
+            ->first(fn (string $cmd): bool => str_contains($cmd, 'git clone'));
+
+        $this->assertNotNull($cloneCommand, 'git clone command was not executed');
+        $this->assertStringContainsString('x-access-token:test-auth-token@github.com', $cloneCommand);
+    }
+
+    public function test_strips_token_from_git_remote_after_clone(): void
+    {
+        Event::fake([DeployLogUpdated::class]);
+
+        $provider = SourceProvider::factory()->create([
+            'user_id' => $this->user->id,
+            'token' => 'test-auth-token',
+        ]);
+
+        $authenticatedSite = Site::factory()->create([
+            'user_id' => $this->user->id,
+            'server_id' => $this->server->id,
+            'domain' => 'token-strip.com',
+            'type' => 'laravel',
+            'branch' => 'main',
+            'repository' => 'https://github.com/user/repo.git',
+            'source_provider_id' => $provider->id,
+        ]);
+
+        $deployment = Deployment::factory()->create([
+            'site_id' => $authenticatedSite->id,
+            'status' => 'pending',
+        ]);
+
+        $executedCommands = [];
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->andReturnUsing(
+            function (string $command) use (&$executedCommands): string {
+                $executedCommands[] = $command;
+                if (str_contains($command, 'git rev-parse HEAD')) {
+                    return 'abc123def456';
+                }
+                if (str_contains($command, 'cat') && str_contains($command, 'composer.json')) {
+                    return '{}';
+                }
+
+                return '';
+            }
+        );
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
+        $mockSsh->shouldReceive('disconnect')->once();
+        $this->mockSshService($mockSsh);
+
+        $job = new DeploySite($deployment);
+        app()->call([$job, 'handle']);
+
+        $remoteSetUrlCommand = collect($executedCommands)
+            ->first(fn (string $cmd): bool => str_contains($cmd, 'git remote set-url'));
+
+        $this->assertNotNull($remoteSetUrlCommand, 'git remote set-url command was not executed');
+        $this->assertStringNotContainsString('x-access-token', $remoteSetUrlCommand);
+        $this->assertStringContainsString('https://github.com/user/repo.git', $remoteSetUrlCommand);
+    }
+
+    public function test_falls_back_to_unauthenticated_clone_when_no_source_provider_id(): void
+    {
+        Event::fake([DeployLogUpdated::class]);
+
+        $deployment = Deployment::factory()->create([
+            'site_id' => $this->site->id,
+            'status' => 'pending',
+        ]);
+
+        $executedCommands = [];
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->andReturnUsing(
+            function (string $command) use (&$executedCommands): string {
+                $executedCommands[] = $command;
+                if (str_contains($command, 'git rev-parse HEAD')) {
+                    return 'abc123def456';
+                }
+                if (str_contains($command, 'cat') && str_contains($command, 'composer.json')) {
+                    return '{}';
+                }
+
+                return '';
+            }
+        );
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
+        $mockSsh->shouldReceive('disconnect')->once();
+        $this->mockSshService($mockSsh);
+
+        $job = new DeploySite($deployment);
+        app()->call([$job, 'handle']);
+
+        $cloneCommand = collect($executedCommands)
+            ->first(fn (string $cmd): bool => str_contains($cmd, 'git clone'));
+
+        $this->assertNotNull($cloneCommand, 'git clone command was not executed');
+        $this->assertStringNotContainsString('x-access-token', $cloneCommand);
     }
 
     private function createSuccessMockSsh(): SSH2&Mockery\MockInterface

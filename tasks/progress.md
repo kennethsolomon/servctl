@@ -2,6 +2,28 @@
 
 ## 2026-03-17
 
+### Phase 21B: GitHub OAuth Repo Flow — Frontend — IN PROGRESS
+- [21B.2] Rewrote `resources/js/pages/sites/new/github.tsx` with two-state UI:
+  - State A (no provider): centered card with GitHub icon, "Connect GitHub Account" link, ghost links to method picker
+  - State B (has provider): server Select + domain Input, "Connected as @nickname" indicator, Combobox (Command+Popover) for repo selection with loading/error/private-badge states, branch Select (auto-defaults to repo.default_branch), Scan & Continue submit button
+  - Data flow: fetch repos on mount, fetch branches on repo select, post to githubRoutes.scan on submit
+  - All 7 Vitest tests pass; no new TypeScript errors
+
+### Phase 21: GitHub OAuth Repo Flow — COMPLETE
+- Full suite: 1127 tests, 3443 assertions — all green
+- Fixed: DeployFromPlanRequest `repository` regex to accept both `owner/repo` and `https://` while rejecting `file://`/`git://` schemes
+
+### Phase 21A: GitHub OAuth Repo Flow — IN PROGRESS
+- [21A.2] Added `source_provider_id` to Site model `$fillable`; added `sourceProvider()` BelongsTo relationship to SourceProvider
+- [21A.3] Added `branches()` method to `SourceProviderController` — fetches `GET /repos/{owner}/{repo}/branches?per_page=100` from GitHub API, returns JSON array of `{ name }` objects, aborts 502 on failure
+- [21A.4] Added route `GET source-providers/{sourceProvider}/repos/{owner}/{repo}/branches` → `source-providers.branches` in `routes/web.php` after `source-providers.repositories`
+- [21A.5] Changed `'type' => 'owner'` to `'type' => 'all'` in `repositories()` GitHub API call
+- All 4 branch filter tests pass (7 assertions, 0.37s)
+- [21A.6] Updated `SiteController::scanGithub()`: now requires `source_provider_id` (validated to current user), validates `repository` as `owner/repo` regex, loads `SourceProvider`, builds authenticated clone URL with token, passes `source_provider_id` in Inertia `source` array
+- [21A.7] Updated `SiteController::deployFromPlan()`: stores `source_provider_id` on site create, added private `resolveRepositoryUrl()` helper that converts `owner/repo` format to full `https://github.com/{repo}.git` URL; updated `DeployFromPlanRequest` to accept nullable `source_provider_id` with user-scoped Rule::exists, relaxed `repository` from `url` to `string`
+- All 5 GithubScanTest tests pass (22 assertions); all 4 source_provider_id DeployFromPlanTest tests pass (5 assertions)
+- [21A.8] Updated `DeploySite` job: builds authenticated clone URL with `x-access-token` when `source_provider_id` is set; strips token from git remote after successful clone via `git remote set-url origin`; added `use App\Models\SourceProvider` import; all 3 targeted tests pass (10 assertions)
+
 ### Phase 20: Simplify Project Creation + Fix Template Detection — COMPLETED
 - [20A.1] Migration: drop `repository` and `default_branch` from projects table (SQLite, 4ms)
 - [20A.2] Removed `repository` and `default_branch` from Project model `$fillable`

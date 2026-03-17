@@ -13,6 +13,7 @@ use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use App\Models\Server;
 use App\Models\Site;
+use App\Models\SourceProvider;
 use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -78,16 +79,32 @@ final class DeploySite implements ShouldQueue
 
             $type = $site->type;
 
+            // Build clone URL (authenticated if source_provider_id is set)
+            $cloneUrl = $safeRepository;
+            if ($site->source_provider_id !== null && $site->sourceProvider !== null) {
+                $authUrl = str_replace(
+                    'https://github.com/',
+                    "https://x-access-token:{$site->sourceProvider->token}@github.com/",
+                    (string) $repository
+                );
+                $cloneUrl = escapeshellarg($authUrl);
+            }
+
             // Phase 1: Clone the repository (abort on failure)
             $cloneCommands = [
                 "mkdir -p {$safeReleaseDir}",
-                "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+                "git clone -b {$safeBranch} {$cloneUrl} {$safeReleaseDir}",
             ];
 
             foreach ($cloneCommands as $command) {
                 if (! $this->runCommand($ssh, $command, $log, $startTime)) {
                     return;
                 }
+            }
+
+            // Strip auth token from git remote (security: token must not persist on server)
+            if ($site->source_provider_id !== null) {
+                $this->runCommand($ssh, "cd {$safeReleaseDir} && git remote set-url origin {$safeRepository}", $log, $startTime);
             }
 
             // Capture commit hash

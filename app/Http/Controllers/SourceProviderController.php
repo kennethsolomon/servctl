@@ -83,7 +83,7 @@ final class SourceProviderController extends Controller
             ->get('https://api.github.com/user/repos', [
                 'sort' => 'updated',
                 'per_page' => 100,
-                'type' => 'owner',
+                'type' => 'all',
             ]);
 
         abort_unless($response->successful(), 502, 'Failed to fetch repositories from GitHub.');
@@ -100,6 +100,27 @@ final class SourceProviderController extends Controller
         ]);
 
         return response()->json($repos);
+    }
+
+    public function branches(SourceProvider $sourceProvider, string $owner, string $repo): JsonResponse
+    {
+        $this->authorize('view', $sourceProvider);
+
+        $response = Http::withToken($sourceProvider->token)
+            ->get("https://api.github.com/repos/{$owner}/{$repo}/branches", [
+                'per_page' => 100,
+            ]);
+
+        abort_unless($response->successful(), 502, 'Failed to fetch branches from GitHub.');
+
+        /** @var array<int, array<string, mixed>> $data */
+        $data = $response->json();
+
+        $branches = collect($data)->map(fn (array $branch): array => [
+            'name' => $branch['name'],
+        ]);
+
+        return response()->json($branches);
     }
 
     public function destroy(SourceProvider $sourceProvider): RedirectResponse

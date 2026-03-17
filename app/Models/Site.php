@@ -43,6 +43,7 @@ final class Site extends Model
         'scheduler_enabled',
         'source_type',
         'template_slug',
+        'source_provider_id',
     ];
 
     protected $hidden = [
@@ -125,6 +126,11 @@ final class Site extends Model
     public function linkedDatabase(): HasOne
     {
         return $this->hasOne(Database::class, 'linked_site_id');
+    }
+
+    public function sourceProvider(): BelongsTo
+    {
+        return $this->belongsTo(SourceProvider::class);
     }
 
     public function activityProperties(): array

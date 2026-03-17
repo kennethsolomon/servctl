@@ -167,6 +167,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('source-providers/connect/{provider}', [SourceProviderController::class, 'redirect'])->name('source-providers.redirect');
     Route::get('source-providers/callback/{provider}', [SourceProviderController::class, 'callback'])->name('source-providers.callback');
     Route::get('source-providers/{sourceProvider}/repositories', [SourceProviderController::class, 'repositories'])->name('source-providers.repositories');
+    Route::get('source-providers/{sourceProvider}/repos/{owner}/{repo}/branches', [SourceProviderController::class, 'branches'])->name('source-providers.branches');
     Route::delete('source-providers/{sourceProvider}', [SourceProviderController::class, 'destroy'])->name('source-providers.destroy');
 });
 

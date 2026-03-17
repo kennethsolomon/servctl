@@ -1992,3 +1992,123 @@ npm run types:check                    # TypeScript strict — 0 errors
 - **Existing projects with repo data**: Migration drops columns — any existing data is lost. This is intentional since the data was unused metadata. No data migration needed.
 - **Factory changes**: Tests using `ProjectFactory` that assert on `repository` or `default_branch` will need updating — covered in Wave 3 tasks.
 - **TypeScript types**: Any shared type definitions referencing `Project.repository` or `Project.default_branch` may need updating — check `resources/js/types/` for generated types.
+
+---
+
+## Phase 21: GitHub OAuth Repo Flow (2026-03-17)
+
+### Goal
+
+Replace the manual URL input on the GitHub site creation page with an OAuth-powered repo + branch picker. Use the SourceProvider OAuth token for both scan-phase and deploy-phase git clones, enabling private repo support.
+
+### Milestone A: Backend — Branches Endpoint + Auth Clone
+
+#### Wave 1 — Schema + New Endpoint (parallel)
+
+- [x] 21A.1 Create migration `add_source_provider_id_to_sites_table`:
+    - `$table->foreignId('source_provider_id')->nullable()->constrained()->nullOnDelete();`
+    - Down: drop the column
+- [x] 21A.2 Add `source_provider_id` to `Site` model `$fillable` and add `sourceProvider()` BelongsTo relationship
+- [x] 21A.3 Add `branches()` method to `SourceProviderController`:
+    - Route: `GET /source-providers/{sourceProvider}/repos/{owner}/{repo}/branches`
+    - Authorize via `SourceProviderPolicy::view()`
+    - Fetch from GitHub API: `https://api.github.com/repos/{owner}/{repo}/branches?per_page=100`
+    - Return JSON array: `[{ name: 'main' }, { name: 'develop' }, ...]`
+    - Handle errors: return 502 on GitHub API failure
+- [x] 21A.4 Add route for branches endpoint in `routes/web.php`
+- [x] 21A.5 Update `SourceProviderController::repositories()`:
+    - Change `'type' => 'owner'` to `'type' => 'all'` to include org + collaborator repos
+
+#### Wave 2 — Authenticated Clone in Scan (depends on Wave 1)
+
+- [x] 21A.6 Update `SiteController::scanGithub()`:
+    - Accept `source_provider_id`, `repository` (full_name like `user/repo`), `branch` instead of raw URL
+    - Validate `source_provider_id` exists and belongs to user
+    - Build authenticated clone URL: `https://x-access-token:{token}@github.com/{repository}.git`
+    - Clone with token-in-URL (same `exec("git clone ...")` pattern but with auth)
+    - Pass `source_provider_id` through to the plan page `source` array
+- [x] 21A.7 Update `SiteController::deployFromPlan()`:
+    - Accept and store `source_provider_id` on the Site record
+    - Build the `repository` field as `https://github.com/{full_name}.git` (clean URL for display)
+
+#### Wave 3 — Authenticated Clone in Deploy (depends on Wave 2)
+
+- [x] 21A.8 Update `DeploySite` job:
+    - If site has `source_provider_id`, load the SourceProvider and build authenticated clone URL
+    - After clone: run `git remote set-url origin {clean_url}` to strip token from server git config
+    - If no `source_provider_id` (template/upload sites), clone normally (existing behavior)
+- [x] 21A.9 Update `DeployFromPlanRequest`:
+    - Add `source_provider_id` as nullable validation rule with ownership check
+
+### Milestone B: Frontend — Repo + Branch Picker
+
+#### Wave 1 — Install Components (parallel with Milestone A)
+
+- [x] 21B.1 Install shadcn `Command` and `Popover` components:
+    - `npx shadcn@latest add command popover`
+
+#### Wave 2 — Rebuild GitHub Page (depends on A.1, B.1)
+
+- [x] 21B.2 Rewrite `resources/js/pages/sites/new/github.tsx`:
+    - **No SourceProvider state**: centered Card with GitHub icon, "Connect GitHub Account" button linking to `/source-providers/connect/github`, alternative links to template/upload flows
+    - **Has SourceProvider state**: server dropdown + domain input (top row), repo Combobox (Command+Popover, searchable, shows `full_name` + private badge), branch Select (loads after repo selected, defaults to `default_branch`), "Connected as @nickname" indicator
+    - Fetch repos: `GET /source-providers/{id}/repositories` on mount (follow `create.tsx` fetch pattern)
+    - Fetch branches: `GET /source-providers/{id}/repos/{owner}/{repo}/branches` after repo selection
+    - Loading states: skeleton/spinner while fetching repos and branches
+    - Error states: inline banner on API failure
+    - On submit: POST `source_provider_id`, `repository` (full_name), `branch`, `server_id`, `domain`
+
+### Milestone C: Tests
+
+#### Wave 1 — Backend Tests (parallel with Milestone B)
+
+- [x] 21C.1 Add tests for `branches()` endpoint in `SourceProviderTest.php`:
+    - `it('returns branches for a repository')` — mock GitHub API, verify JSON response
+    - `it('returns 502 when GitHub API fails for branches')` — mock 401 response
+    - `it('forbids branches for another users provider')` — authorization check
+- [x] 21C.2 Add tests for authenticated scan in a new `tests/Feature/GithubScanTest.php`:
+    - `it('scans a github repo with source provider auth')` — mock git clone, verify plan returned
+    - `it('requires source_provider_id')` — validation error
+    - `it('rejects another users source provider')` — ownership check
+    - `it('validates repository format')` — must be `owner/repo` format
+- [x] 21C.3 Update `DeploySiteHandleTest.php`:
+    - Add test: `it('uses authenticated clone URL when source_provider_id is set')`
+    - Add test: `it('strips token from git remote after clone')`
+    - Add test: `it('falls back to unauthenticated clone when no source_provider_id')`
+- [x] 21C.4 Update `DeployFromPlanTest.php`:
+    - Add test: `it('stores source_provider_id on site')`
+    - Add test: `it('rejects another users source_provider_id')`
+- [x] 21C.5 Add migration test: verify `source_provider_id` column exists after migration
+
+### Verification Commands
+
+```bash
+php artisan migrate                    # Migration runs clean
+./vendor/bin/pest --coverage --compact # All tests pass, 100% coverage on new code
+./vendor/bin/pint --dirty              # PHP formatting clean
+./vendor/bin/phpstan analyse           # 0 errors at level 9
+npm run build                          # Vite production build — 0 errors
+npm run types:check                    # TypeScript strict — 0 errors
+```
+
+### Acceptance Criteria
+
+- [ ] GitHub page shows "Connect GitHub" card when no SourceProvider exists
+- [ ] GitHub page shows searchable repo picker when SourceProvider is connected
+- [ ] Repo picker lists all repos (owner + org + collaborator) with private/public badge
+- [ ] After selecting a repo, branch dropdown loads branches from GitHub API
+- [ ] Branch defaults to the repo's `default_branch`
+- [ ] Scan uses authenticated clone URL (private repos work)
+- [ ] Deploy uses authenticated clone URL (private repos deploy successfully)
+- [ ] Token is stripped from git remote URL on server after clone
+- [ ] `source_provider_id` is stored on the Site record for re-deploys
+- [ ] Manual URL input is eliminated — only repo picker
+- [ ] All existing tests pass after changes
+- [ ] New tests cover branches endpoint, authenticated scan, and token-in-URL deploy
+
+### Risks / Unknowns
+
+- **OAuth token expiry**: GitHub OAuth tokens don't expire by default (unless user revokes). If using GitHub Apps in the future, tokens expire and need refresh logic. For now, `repo` scope personal tokens are long-lived.
+- **Rate limiting**: GitHub API rate limit is 5,000 requests/hour per OAuth token. Fetching repos + branches per scan is 2 requests — well within limits.
+- **Large org repos**: Some orgs have 1000+ repos. `type: 'all'` with `per_page: 100` only returns the first 100. v1 is client-side search of 100 repos — pagination can be added later.
+- **Token in clone URL**: The token appears in the clone URL passed via SSH. `git remote set-url` cleans it post-clone, but it exists in server memory during the clone. This is the standard pattern used by GitHub Actions and other CI tools.
