@@ -1,5 +1,13 @@
 # servctl — Progress Log
 
+## 2026-03-18
+
+### Phase 21: GitHub OAuth Repo Flow — COMPLETED
+- Branch: `feature/github-oauth-repo-flow`
+- Changes: OAuth-powered repo + branch picker replacing manual URL input; branches endpoint in SourceProviderController; authenticated clone URLs (token-in-URL) for scan + deploy phases; AbortController for stale fetch cancellation; branchesError state with UI feedback; repository regex tightened to github.com-only HTTPS; dynamic flash message for OAuth callback
+- Tests: 1133 BE (3455 assertions) + 40 FE — all green; github.tsx 98% coverage; new BE code 100%
+- Files changed: 20+ across controllers, requests, models, jobs, routes, migrations, pages, tests
+
 ## 2026-03-17
 
 ### Phase 21B: GitHub OAuth Repo Flow — Frontend — IN PROGRESS

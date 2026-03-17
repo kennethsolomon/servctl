@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/20</span>
+                <span class='fraction'>0/15</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/10</span>
+                <span class='fraction'>0/8</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/13</span>
+                <span class='fraction'>0/10</span>
             </div>
         
             
@@ -125,15 +125,7 @@
 <a name='L60'></a><a href='#L60'>60</a>
 <a name='L61'></a><a href='#L61'>61</a>
 <a name='L62'></a><a href='#L62'>62</a>
-<a name='L63'></a><a href='#L63'>63</a>
-<a name='L64'></a><a href='#L64'>64</a>
-<a name='L65'></a><a href='#L65'>65</a>
-<a name='L66'></a><a href='#L66'>66</a>
-<a name='L67'></a><a href='#L67'>67</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L63'></a><a href='#L63'>63</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -173,22 +165,22 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -198,11 +190,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { Link } from '@inertiajs/react';
 import LandingLayout from '@/layouts/landing-layout';
 &nbsp;
-interface Props {
-    token: string;
-}
-&nbsp;
-export default <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >function Join(<span class="cstat-no" title="statement not covered" >{</span></span> token }: Props<span class="cstat-no" title="statement not covered" >)</span> {</span>
+export default <span class="cstat-no" title="statement not covered" ><span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >function Join() {</span></span></span>
     return (
 <span class="cstat-no" title="statement not covered" >        &lt;LandingLayout&gt;</span>
             &lt;div className="flex min-h-[calc(100vh-72px)] items-center justify-center px-6"&gt;
@@ -235,18 +223,18 @@ export default <span class="cstat-no" title="statement not covered" ><span class
                                 7 days
                             &lt;/strong&gt;
                             .
-                        &lt;/p&gt;<span class="cstat-no" title="statement not covered" ></span>
+                        &lt;/p&gt;<span class="cstat-no" title="statement not covered" ><span class="cstat-no" title="statement not covered" ></span></span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >                        &lt;div className="mt-8"&gt;</span>
                             &lt;Link
-                                href={<span class="cstat-no" title="statement not covered" >`/register?invite_token=${token}`<span class="cstat-no" title="statement not covered" >}</span></span>
+                                href="/register"
                                 className="block w-full rounded-lg bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-px hover:shadow-[0_0_24px_oklch(0.58_0.22_220_/_0.45)]"
                             &gt;
                                 Create your account
                             &lt;/Link&gt;
                         &lt;/div&gt;<span class="cstat-no" title="statement not covered" ><span class="cstat-no" title="statement not covered" ></span></span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >                        &lt;p className="mt-6 text-xs text-[var(--muted-foreground)]"&gt;</span>
+                        &lt;p className="mt-6 text-xs text-[var(--muted-foreground)]"&gt;
                             Already have an account?{' '}
                             &lt;Link
                                 href="/login"
@@ -254,7 +242,7 @@ export default <span class="cstat-no" title="statement not covered" ><span class
                             &gt;
                                 Sign in
                             &lt;/Link&gt;
-                        &lt;/p&gt;<span class="cstat-no" title="statement not covered" ><span class="cstat-no" title="statement not covered" ></span></span>
+                        &lt;/p&gt;
                     &lt;/div&gt;
                 &lt;/div&gt;
             &lt;/div&gt;
@@ -268,7 +256,7 @@ export default <span class="cstat-no" title="statement not covered" ><span class
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-03-16T14:27:23.793Z
+                at 2026-03-17T15:45:29.578Z
             </div>
         <script src="../prettify.js"></script>
         <script>
