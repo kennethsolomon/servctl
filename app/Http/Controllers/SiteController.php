@@ -472,7 +472,7 @@ final class SiteController extends Controller
                 'repository' => $validated['repository'],
                 'branch' => $branch,
                 'server_id' => $validated['server_id'],
-                'domain' => $validated['domain'] ?? null,
+                'domain' => $validated['domain'],
             ],
         ]);
     }
@@ -515,7 +515,7 @@ final class SiteController extends Controller
         }
 
         $deployment = $site->deployments()->create([
-            'branch' => $site->branch ?? 'main',
+            'branch' => $site->branch,
             'status' => 'pending',
         ]);
 

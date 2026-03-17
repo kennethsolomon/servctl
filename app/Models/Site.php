@@ -72,11 +72,6 @@ final class Site extends Model
             return "https://{$this->domain}";
         }
 
-        if ($this->hasCustomDomain()) {
-            return "http://{$this->domain}";
-        }
-
-        // IP-based site: domain field holds the IP itself
         return "http://{$this->domain}";
     }
 

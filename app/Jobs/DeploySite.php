@@ -287,14 +287,7 @@ final class DeploySite implements ShouldQueue
             }
 
             $postDeployCommands = match ($type) {
-                'laravel' => [
-                    "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan config:cache 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan route:cache 2>&1 || true",
-                ],
-                'laravel-echo' => [
+                'laravel', 'laravel-echo' => [
                     "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
                     "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
                     "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
