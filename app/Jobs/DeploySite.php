@@ -85,23 +85,7 @@ final class DeploySite implements ShouldQueue
             ];
 
             foreach ($cloneCommands as $command) {
-                $logLine = "$ {$command}";
-                $log .= $logLine."\n";
-                $this->broadcastLog($logLine, 'running');
-                $this->deployment->update(['log' => $log]);
-
-                $output = $ssh->exec($command);
-                $exitCode = $ssh->getExitStatus();
-                $log .= $output."\n";
-
-                if ($output !== '') {
-                    $this->broadcastLog($output, 'running');
-                    $this->deployment->update(['log' => $log]);
-                }
-
-                if (is_int($exitCode) && $exitCode !== 0) {
-                    $this->failDeploy($log, $ssh, $startTime);
-
+                if (! $this->runCommand($ssh, $command, $log, $startTime)) {
                     return;
                 }
             }
@@ -180,23 +164,7 @@ final class DeploySite implements ShouldQueue
             }
 
             foreach ($buildCommands as $command) {
-                $logLine = "$ {$command}";
-                $log .= $logLine."\n";
-                $this->broadcastLog($logLine, 'running');
-                $this->deployment->update(['log' => $log]);
-
-                $output = $ssh->exec($command);
-                $exitCode = $ssh->getExitStatus();
-                $log .= $output."\n";
-
-                if ($output !== '') {
-                    $this->broadcastLog($output, 'running');
-                    $this->deployment->update(['log' => $log]);
-                }
-
-                if (is_int($exitCode) && $exitCode !== 0) {
-                    $this->failDeploy($log, $ssh, $startTime);
-
+                if (! $this->runCommand($ssh, $command, $log, $startTime)) {
                     return;
                 }
             }
@@ -238,19 +206,7 @@ final class DeploySite implements ShouldQueue
             $activateCommands[] = 'chmod -R 755 '.escapeshellarg("{$basePath}/{$domain}");
 
             foreach ($activateCommands as $command) {
-                $logLine = "$ {$command}";
-                $log .= $logLine."\n";
-                $this->broadcastLog($logLine, 'running');
-
-                $this->deployment->update(['log' => $log]);
-
-                $output = $ssh->exec($command);
-                $log .= $output."\n";
-
-                if ($output !== '') {
-                    $this->broadcastLog($output, 'running');
-                    $this->deployment->update(['log' => $log]);
-                }
+                $this->runCommand($ssh, $command, $log, $startTime, abortOnFailure: false);
             }
 
             // Write environment variables from DB to .env on server
@@ -340,24 +296,7 @@ final class DeploySite implements ShouldQueue
             };
 
             foreach ($postDeployCommands as $command) {
-                $logLine = "$ {$command}";
-                $log .= $logLine."\n";
-                $this->broadcastLog($logLine, 'running');
-
-                $this->deployment->update(['log' => $log]);
-
-                $output = (string) $ssh->exec($command);
-                $exitCode = $ssh->getExitStatus();
-                $log .= $output."\n";
-
-                if ($output !== '') {
-                    $this->broadcastLog($output, 'running');
-                    $this->deployment->update(['log' => $log]);
-                }
-
-                if (is_int($exitCode) && $exitCode !== 0) {
-                    $this->failDeploy($log, $ssh, $startTime);
-
+                if (! $this->runCommand($ssh, $command, $log, $startTime)) {
                     return;
                 }
             }
@@ -462,6 +401,31 @@ final class DeploySite implements ShouldQueue
             ]);
             $this->broadcastLog('Deployment failed. Check server connectivity and configuration.', 'failed');
         }
+    }
+
+    private function runCommand(SSH2 $ssh, string $command, string &$log, Carbon $startTime, bool $abortOnFailure = true): bool
+    {
+        $logLine = "$ {$command}";
+        $log .= $logLine."\n";
+        $this->broadcastLog($logLine, 'running');
+        $this->deployment->update(['log' => $log]);
+
+        $output = (string) $ssh->exec($command);
+        $exitCode = $ssh->getExitStatus();
+        $log .= $output."\n";
+
+        if ($output !== '') {
+            $this->broadcastLog($output, 'running');
+            $this->deployment->update(['log' => $log]);
+        }
+
+        if ($abortOnFailure && is_int($exitCode) && $exitCode !== 0) {
+            $this->failDeploy($log, $ssh, $startTime);
+
+            return false;
+        }
+
+        return true;
     }
 
     private function failDeploy(string $log, SSH2 $ssh, Carbon $startTime): void
