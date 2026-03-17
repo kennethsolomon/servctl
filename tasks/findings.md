@@ -36,42 +36,54 @@ Two UX issues in the site creation flow:
 
 Private repos are broken. The scan phase does an unauthenticated `git clone` (fails for private repos). The deployment phase clones server-side with no GitHub auth. The SourceProvider OAuth token exists with `repo` scope but is only used for listing repos — never passed to `git clone`.
 
-### Chosen Approach: OAuth-First, Always
+### Chosen Approach: Approach B — OAuth-First with Repo + Branch Picker
 
-**Replace manual URL input with SourceProvider repo picker:**
-- If user has connected SourceProvider → show repo picker (list from GitHub API), user selects repo + branch from dropdowns, clone uses OAuth token (works for public + private)
-- If no SourceProvider → show "Connect GitHub" button with explanation, redirect back to repo picker after connecting
-- Eliminates manual URL field entirely for GitHub flow
-- For public repos without GitHub connection → use "App Template" (scaffolding) or "Upload ZIP"
+**Frontend — SourceProvider-aware GitHub page:**
+- If no SourceProvider → show "Connect GitHub" card with explanation + connect button
+- If SourceProvider exists → searchable repo picker (shadcn `Command` Combobox) + branch picker dropdown
+- Repo picker: fetches repos from `GET /source-providers/{id}/repositories` (client-side search of up to 100 repos)
+- Branch picker: after repo selected, fetches branches from new `GET /source-providers/{id}/repos/{owner}/{repo}/branches` endpoint
+- Branch defaults to repo's `default_branch`
+- Eliminates manual URL input entirely
 
-**Token usage:**
-- Scan phase: OAuth token in HTTPS clone URL (`https://x-access-token:{token}@github.com/...`)
-- Deploy phase: pass token to server-side `git clone` via inline URL
-- Clean token from server git config after clone completes
+**Backend changes:**
+- Update `repositories()` to use `type: 'all'` (include org + collaborator repos, not just owner)
+- New endpoint: `GET /source-providers/{id}/repos/{owner}/{repo}/branches` → fetches branches from GitHub API
+- `scanGithub()` — accept `source_provider_id` instead of raw URL; build authenticated clone URL: `https://x-access-token:{token}@github.com/{owner}/{repo}.git`
+- `DeploySite` — use stored `source_provider_id` to retrieve token for authenticated server-side clone
+- After clone on server: `git remote set-url origin {clean_url}` to strip token from git config
+- Store `source_provider_id` on Site model for re-deploys (need migration)
 
-**UX flow:**
-```
-Add Site → GitHub Repo
-  ├── Has SourceProvider?
-  │     → Show repo picker (list from GitHub API)
-  │     → User selects repo + branch from dropdown
-  │     → Clone uses OAuth token (public + private both work)
-  │
-  └── No SourceProvider?
-        → Show "Connect GitHub" button + explanation
-        → "Connect your GitHub account to deploy from any repository"
-        → After connecting → redirect back to repo picker
-```
+**New components:**
+- Install shadcn `Command` + `Popover` for searchable repo Combobox
+- No new React components needed — inline in `github.tsx`
 
 ### Key Decisions
 - OAuth-first (not hybrid) — one clean path, no private/public confusion
 - GitHub flow requires OAuth connection — manual URL eliminated
 - Token cleaned from server post-clone for security
+- Branch listing via API (Approach B) — polished UX, fetch branches after repo selection
+- Repo search: client-side filtering of fetched repos via Command Combobox
+- Org repos included: change `type: 'owner'` to `type: 'all'`
+- `source_provider_id` stored on Site model for re-deploy auth
 
-### Open Questions
-- Branch listing: fetch branches from GitHub API or let user type? (API is cleaner)
-- Pagination: GitHub API returns max 100 repos per page — need pagination or search
-- Organizations: include org repos or just personal? (SourceProvider has `repo` scope — covers both)
+### Existing Code to Leverage
+- `SourceProviderController::repositories()` already works — just change `type` param
+- `resources/js/pages/projects/sites/create.tsx` has a working `fetchRepos` pattern with `useEffect` + `useState` + fetch
+- `SourceProviderTest` already mocks GitHub API with `Http::fake()` — follow same pattern for branches endpoint
+- `DeploySiteHandleTest` mocks SSH with phpseclib3 — follow same pattern for token-in-URL tests
+- Token is already encrypted in `SourceProvider` model via Laravel `encrypted` cast
+
+### Security Constraints
+- Token must NEVER be exposed to frontend (it's already `$hidden` on the model)
+- Token-in-URL is only used server-side (scan clone + deploy clone)
+- After server-side clone: strip token from git remote URL
+- `source_provider_id` validated for ownership (existing `SourceProviderPolicy`)
+
+### Open Questions — All Resolved
+- Branch listing: **API** (Approach B selected) — new endpoint fetches from GitHub API
+- Pagination: **Client-side search** via shadcn Command Combobox — 100 repos per page sufficient for v1
+- Organizations: **Include all** — change `type: 'owner'` to `type: 'all'`
 
 ---
 

@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **GitHub OAuth repo + branch picker** — replaced manual repository URL input with an OAuth-powered searchable combobox; lists all repos (owner, org, collaborator) with Private badge; branch dropdown auto-loads and defaults to `default_branch`; "Connect GitHub Account" prompt shown when no OAuth provider is connected
+- **Private repository support** — scan and deploy phases now use authenticated `x-access-token` clone URLs from the connected SourceProvider; token is stripped from git remote after clone so it never persists on the server
+- **Source provider branches endpoint** — `GET /source-providers/{id}/repos/{owner}/{repo}/branches` returns the GitHub branch list for a given repo; validated owner/repo params, 502 on GitHub API failure, ownership-scoped authorization
+- **Stale request cancellation** — branch fetch requests are aborted via `AbortController` when the user selects a different repo before the previous request completes
+- **Repository URL security** — `DeployFromPlanRequest` regex restricts HTTPS repository URLs to `github.com` only; non-github HTTPS and arbitrary-scheme URLs are rejected with a validation error
+
+### Fixed
+
 - **Marketing landing page** — "Mission Control" Deep Space landing page replacing the placeholder welcome screen; hero with animated scan-beam + dot-grid, step-by-step narrative (Connect → Deploy → Monitor → Scale) with UI mockup panels, feature grid (8 cards), stats bar, and CTA banner
 - **Waitlist system** — full early-access funnel: `POST /waitlist` stores email + generates referral token + sends confirmation email; `waitlist:invite --batch=N` CLI command invites up to 500 entries per run with signed 7-day URLs; `/join/{token}` invite landing page; `redeemed_at` single-use gate prevents token reuse
 - **Invite-gated registration** — `CreateNewUser` Fortify action validates `waitlist_invite_token` session key (set by `/join/{token}`), confirms the invite exists and is unredeemed, atomically creates user + marks invite redeemed in a DB transaction; direct `/register` access returns 403 without a valid session token

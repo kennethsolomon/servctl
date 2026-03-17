@@ -101,7 +101,7 @@ final class SourceProviderTest extends TestCase
         $response = $this->actingAs($user)->get(route('source-providers.callback', 'github'));
 
         $response->assertRedirect(route('source-providers.index'));
-        $response->assertSessionHas('flash.message', 'GitHub account connected.');
+        $response->assertSessionHas('flash.message', 'Github account connected.');
 
         $this->assertDatabaseHas('source_providers', [
             'user_id' => $user->id,
@@ -284,5 +284,110 @@ final class SourceProviderTest extends TestCase
         $response = $this->delete(route('source-providers.destroy', $provider));
 
         $response->assertRedirect(route('login'));
+    }
+
+    // ── branches() endpoint (Phase 21) ───────────────────────────
+
+    public function test_branches_returns_json_list(): void
+    {
+        $user = User::factory()->create();
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        Http::fake([
+            'api.github.com/repos/johndoe/my-repo/branches*' => Http::response([
+                ['name' => 'main'],
+                ['name' => 'develop'],
+                ['name' => 'feature/new-feature'],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($user)->getJson(
+            route('source-providers.branches', [
+                'sourceProvider' => $provider,
+                'owner' => 'johndoe',
+                'repo' => 'my-repo',
+            ])
+        );
+
+        $response->assertOk();
+        $response->assertJsonCount(3);
+        $response->assertJsonFragment(['name' => 'main']);
+        $response->assertJsonFragment(['name' => 'develop']);
+    }
+
+    public function test_branches_returns_502_when_github_api_fails(): void
+    {
+        $user = User::factory()->create();
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        Http::fake([
+            'api.github.com/repos/johndoe/my-repo/branches*' => Http::response([], 401),
+        ]);
+
+        $response = $this->actingAs($user)->getJson(
+            route('source-providers.branches', [
+                'sourceProvider' => $provider,
+                'owner' => 'johndoe',
+                'repo' => 'my-repo',
+            ])
+        );
+
+        $response->assertStatus(502);
+    }
+
+    public function test_branches_forbidden_for_other_users_provider(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $provider = SourceProvider::factory()->create(['user_id' => $owner->id]);
+
+        $response = $this->actingAs($other)->getJson(
+            route('source-providers.branches', [
+                'sourceProvider' => $provider,
+                'owner' => 'johndoe',
+                'repo' => 'my-repo',
+            ])
+        );
+
+        $response->assertForbidden();
+    }
+
+    public function test_unauthenticated_user_cannot_access_branches(): void
+    {
+        $provider = SourceProvider::factory()->create();
+
+        $response = $this->getJson(
+            route('source-providers.branches', [
+                'sourceProvider' => $provider,
+                'owner' => 'johndoe',
+                'repo' => 'my-repo',
+            ])
+        );
+
+        $response->assertUnauthorized();
+    }
+
+    public function test_branches_rejects_invalid_owner_param(): void
+    {
+        $user = User::factory()->create();
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $url = "/source-providers/{$provider->id}/repos/owner%21%40%23/my-repo/branches";
+
+        $response = $this->actingAs($user)->getJson($url);
+
+        $response->assertUnprocessable();
+    }
+
+    public function test_branches_rejects_invalid_repo_param(): void
+    {
+        $user = User::factory()->create();
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $url = "/source-providers/{$provider->id}/repos/johndoe/repo%21%40%23/branches";
+
+        $response = $this->actingAs($user)->getJson($url);
+
+        $response->assertUnprocessable();
     }
 }

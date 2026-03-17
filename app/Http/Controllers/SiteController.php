@@ -23,6 +23,7 @@ use App\Models\Database;
 use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
+use App\Models\SourceProvider;
 use App\Rules\ValidDomain;
 use App\Services\SshService;
 use Illuminate\Http\JsonResponse;
@@ -431,10 +432,15 @@ final class SiteController extends Controller
 
         $validated = $request->validate([
             'server_id' => ['required', Rule::exists('servers', 'id')->where('user_id', $request->user()?->id)],
-            'repository' => ['required', 'string', 'url', 'starts_with:https://,http://'],
+            'source_provider_id' => ['required', Rule::exists('source_providers', 'id')->where('user_id', $request->user()?->id)],
+            'repository' => ['required', 'string', 'regex:/^[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$/'],
             'branch' => ['nullable', 'string'],
             'domain' => ['nullable', 'string'],
         ]);
+
+        /** @var SourceProvider $sourceProvider */
+        $sourceProvider = SourceProvider::findOrFail($validated['source_provider_id']);
+        $authCloneUrl = "https://x-access-token:{$sourceProvider->token}@github.com/{$validated['repository']}.git";
 
         // Clone to temp dir and scan
         $tempDir = sys_get_temp_dir().'/servctl_github_'.uniqid('', true);
@@ -444,7 +450,7 @@ final class SiteController extends Controller
 
         $branch = $validated['branch'] ?? 'main';
         $safeBranch = escapeshellarg($branch);
-        $safeRepo = escapeshellarg((string) $validated['repository']);
+        $safeRepo = escapeshellarg($authCloneUrl);
         $safeTempDir = escapeshellarg($tempDir);
 
         try {
@@ -462,6 +468,7 @@ final class SiteController extends Controller
             'plan' => $plan->toArray(),
             'source' => [
                 'type' => 'github',
+                'source_provider_id' => $validated['source_provider_id'],
                 'repository' => $validated['repository'],
                 'branch' => $branch,
                 'server_id' => $validated['server_id'],
@@ -488,9 +495,10 @@ final class SiteController extends Controller
             'project_id' => $project->id,
             'domain' => $domain,
             'type' => $validated['type'],
-            'repository' => $validated['repository'] ?? null,
+            'repository' => $this->resolveRepositoryUrl($validated),
             'branch' => $validated['branch'] ?? 'main',
             'source_type' => $validated['source_type'],
+            'source_provider_id' => $validated['source_provider_id'] ?? null,
             'template_slug' => $validated['template_slug'] ?? null,
         ]);
 
@@ -507,7 +515,7 @@ final class SiteController extends Controller
         }
 
         $deployment = $site->deployments()->create([
-            'branch' => $site->branch ?? 'main',
+            'branch' => $site->branch,
             'status' => 'pending',
         ]);
 
@@ -519,5 +527,25 @@ final class SiteController extends Controller
 
         return to_route('projects.deployments.show', [$project, $site, $deployment])
             ->with('flash', ['message' => 'Deployment started!']);
+    }
+
+    /** @param array<string, mixed> $validated */
+    private function resolveRepositoryUrl(array $validated): ?string
+    {
+        $repository = is_string($validated['repository'] ?? null) ? (string) $validated['repository'] : null;
+
+        if ($repository === null) {
+            return null;
+        }
+
+        if (
+            $validated['source_type'] === 'github' &&
+            ! str_starts_with($repository, 'https://') &&
+            preg_match('/^[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$/', $repository)
+        ) {
+            return "https://github.com/{$repository}.git";
+        }
+
+        return $repository;
     }
 }

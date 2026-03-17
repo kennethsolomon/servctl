@@ -10,7 +10,9 @@ use App\Models\Deployment;
 use App\Models\Project;
 use App\Models\Server;
 use App\Models\Site;
+use App\Models\SourceProvider;
 use App\Models\User;
+use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -372,5 +374,138 @@ final class DeployFromPlanTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('sites/new/github')
         );
+    }
+
+    // ── Phase 21: source_provider_id on Site ─────────────────────
+
+    public function test_sites_table_has_source_provider_id_column(): void
+    {
+        $this->assertTrue(Schema::hasColumn('sites', 'source_provider_id'));
+    }
+
+    public function test_site_model_has_source_provider_id_fillable(): void
+    {
+        $site = new Site;
+        $this->assertContains('source_provider_id', $site->getFillable());
+    }
+
+    public function test_it_stores_source_provider_id_on_site(): void
+    {
+        Bus::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'github-auth-app.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'source_provider_id' => $provider->id,
+            'repository' => 'https://github.com/user/my-laravel-app',
+            'branch' => 'main',
+        ]);
+
+        $this->assertDatabaseHas('sites', [
+            'domain' => 'github-auth-app.com',
+            'source_provider_id' => $provider->id,
+        ]);
+    }
+
+    public function test_it_rejects_another_users_source_provider_id(): void
+    {
+        Bus::fake();
+
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $otherProvider = SourceProvider::factory()->create(['user_id' => $other->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'hijack-provider.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'source_provider_id' => $otherProvider->id,
+            'repository' => 'https://github.com/user/repo',
+            'branch' => 'main',
+        ]);
+
+        $response->assertSessionHasErrors('source_provider_id');
+    }
+
+    public function test_it_rejects_non_github_https_repository_url(): void
+    {
+        Bus::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'evil.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'source_provider_id' => $provider->id,
+            'repository' => 'https://evil.com/user/repo',
+            'branch' => 'main',
+        ]);
+
+        $response->assertSessionHasErrors('repository');
+    }
+
+    public function test_it_accepts_github_https_repository_url(): void
+    {
+        Bus::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'valid-repo.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'source_provider_id' => $provider->id,
+            'repository' => 'https://github.com/user/my-repo',
+            'branch' => 'main',
+        ]);
+
+        $response->assertSessionDoesntHaveErrors('repository');
+    }
+
+    public function test_it_converts_owner_repo_format_to_full_url(): void
+    {
+        Bus::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'short-format.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'source_provider_id' => $provider->id,
+            'repository' => 'johndoe/my-laravel-app',
+            'branch' => 'main',
+        ]);
+
+        $this->assertDatabaseHas('sites', [
+            'domain' => 'short-format.com',
+            'repository' => 'https://github.com/johndoe/my-laravel-app.git',
+        ]);
     }
 }

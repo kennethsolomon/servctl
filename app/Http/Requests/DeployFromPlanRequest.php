@@ -28,7 +28,8 @@ final class DeployFromPlanRequest extends FormRequest
             'type' => ['required', 'in:laravel,laravel-echo,nextjs,nuxtjs,nodejs,static,wordpress'],
             'source_type' => ['required', 'in:template,github,zip'],
             'template_slug' => ['required_if:source_type,template', 'nullable', 'string'],
-            'repository' => ['required_if:source_type,github', 'nullable', 'url', 'starts_with:https://,http://'],
+            'source_provider_id' => ['nullable', Rule::exists('source_providers', 'id')->where('user_id', $this->user()?->id)],
+            'repository' => ['required_if:source_type,github', 'nullable', 'string', 'regex:/^(?:https:\/\/github\.com\/[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+(?:\.git)?|[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+)$/'],
             'branch' => ['nullable', 'string'],
             'env_vars' => ['nullable', 'array'],
         ];

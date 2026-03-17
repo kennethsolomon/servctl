@@ -43,6 +43,7 @@ final class Site extends Model
         'scheduler_enabled',
         'source_type',
         'template_slug',
+        'source_provider_id',
     ];
 
     protected $hidden = [
@@ -71,11 +72,6 @@ final class Site extends Model
             return "https://{$this->domain}";
         }
 
-        if ($this->hasCustomDomain()) {
-            return "http://{$this->domain}";
-        }
-
-        // IP-based site: domain field holds the IP itself
         return "http://{$this->domain}";
     }
 
@@ -125,6 +121,12 @@ final class Site extends Model
     public function linkedDatabase(): HasOne
     {
         return $this->hasOne(Database::class, 'linked_site_id');
+    }
+
+    /** @return BelongsTo<SourceProvider, $this> */
+    public function sourceProvider(): BelongsTo
+    {
+        return $this->belongsTo(SourceProvider::class);
     }
 
     public function activityProperties(): array

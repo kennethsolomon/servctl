@@ -13,6 +13,7 @@ use App\Events\DeployLogUpdated;
 use App\Models\Deployment;
 use App\Models\Server;
 use App\Models\Site;
+use App\Models\SourceProvider;
 use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -78,16 +79,39 @@ final class DeploySite implements ShouldQueue
 
             $type = $site->type;
 
-            // Phase 1: Clone the repository (abort on failure)
-            $cloneCommands = [
-                "mkdir -p {$safeReleaseDir}",
-                "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
-            ];
+            // Build clone URL (authenticated if source_provider_id is set)
+            $cloneUrl = $safeRepository;
+            /** @var SourceProvider|null $sourceProvider */
+            $sourceProvider = $site->sourceProvider;
+            if ($site->source_provider_id !== null && $sourceProvider !== null) {
+                $authUrl = str_replace(
+                    'https://github.com/',
+                    "https://x-access-token:{$sourceProvider->token}@github.com/",
+                    (string) $repository
+                );
+                $cloneUrl = escapeshellarg($authUrl);
+            }
 
-            foreach ($cloneCommands as $command) {
-                if (! $this->runCommand($ssh, $command, $log, $startTime)) {
-                    return;
-                }
+            // Phase 1: Clone the repository (abort on failure)
+            if (! $this->runCommand($ssh, "mkdir -p {$safeReleaseDir}", $log, $startTime)) {
+                return;
+            }
+
+            // Clone repo — execute with auth URL but log the clean URL (token must never appear in logs)
+            if (! $this->runCommand(
+                $ssh,
+                "git clone -b {$safeBranch} {$cloneUrl} {$safeReleaseDir}",
+                $log,
+                $startTime,
+                true,
+                "git clone -b {$safeBranch} {$safeRepository} {$safeReleaseDir}",
+            )) {
+                return;
+            }
+
+            // Strip auth token from git remote (security: token must not persist on server)
+            if ($site->source_provider_id !== null) {
+                $this->runCommand($ssh, "cd {$safeReleaseDir} && git remote set-url origin {$safeRepository}", $log, $startTime);
             }
 
             // Capture commit hash
@@ -263,14 +287,7 @@ final class DeploySite implements ShouldQueue
             }
 
             $postDeployCommands = match ($type) {
-                'laravel' => [
-                    "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan config:cache 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan route:cache 2>&1 || true",
-                ],
-                'laravel-echo' => [
+                'laravel', 'laravel-echo' => [
                     "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
                     "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
                     "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
@@ -403,9 +420,9 @@ final class DeploySite implements ShouldQueue
         }
     }
 
-    private function runCommand(SSH2 $ssh, string $command, string &$log, Carbon $startTime, bool $abortOnFailure = true): bool
+    private function runCommand(SSH2 $ssh, string $command, string &$log, Carbon $startTime, bool $abortOnFailure = true, ?string $logAs = null): bool
     {
-        $logLine = "$ {$command}";
+        $logLine = '$ '.($logAs ?? $command);
         $log .= $logLine."\n";
         $this->broadcastLog($logLine, 'running');
         $this->deployment->update(['log' => $log]);
