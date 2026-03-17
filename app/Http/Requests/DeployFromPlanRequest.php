@@ -29,7 +29,7 @@ final class DeployFromPlanRequest extends FormRequest
             'source_type' => ['required', 'in:template,github,zip'],
             'template_slug' => ['required_if:source_type,template', 'nullable', 'string'],
             'source_provider_id' => ['nullable', Rule::exists('source_providers', 'id')->where('user_id', $this->user()?->id)],
-            'repository' => ['required_if:source_type,github', 'nullable', 'string', 'regex:/^(https?:\/\/|[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+$)/'],
+            'repository' => ['required_if:source_type,github', 'nullable', 'string', 'regex:/^(?:https:\/\/github\.com\/[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+(?:\.git)?|[a-zA-Z0-9_.\-]+\/[a-zA-Z0-9_.\-]+)$/'],
             'branch' => ['nullable', 'string'],
             'env_vars' => ['nullable', 'array'],
         ];

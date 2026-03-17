@@ -1,6 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Check, ChevronsUpDown, Github } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,7 +29,7 @@ import * as githubRoutes from '@/routes/projects/sites/github';
 type Server = { id: number; name: string; ip: string };
 type Project = { id: number; name: string };
 type SourceProvider = { id: number; provider: string; name: string; nickname: string | null };
-type GitHubRepo = { id: number; full_name: string; clone_url: string; default_branch: string; private: boolean };
+type GitHubRepo = { id: number; full_name: string; default_branch: string; private: boolean };
 type GitHubBranch = { name: string };
 
 interface Props {
@@ -55,12 +55,17 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
 
     const [branches, setBranches] = useState<GitHubBranch[]>([]);
     const [branchesLoading, setBranchesLoading] = useState(false);
+    const [branchesError, setBranchesError] = useState(false);
 
     const [repoOpen, setRepoOpen] = useState(false);
     const [selectedRepo, setSelectedRepo] = useState<GitHubRepo | null>(null);
 
+    const branchAbortRef = useRef<AbortController | null>(null);
+
+    const providerId = provider?.id ?? null;
+
     useEffect(() => {
-        if (!provider) {
+        if (providerId === null) {
             return;
         }
 
@@ -69,27 +74,32 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
             setReposError(false);
 
             try {
-                const res = await fetch(`/source-providers/${provider.id}/repositories`);
+                const res = await fetch(`/source-providers/${providerId}/repositories`);
 
                 if (!res.ok) {
                     throw new Error('Failed to load');
                 }
 
-                const data = (await res.json()) as GitHubRepo[];
+                const responseData = (await res.json()) as GitHubRepo[];
 
-                setRepos(data);
+                setRepos(responseData);
                 setReposLoading(false);
             } catch {
                 setReposError(true);
                 setReposLoading(false);
             }
         })();
-    }, [provider]);
+    }, [providerId]);
 
     function handleRepoSelect(repo: GitHubRepo) {
+        branchAbortRef.current?.abort();
+        const controller = new AbortController();
+        branchAbortRef.current = controller;
+
         setSelectedRepo(repo);
         setData('repository', repo.full_name);
         setData('branch', '');
+        setBranchesError(false);
         setRepoOpen(false);
 
         /* v8 ignore start */
@@ -102,7 +112,9 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
 
         setBranchesLoading(true);
 
-        fetch(`/source-providers/${provider.id}/repos/${owner}/${repoName}/branches`)
+        fetch(`/source-providers/${provider.id}/repos/${owner}/${repoName}/branches`, {
+            signal: controller.signal,
+        })
             .then((res) => {
                 if (!res.ok) {
                     throw new Error('Failed to load');
@@ -110,13 +122,17 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
 
                 return res.json() as Promise<GitHubBranch[]>;
             })
-            .then((data) => {
-                setBranches(data);
+            .then((branchData) => {
+                setBranches(branchData);
                 setBranchesLoading(false);
                 setData('branch', repo.default_branch);
             })
-            .catch(() => {
+            .catch((err: unknown) => {
+                if (err instanceof Error && err.name === 'AbortError') {
+                    return;
+                }
                 setBranchesLoading(false);
+                setBranchesError(true);
             });
     }
 
@@ -276,7 +292,7 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                             <Select
                                 value={data.branch}
                                 onValueChange={(v) => setData('branch', v)}
-                                disabled={branchesLoading}
+                                disabled={branchesLoading || branchesError}
                             >
                                 <SelectTrigger>
                                     <SelectValue
@@ -293,6 +309,11 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {branchesError && (
+                                <p className="text-sm text-destructive">
+                                    Failed to load branches. Try again.
+                                </p>
+                            )}
                         </div>
                     )}
 

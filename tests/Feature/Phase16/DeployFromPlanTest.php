@@ -437,10 +437,57 @@ final class DeployFromPlanTest extends TestCase
         $response->assertSessionHasErrors('source_provider_id');
     }
 
+    public function test_it_rejects_non_github_https_repository_url(): void
+    {
+        Bus::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'evil.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'source_provider_id' => $provider->id,
+            'repository' => 'https://evil.com/user/repo',
+            'branch' => 'main',
+        ]);
+
+        $response->assertSessionHasErrors('repository');
+    }
+
+    public function test_it_accepts_github_https_repository_url(): void
+    {
+        Bus::fake();
+
+        /** @var User $user */
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $provider = SourceProvider::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.sites.deploy-from-plan', $project), [
+            'server_id' => $server->id,
+            'domain' => 'valid-repo.com',
+            'type' => 'laravel',
+            'source_type' => 'github',
+            'source_provider_id' => $provider->id,
+            'repository' => 'https://github.com/user/my-repo',
+            'branch' => 'main',
+        ]);
+
+        $response->assertSessionDoesntHaveErrors('repository');
+    }
+
     public function test_it_converts_owner_repo_format_to_full_url(): void
     {
         Bus::fake();
 
+        /** @var User $user */
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
         $project = Project::factory()->create(['user_id' => $user->id]);

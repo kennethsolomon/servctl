@@ -15,10 +15,10 @@
 | 11  | Lint         | `/lint`                 | done       | PHPStan 10 errors fixed, ESLint 8 errors fixed — clean on attempt 2 |
 | 12  | Commit       | `/smart-commit`         | done       | 7020203                        |
 | 13  | Verify Tests | `/test`                 | done       | 1128 BE + 40 FE passed — github.tsx 100%, new BE code 100% |
-| 14  | Commit       | `/smart-commit`         | >> next << |                                |
-| 15  | Security     | `/security-check`       | not yet    |                                |
-| 16  | Commit       | `/smart-commit`         | not yet    |                                |
-| 17  | Review       | `/review`               | not yet    |                                |
+| 14  | Commit       | `/smart-commit`         | skipped    | tests passed first try — no fixes needed |
+| 15  | Security     | `/security-check`       | done       | 1 High + 1 Medium fixed; 1 Low deferred (exec() needs GitService refactor) |
+| 16  | Commit       | `/smart-commit`         | done       | 920d2c1                        |
+| 17  | Review       | `/review`               | >> next << |                                |
 | 18  | Commit       | `/smart-commit`         | not yet    |                                |
 | 19  | Update       | `/update-task`          | not yet    |                                |
 | 20  | Finalize     | `/finish-feature`       | not yet    |                                |

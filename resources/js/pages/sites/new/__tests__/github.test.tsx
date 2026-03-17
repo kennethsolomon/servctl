@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import GithubPage from '../github';
 
@@ -70,13 +70,17 @@ beforeEach(() => {
                 {
                     id: 1,
                     full_name: 'johndoe/my-repo',
-                    clone_url: 'https://github.com/johndoe/my-repo.git',
                     default_branch: 'main',
                     private: false,
                 },
             ],
         }),
     );
+});
+
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
 });
 
 describe('GithubPage — no provider connected', () => {
@@ -157,7 +161,6 @@ describe('GithubPage — provider connected', () => {
                     {
                         id: 2,
                         full_name: 'johndoe/private-repo',
-                        clone_url: 'https://github.com/johndoe/private-repo.git',
                         default_branch: 'main',
                         private: true,
                     },
@@ -380,7 +383,6 @@ describe('GithubPage — provider connected', () => {
                         {
                             id: 1,
                             full_name: 'johndoe/my-repo',
-                            clone_url: 'https://github.com/johndoe/my-repo.git',
                             default_branch: 'main',
                             private: false,
                         },
@@ -425,8 +427,9 @@ describe('GithubPage — provider connected', () => {
         await waitFor(() => {
             expect(fetch).toHaveBeenCalledWith(
                 expect.stringContaining(
-                    '/repos/johndoe/my-repo/branches',
+                    '/source-providers/42/repos/johndoe/my-repo/branches',
                 ),
+                expect.objectContaining({ signal: expect.anything() }),
             );
         });
 
@@ -435,7 +438,7 @@ describe('GithubPage — provider connected', () => {
         });
     });
 
-    it('handles branch fetch error gracefully', async () => {
+    it('shows error message when branch fetch fails', async () => {
         const user = userEvent.setup();
 
         vi.stubGlobal(
@@ -447,7 +450,6 @@ describe('GithubPage — provider connected', () => {
                         {
                             id: 1,
                             full_name: 'johndoe/my-repo',
-                            clone_url: 'https://github.com/johndoe/my-repo.git',
                             default_branch: 'main',
                             private: false,
                         },
@@ -476,16 +478,17 @@ describe('GithubPage — provider connected', () => {
         const repoItem = await screen.findByText('johndoe/my-repo');
         await user.click(repoItem);
 
-        // Wait for branch fetch to fail — component should not crash
         await waitFor(() => {
             expect(fetch).toHaveBeenCalledWith(
                 expect.stringContaining('/branches'),
+                expect.objectContaining({ signal: expect.anything() }),
             );
         });
 
-        // After catch runs, the branch selector should still be present (selectedRepo is set)
         await waitFor(() => {
-            expect(screen.getByText('johndoe/my-repo')).toBeInTheDocument();
+            expect(
+                screen.getByText(/failed to load branches/i),
+            ).toBeInTheDocument();
         });
     });
 
@@ -525,7 +528,6 @@ describe('GithubPage — provider connected', () => {
                         {
                             id: 1,
                             full_name: 'johndoe/my-repo',
-                            clone_url: 'https://github.com/johndoe/my-repo.git',
                             default_branch: 'main',
                             private: false,
                         },

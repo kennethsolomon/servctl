@@ -472,7 +472,7 @@ final class SiteController extends Controller
                 'repository' => $validated['repository'],
                 'branch' => $branch,
                 'server_id' => $validated['server_id'],
-                'domain' => $validated['domain'],
+                'domain' => $validated['domain'] ?? null,
             ],
         ]);
     }

@@ -101,7 +101,7 @@ final class SourceProviderTest extends TestCase
         $response = $this->actingAs($user)->get(route('source-providers.callback', 'github'));
 
         $response->assertRedirect(route('source-providers.index'));
-        $response->assertSessionHas('flash.message', 'GitHub account connected.');
+        $response->assertSessionHas('flash.message', 'Github account connected.');
 
         $this->assertDatabaseHas('source_providers', [
             'user_id' => $user->id,

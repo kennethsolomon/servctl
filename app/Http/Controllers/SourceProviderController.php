@@ -72,7 +72,7 @@ final class SourceProviderController extends Controller
         ]);
 
         return to_route('source-providers.index')
-            ->with('flash', ['message' => 'GitHub account connected.']);
+            ->with('flash', ['message' => ucfirst($provider).' account connected.']);
     }
 
     public function repositories(SourceProvider $sourceProvider): JsonResponse
