@@ -1,3 +1,51 @@
+# Security Audit — 2026-03-17 (Phase 20: Simplify Project + Fix Template Detection)
+
+**Scope:** Changed files on branch `feature/simplify-project-fix-template-detection`
+**Stack:** Laravel 12 / PHP 8.4 / React 19 / TypeScript
+**Files audited:** 13 (6 PHP, 4 TSX, 1 migration, 1 factory, 1 template)
+
+## Critical (must fix before deploy)
+
+None.
+
+## High (fix before production)
+
+None.
+
+## Medium (should fix)
+
+None.
+
+## Low / Informational
+
+None.
+
+## Passed Checks
+
+- **OWASP A01 — Broken Access Control:** All ProjectController mutations (`update`, `destroy`, `edit`, `show`) call `$this->authorize()` with ProjectPolicy. TemplateController validates `server_id` ownership via `->where('user_id', ...)`. Store uses scoped `$request->user()->projects()->create()`.
+- **OWASP A03 — Injection (SQL):** All database operations use Eloquent ORM with parameterized queries. No raw SQL in any changed file.
+- **OWASP A03 — Injection (XSS):** No `dangerouslySetInnerHTML` in any React component. All JSX interpolation auto-escaped.
+- **OWASP A03 — Injection (Command):** No shell commands in any changed file. Removed `ScanProject` call eliminates the previous temp directory creation.
+- **OWASP A04 — Insecure Design:** Input validation present on all endpoints — `name` (required, max:255), `description` (nullable, max:1000), `template_slug` (in: validated list), `server_id` (exists + ownership).
+- **OWASP A08 — Data Integrity:** Migration has proper `down()` method. `toDeploymentPlan()` uses only static template metadata — no external inputs, no user-controlled data.
+- **OWASP A10 — SSRF:** Removed `ScanProject` from template flow eliminates temp directory I/O. `toDeploymentPlan()` is pure computation with no network calls.
+- **CSRF:** All state-changing routes within Inertia middleware — CSRF handled automatically.
+- **Auth:** All routes behind `['auth', 'verified']` middleware group.
+- **Secrets:** No hardcoded API keys, credentials, or tokens in any changed file.
+- **Frontend XSS:** No `eval()`, `document.write`, `innerHTML` assignments. React auto-escaping throughout.
+
+## Summary
+
+| Severity | Open | Resolved this run |
+|----------|------|-------------------|
+| Critical | 0    | 0                 |
+| High     | 0    | 0                 |
+| Medium   | 0    | 0                 |
+| Low      | 0    | 0                 |
+| **Total** | **0** | **0**            |
+
+---
+
 # Security Audit — 2026-03-17 (Hotfix: Deploy abort-on-failure + pm2 auto-install)
 
 **Scope:** Changed files on branch `fix/deploy-abort-on-failure`

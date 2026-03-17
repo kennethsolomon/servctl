@@ -2,7 +2,7 @@
 
 ## 2026-03-17
 
-### Phase 20: Simplify Project Creation + Fix Template Detection — IN PROGRESS
+### Phase 20: Simplify Project Creation + Fix Template Detection — COMPLETED
 - [20A.1] Migration: drop `repository` and `default_branch` from projects table (SQLite, 4ms)
 - [20A.2] Removed `repository` and `default_branch` from Project model `$fillable`
 - [20A.3] Removed both validation rules from StoreProjectRequest

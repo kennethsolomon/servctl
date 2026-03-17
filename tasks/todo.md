@@ -1885,7 +1885,7 @@ npm run build            # Vite production build — 0 errors
 
 ---
 
-## Phase 20: Simplify Project Creation + Fix Template Detection (2026-03-17)
+## Phase 20: Simplify Project Creation + Fix Template Detection (2026-03-17) ✓ COMPLETED 2026-03-17
 
 ### Goal
 
@@ -1977,15 +1977,15 @@ npm run types:check                    # TypeScript strict — 0 errors
 
 ### Acceptance Criteria
 
-- [ ] `projects` table has no `repository` or `default_branch` columns
-- [ ] Create/edit project forms show only `name` and `description`
-- [ ] Project index and show pages have no repository/branch display
-- [ ] Template scan returns correct `siteType` per template (nextjs, laravel, wordpress, nuxtjs, static)
-- [ ] "Detected Configuration" on plan page shows template's known config (e.g., "Next.js" not "Static Site")
-- [ ] `ScanProject` is NOT called during template flow — only GitHub and upload flows
-- [ ] All existing tests pass after migration
-- [ ] New tests cover `toDeploymentPlan()` for all 5 templates
-- [ ] PHPStan level 9 clean, Pint clean, `npm run build` clean
+- [x] `projects` table has no `repository` or `default_branch` columns
+- [x] Create/edit project forms show only `name` and `description`
+- [x] Project index and show pages have no repository/branch display
+- [x] Template scan returns correct `siteType` per template (nextjs, laravel, wordpress, nuxtjs, static)
+- [x] "Detected Configuration" on plan page shows template's known config (e.g., "Next.js" not "Static Site")
+- [x] `ScanProject` is NOT called during template flow — only GitHub and upload flows
+- [x] All existing tests pass after migration
+- [x] New tests cover `toDeploymentPlan()` for all 5 templates
+- [x] PHPStan level 9 clean, Pint clean, `npm run build` clean
 
 ### Risks / Unknowns
 
