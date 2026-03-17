@@ -26,6 +26,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Simplified project creation** — removed unused `repository` and `default_branch` fields from projects; create/edit forms now only require name and optional description
+- **Fixed template detection** — app templates (Next.js, Laravel, Nuxt.js, WordPress, Static) now use template metadata for "Detected Configuration" instead of scanning an empty temp directory; Next.js templates correctly report as `nextjs` instead of `static`
+
+### Removed
+
+- `repository` and `default_branch` columns from `projects` table (unused metadata that duplicated site-level fields)
+
+---
+
+## Previous Changes
+
 - **Full UI Redesign — Deep Space** — complete visual overhaul across all 57 pages and shared components
 - Deep Space OKLCH palette: `#0d1117` base, `#1e2a3a` surfaces, `#3b82f6` accent, semantic status colors
 - Typography: Syne (display/headings) + Outfit (body) with responsive fluid sizes
