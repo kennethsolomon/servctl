@@ -59,8 +59,6 @@ type Project = {
     id: number;
     name: string;
     description: string | null;
-    repository: string | null;
-    default_branch: string;
     status: string;
 };
 
@@ -174,13 +172,6 @@ export default function ProjectShow({
                 {flash?.message && (
                     <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         {flash.message}
-                    </div>
-                )}
-
-                {project.repository && (
-                    <div className="font-mono text-sm text-muted-foreground">
-                        {project.repository.replace(/^https?:\/\//, '')} /{' '}
-                        {project.default_branch}
                     </div>
                 )}
 

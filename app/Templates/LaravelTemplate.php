@@ -33,7 +33,7 @@ final class LaravelTemplate extends AppTemplate
 
     public function requirements(): array
     {
-        return ['PHP 8.2+', 'Composer'];
+        return ['PHP 8.2+', 'Composer', 'MySQL'];
     }
 
     public function icon(): string

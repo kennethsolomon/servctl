@@ -21,7 +21,6 @@ type Project = {
     id: number;
     name: string;
     description: string | null;
-    repository: string | null;
     status: string;
     sites_count: number;
     databases_count: number;
@@ -164,15 +163,6 @@ export default function ProjectsIndex({ projects }: { projects: Project[] }) {
                                                 </span>
                                             )}
                                         </div>
-
-                                        {project.repository && (
-                                            <p className="mt-2 truncate font-mono text-xs text-muted-foreground">
-                                                {project.repository.replace(
-                                                    /^https?:\/\//,
-                                                    '',
-                                                )}
-                                            </p>
-                                        )}
                                     </CardContent>
                                 </Card>
                             </Link>

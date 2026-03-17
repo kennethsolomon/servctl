@@ -30,7 +30,6 @@ final class ProjectController extends Controller
                     'id' => $project->id,
                     'name' => $project->name,
                     'description' => $project->description,
-                    'repository' => $project->repository,
                     'status' => $project->status,
                     'sites_count' => $project->sites_count,
                     'databases_count' => $project->databases_count,
@@ -99,8 +98,6 @@ final class ProjectController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'repository' => ['nullable', 'url', 'max:255'],
-            'default_branch' => ['nullable', 'string', 'max:255'],
         ]);
 
         $project->update($validated);

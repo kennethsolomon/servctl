@@ -22,8 +22,6 @@ final class Project extends Model
         'user_id',
         'name',
         'description',
-        'repository',
-        'default_branch',
         'status',
     ];
 

@@ -1,5 +1,33 @@
 # servctl — Progress Log
 
+## 2026-03-17
+
+### Phase 20: Simplify Project Creation + Fix Template Detection — COMPLETED
+- [20A.1] Migration: drop `repository` and `default_branch` from projects table (SQLite, 4ms)
+- [20A.2] Removed `repository` and `default_branch` from Project model `$fillable`
+- [20A.3] Removed both validation rules from StoreProjectRequest
+- [20A.4] Removed `repository` from ProjectController index response + both from update validation
+- [20A.5] Removed both from ProjectFactory definition
+- [20A.6] Removed both form fields from create.tsx
+- [20A.7] Removed both from edit.tsx (type + form + fields)
+- [20A.8] Removed `project.repository` conditional from index.tsx
+- [20A.9] Removed `project.repository` + `project.default_branch` display from show.tsx
+- [20A.10] Updated ProjectTest — removed repo/branch assertions, replaced repo URL validation test with `test_store_ignores_repository_and_default_branch_fields`, added `test_index_does_not_include_repository_or_default_branch`
+- [20A.11] OnboardingTest — no changes needed (references site-level repository)
+- [20B.1] Added `toDeploymentPlan()` to AppTemplate — parses requirements for PHP/Node versions + services, derives build commands from siteType. Added MySQL to LaravelTemplate requirements.
+- [20B.2] Replaced TemplateController::scan() — removed ScanProject/temp dir, uses `$template->toDeploymentPlan()` directly
+- [20B.3] Created `tests/Unit/Templates/TemplateDeploymentPlanTest.php` — 6 unit tests for all 5 templates + toArray
+- [20B.4] Updated TemplateControllerTest — 6 new tests (per-template siteType, ScanProject not called), removed ScanProject mock
+- Tests: 1111 passed (3399 assertions) — all green
+- Files changed: 13 (1 migration, 4 PHP, 4 TSX, 1 factory, 3 test files)
+
+### Hotfix: Deploy abort-on-failure + pm2 auto-install — COMPLETED
+- Branch: `fix/deploy-abort-on-failure`
+- Changes: DeploySite job now checks SSH exit codes and aborts before symlink swap on failure. Auto-installs pm2 for Node-based sites. Fixed blank StatusDot on deployment tables. Extracted runCommand helper to eliminate loop duplication.
+- Tests: 29 DeploySite tests passed (108 assertions), 1100 BE + 20 FE total
+- Files changed: 5 (DeploySite.php, 2x show.tsx, test file, phpstan-baseline)
+- Commits: 3 (fix, style, refactor)
+
 ## 2026-03-16
 
 [19A.1] Added CSS landing page animations to resources/css/app.css

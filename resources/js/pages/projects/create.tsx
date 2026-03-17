@@ -25,8 +25,6 @@ export default function CreateProject() {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         description: '',
-        repository: '',
-        default_branch: 'main',
     });
 
     function submit(e: FormEvent) {
@@ -88,39 +86,6 @@ export default function CreateProject() {
                                     rows={3}
                                 />
                                 <InputError message={errors.description} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="repository">
-                                    Repository URL (optional)
-                                </Label>
-                                <Input
-                                    id="repository"
-                                    value={data.repository}
-                                    onChange={(e) =>
-                                        setData('repository', e.target.value)
-                                    }
-                                    placeholder="https://github.com/user/repo"
-                                />
-                                <InputError message={errors.repository} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="default_branch">
-                                    Default Branch
-                                </Label>
-                                <Input
-                                    id="default_branch"
-                                    value={data.default_branch}
-                                    onChange={(e) =>
-                                        setData(
-                                            'default_branch',
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="main"
-                                />
-                                <InputError message={errors.default_branch} />
                             </div>
 
                             <div className="flex items-center gap-3 pt-2">

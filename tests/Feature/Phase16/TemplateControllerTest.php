@@ -21,7 +21,6 @@ final class TemplateControllerTest extends TestCase
     public function test_it_can_view_template_gallery_page(): void
     {
         $user = User::factory()->create();
-        $server = Server::factory()->create(['user_id' => $user->id]);
         $project = Project::factory()->create(['user_id' => $user->id]);
 
         $response = $this->actingAs($user)->get(route('projects.templates.index', $project));
@@ -110,28 +109,11 @@ final class TemplateControllerTest extends TestCase
         $response->assertSessionHasErrors('template_slug');
     }
 
-    public function test_it_can_scan_template_and_returns_deployment_plan(): void
+    public function test_it_can_scan_wordpress_template_and_returns_correct_plan(): void
     {
         $user = User::factory()->create();
         $server = Server::factory()->create(['user_id' => $user->id]);
         $project = Project::factory()->create(['user_id' => $user->id]);
-
-        $fakePlan = new DeploymentPlan(
-            framework: 'WordPress',
-            siteType: 'wordpress',
-            runtimeRequirements: [],
-            extensionRequirements: [],
-            serviceRequirements: [],
-            environmentVariables: [],
-            actionItems: [['type' => 'info', 'title' => 'Ready', 'description' => 'All good', 'suggestion' => '', 'blocking' => false, 'resolved' => true]],
-            warnings: [],
-            buildCommands: ['composer install'],
-        );
-
-        $this->mock(ScanProject::class)
-            ->shouldReceive('execute')
-            ->once()
-            ->andReturn($fakePlan);
 
         $response = $this->actingAs($user)->post(route('projects.templates.scan', $project), [
             'server_id' => $server->id,
@@ -143,8 +125,102 @@ final class TemplateControllerTest extends TestCase
             ->component('sites/new/plan')
             ->has('plan')
             ->where('plan.framework', 'WordPress')
-            ->has('plan.actionItems')
+            ->where('plan.siteType', 'wordpress')
             ->has('plan.buildCommands')
+            ->where('source.type', 'template')
+            ->where('source.template_slug', 'wordpress')
         );
+    }
+
+    public function test_nextjs_template_scan_returns_nextjs_site_type(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.templates.scan', $project), [
+            'server_id' => $server->id,
+            'template_slug' => 'nextjs',
+        ]);
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('plan.framework', 'Next.js')
+            ->where('plan.siteType', 'nextjs')
+            ->where('plan.nodeVersion', '18')
+        );
+    }
+
+    public function test_laravel_template_scan_returns_laravel_site_type(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.templates.scan', $project), [
+            'server_id' => $server->id,
+            'template_slug' => 'laravel',
+        ]);
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('plan.framework', 'Laravel')
+            ->where('plan.siteType', 'laravel')
+            ->where('plan.phpVersion', '8.2')
+        );
+    }
+
+    public function test_nuxtjs_template_scan_returns_nuxtjs_site_type(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.templates.scan', $project), [
+            'server_id' => $server->id,
+            'template_slug' => 'nuxtjs',
+        ]);
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('plan.framework', 'Nuxt.js')
+            ->where('plan.siteType', 'nuxtjs')
+            ->where('plan.nodeVersion', '18')
+        );
+    }
+
+    public function test_static_template_scan_returns_static_site_type(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('projects.templates.scan', $project), [
+            'server_id' => $server->id,
+            'template_slug' => 'static',
+        ]);
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('plan.framework', 'Static Site')
+            ->where('plan.siteType', 'static')
+        );
+    }
+
+    public function test_template_scan_does_not_use_scan_project(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+
+        $mock = $this->mock(ScanProject::class);
+        $mock->shouldNotReceive('execute');
+
+        $response = $this->actingAs($user)->post(route('projects.templates.scan', $project), [
+            'server_id' => $server->id,
+            'template_slug' => 'nextjs',
+        ]);
+
+        $response->assertOk();
     }
 }
