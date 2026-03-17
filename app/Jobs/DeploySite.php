@@ -282,14 +282,14 @@ final class DeploySite implements ShouldQueue
 
             // Ensure pm2 is available for Node-based site types
             if ($needsPm2) {
-                $pm2Check = trim($ssh->exec('command -v pm2 2>/dev/null'));
+                $pm2Check = trim((string) $ssh->exec('command -v pm2 2>/dev/null'));
                 if ($pm2Check === '') {
                     $installMsg = '$ [installing pm2 globally]';
                     $log .= $installMsg."\n";
                     $this->broadcastLog($installMsg, 'running');
                     $this->deployment->update(['log' => $log]);
 
-                    $output = $ssh->exec('npm install -g pm2 2>&1');
+                    $output = (string) $ssh->exec('npm install -g pm2 2>&1');
                     $exitCode = $ssh->getExitStatus();
                     $log .= $output."\n";
 
@@ -346,7 +346,7 @@ final class DeploySite implements ShouldQueue
 
                 $this->deployment->update(['log' => $log]);
 
-                $output = $ssh->exec($command);
+                $output = (string) $ssh->exec($command);
                 $exitCode = $ssh->getExitStatus();
                 $log .= $output."\n";
 

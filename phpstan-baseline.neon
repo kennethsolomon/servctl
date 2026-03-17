@@ -835,12 +835,6 @@ parameters:
 			path: app/Jobs/DeploySite.php
 
 		-
-			message: '#^Cannot cast mixed to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Jobs/DeploySite.php
-
-		-
 			message: '#^Empty array passed to foreach\.$#'
 			identifier: foreach.emptyArray
 			count: 2
@@ -2091,13 +2085,13 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
-			count: 16
+			count: 20
 			path: tests/Unit/Jobs/DeploySiteHandleTest.php
 
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringNotContainsString\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 4
 			path: tests/Unit/Jobs/DeploySiteHandleTest.php
 
 		-

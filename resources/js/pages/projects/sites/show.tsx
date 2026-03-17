@@ -729,7 +729,9 @@ export default function SiteShow({
                                         <TableCell>
                                             <StatusDot
                                                 status={
-                                                    deploymentDotMap[deployment.status] ?? 'inactive'
+                                                    deploymentDotMap[
+                                                        deployment.status
+                                                    ] ?? 'inactive'
                                                 }
                                             />
                                         </TableCell>
