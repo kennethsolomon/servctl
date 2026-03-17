@@ -1,3 +1,47 @@
+# Security Audit — 2026-03-17 (Hotfix: Deploy abort-on-failure + pm2 auto-install)
+
+**Scope:** Changed files on branch `fix/deploy-abort-on-failure`
+**Stack:** Laravel 12 / PHP 8.4 / React 19 / TypeScript
+**Files audited:** 5
+
+## Critical (must fix before deploy)
+
+None.
+
+## High (fix before production)
+
+None.
+
+## Medium (should fix)
+
+None.
+
+## Low / Informational
+
+None.
+
+## Passed Checks
+
+- **Shell Injection (OWASP A03):** pm2 auto-install uses hardcoded commands (`command -v pm2`, `npm install -g pm2`) — no user input interpolated. All pre-existing `escapeshellarg()` usage on domain, branch, repository unchanged.
+- **Exit code checking:** New `getExitStatus()` calls are a security improvement — prevents deploying broken code by aborting before symlink swap on command failure.
+- **`failDeploy()` method:** Properly disconnects SSH, marks deployment as `failed`, and runs diagnostics. Log content passed to `DiagnoseDeployment::execute()` follows existing pattern from catch block.
+- **Frontend (StatusDot mapping):** Static `Record<string, DotStatus>` lookup with `?? 'inactive'` fallback — no user input, no URLs, no XSS surface.
+- **Type casts:** `(string)` casts on `$ssh->exec()` return values are type safety improvements only.
+- **No new user input paths:** No new routes, controllers, or form inputs introduced.
+- **No secrets:** No hardcoded credentials, API keys, or tokens in any changed file.
+
+## Summary
+
+| Severity  | Open | Resolved this run |
+|-----------|------|-------------------|
+| Critical  | 0    | 0                 |
+| High      | 0    | 0                 |
+| Medium    | 0    | 0                 |
+| Low       | 0    | 0                 |
+| **Total** | **0** | **0**            |
+
+---
+
 # Security Audit — 2026-03-16 (Phase 18: Full UI Redesign — Deep Space) — ALL FIXED
 
 **Scope:** Changed files on branch `feature/ui-redesign-deep-space`

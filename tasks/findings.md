@@ -2,6 +2,79 @@
 
 ---
 
+## Phase 20: Simplify Project Creation + Fix Template Detection (2026-03-17)
+
+### Problem
+
+Two UX issues in the site creation flow:
+1. **Project creation asks for repository URL and branch** — these fields are unused metadata. The actual repo is specified at the site level. Having them on the project is confusing and redundant.
+2. **App template always detects "static site"** — `TemplateController::scan()` runs `ScanProject` on an empty temp directory, which falls through the detection chain to "static". The template's own metadata (`AppTemplate::siteType()`) is ignored.
+
+### Chosen Approach: Approach A — Clean Removal + Template Metadata Fix
+
+**Project simplification:**
+- Migration: drop `repository` and `default_branch` columns from `projects` table
+- Update `StoreProjectRequest` — remove both validation rules
+- Update `ProjectController` — remove from create/edit/update
+- Update `create.tsx` and `edit.tsx` — remove both form fields
+- Update `Project` model — remove from `$fillable`
+
+**Template detection fix:**
+- In `TemplateController::scan()`, build `DeploymentPlan` from `AppTemplate` metadata (siteType, nodeVersion, requirements) instead of running `ScanProject::execute()` on an empty dir
+- Keep "Detected Configuration" section on plan page — shows the template's known config (e.g., "Next.js, Node 18+")
+- `ScanProject` only runs for GitHub and upload flows (where there's real code to scan)
+
+### Key Decisions
+- Drop columns (not just hide) — no use case for project-level repo since site-level is the real link
+- Template metadata is authoritative for template flow; ScanProject is for real code only
+
+---
+
+## Phase 21: GitHub OAuth Repo Flow (2026-03-17)
+
+### Problem
+
+Private repos are broken. The scan phase does an unauthenticated `git clone` (fails for private repos). The deployment phase clones server-side with no GitHub auth. The SourceProvider OAuth token exists with `repo` scope but is only used for listing repos — never passed to `git clone`.
+
+### Chosen Approach: OAuth-First, Always
+
+**Replace manual URL input with SourceProvider repo picker:**
+- If user has connected SourceProvider → show repo picker (list from GitHub API), user selects repo + branch from dropdowns, clone uses OAuth token (works for public + private)
+- If no SourceProvider → show "Connect GitHub" button with explanation, redirect back to repo picker after connecting
+- Eliminates manual URL field entirely for GitHub flow
+- For public repos without GitHub connection → use "App Template" (scaffolding) or "Upload ZIP"
+
+**Token usage:**
+- Scan phase: OAuth token in HTTPS clone URL (`https://x-access-token:{token}@github.com/...`)
+- Deploy phase: pass token to server-side `git clone` via inline URL
+- Clean token from server git config after clone completes
+
+**UX flow:**
+```
+Add Site → GitHub Repo
+  ├── Has SourceProvider?
+  │     → Show repo picker (list from GitHub API)
+  │     → User selects repo + branch from dropdown
+  │     → Clone uses OAuth token (public + private both work)
+  │
+  └── No SourceProvider?
+        → Show "Connect GitHub" button + explanation
+        → "Connect your GitHub account to deploy from any repository"
+        → After connecting → redirect back to repo picker
+```
+
+### Key Decisions
+- OAuth-first (not hybrid) — one clean path, no private/public confusion
+- GitHub flow requires OAuth connection — manual URL eliminated
+- Token cleaned from server post-clone for security
+
+### Open Questions
+- Branch listing: fetch branches from GitHub API or let user type? (API is cleaner)
+- Pagination: GitHub API returns max 100 repos per page — need pagination or search
+- Organizations: include org repos or just personal? (SourceProvider has `repo` scope — covers both)
+
+---
+
 ## Phase 19: Landing Page — "Mission Control" (2026-03-16)
 
 ### Problem

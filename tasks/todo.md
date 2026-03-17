@@ -1882,3 +1882,113 @@ npm run build            # Vite production build — 0 errors
 - **Signed URLs for invite**: `URL::temporarySignedRoute` requires `APP_KEY` set — valid in all envs
 - **WaitlistForm + Inertia routing**: The landing page is a public page — ensure Wayfinder generates `route('waitlist.store')` correctly for unauthenticated users
 - **Font loading on public page**: `LandingLayout` must include or inherit the Syne + Outfit font imports from `app.css` — verify fonts load on unauthenticated routes
+
+---
+
+## Phase 20: Simplify Project Creation + Fix Template Detection (2026-03-17)
+
+### Goal
+
+Remove unused `repository` and `default_branch` fields from the Project model (they duplicate site-level data) and fix the template detection bug where all templates are detected as "static site" instead of using the template's own metadata.
+
+### Milestone A: Drop Project Repo Fields
+
+#### Wave 1 — Schema + Backend (parallel)
+
+- [x] 20A.1 Create migration `drop_repository_and_default_branch_from_projects`:
+    - `Schema::table('projects', fn (Blueprint $table) => $table->dropColumn(['repository', 'default_branch']));`
+    - Down: re-add both columns as nullable string + string with default 'main'
+- [x] 20A.2 Update `app/Models/Project.php`:
+    - Remove `'repository'` and `'default_branch'` from `$fillable`
+- [x] 20A.3 Update `app/Http/Requests/StoreProjectRequest.php`:
+    - Remove `'repository'` and `'default_branch'` validation rules
+- [x] 20A.4 Update `app/Http/Controllers/ProjectController.php`:
+    - Remove `'repository'` from the `index()` response mapping (line 33)
+    - Remove `'repository'` and `'default_branch'` from `update()` validation rules (lines 102-103)
+- [x] 20A.5 Update `database/factories/ProjectFactory.php`:
+    - Remove `'repository'` and `'default_branch'` from `definition()`
+
+#### Wave 2 — Frontend (depends on Wave 1)
+
+- [x] 20A.6 Update `resources/js/pages/projects/create.tsx`:
+    - Remove `repository` and `default_branch` from `useForm` initial data
+    - Remove both form field blocks (repository input + default_branch input)
+- [x] 20A.7 Update `resources/js/pages/projects/edit.tsx`:
+    - Remove `repository` and `default_branch` from the `Project` type
+    - Remove both from `useForm` initial data
+    - Remove both form field blocks
+- [x] 20A.8 Update `resources/js/pages/projects/index.tsx`:
+    - Remove the `project.repository` conditional block (lines 168-175)
+- [x] 20A.9 Update `resources/js/pages/projects/show.tsx`:
+    - Remove the `project.repository` conditional block (lines 180-185)
+
+#### Wave 3 — Tests (depends on Wave 1, 2)
+
+- [x] 20A.10 Update `tests/Feature/ProjectTest.php`:
+    - Remove `'repository'` and `'default_branch'` from create/update test data
+    - Remove the "rejects invalid repository URL" validation tests (no longer applicable)
+    - Verify create/update still work with just `name` + `description`
+- [x] 20A.11 Update `tests/Feature/OnboardingTest.php`:
+    - No changes needed — OnboardingTest references site-level repository, not project-level
+
+### Milestone B: Fix Template Detection
+
+#### Wave 1 — Add `toDeploymentPlan()` to AppTemplate (parallel with Milestone A)
+
+- [x] 20B.1 Add `toDeploymentPlan(): DeploymentPlan` method to `app/Templates/AppTemplate.php`:
+    - Maps template metadata to `DeploymentPlan` DTO:
+        - `framework` → `$this->name()`
+        - `siteType` → `$this->siteType()`
+        - `projectType` → `$this->siteType()`
+        - `phpVersion` → parse from `requirements()` (e.g., "PHP 8.2+" → "8.2"), null if no PHP
+        - `nodeVersion` → parse from `requirements()` (e.g., "Node 18+" → "18"), null if no Node
+        - `services` → parse from `requirements()` (e.g., "MySQL" → ['mysql'])
+        - `buildCommands` → derive from siteType (laravel: composer+artisan, nextjs/nuxtjs: npm ci + npm run build, wordpress: [], static: [])
+
+#### Wave 2 — Update TemplateController (depends on Wave 1)
+
+- [x] 20B.2 Update `app/Http/Controllers/TemplateController.php` `scan()` method:
+    - Remove the temp directory creation, `ScanProject` call, and cleanup logic
+    - Replace with: `$plan = $template->toDeploymentPlan();`
+    - Remove the `ScanProject` import and constructor parameter
+    - Keep the same Inertia response shape (`plan->toArray()`, `source` array)
+
+#### Wave 3 — Tests (depends on Wave 1, 2)
+
+- [x] 20B.3 Add unit tests for `AppTemplate::toDeploymentPlan()`:
+    - Test each template (Laravel, Next.js, Nuxt.js, WordPress, Static) returns correct `DeploymentPlan`
+    - Verify framework name, siteType, phpVersion, nodeVersion, services, buildCommands
+- [x] 20B.4 Update `tests/Feature/Phase16/TemplateControllerTest.php`:
+    - Verify scan endpoint returns correct siteType per template (not 'static' for all)
+    - Add test: Next.js template scan returns `siteType: 'nextjs'`
+    - Add test: Laravel template scan returns `siteType: 'laravel'`
+    - Add test: WordPress template scan returns `siteType: 'wordpress'`
+
+### Verification Commands
+
+```bash
+php artisan migrate                    # Migration runs clean
+./vendor/bin/pest --coverage --compact # All tests pass, 100% coverage on new code
+./vendor/bin/pint --dirty              # PHP formatting clean
+./vendor/bin/phpstan analyse           # 0 errors at level 9
+npm run build                          # Vite production build — 0 errors
+npm run types:check                    # TypeScript strict — 0 errors
+```
+
+### Acceptance Criteria
+
+- [ ] `projects` table has no `repository` or `default_branch` columns
+- [ ] Create/edit project forms show only `name` and `description`
+- [ ] Project index and show pages have no repository/branch display
+- [ ] Template scan returns correct `siteType` per template (nextjs, laravel, wordpress, nuxtjs, static)
+- [ ] "Detected Configuration" on plan page shows template's known config (e.g., "Next.js" not "Static Site")
+- [ ] `ScanProject` is NOT called during template flow — only GitHub and upload flows
+- [ ] All existing tests pass after migration
+- [ ] New tests cover `toDeploymentPlan()` for all 5 templates
+- [ ] PHPStan level 9 clean, Pint clean, `npm run build` clean
+
+### Risks / Unknowns
+
+- **Existing projects with repo data**: Migration drops columns — any existing data is lost. This is intentional since the data was unused metadata. No data migration needed.
+- **Factory changes**: Tests using `ProjectFactory` that assert on `repository` or `default_branch` will need updating — covered in Wave 3 tasks.
+- **TypeScript types**: Any shared type definitions referencing `Project.repository` or `Project.default_branch` may need updating — check `resources/js/types/` for generated types.
