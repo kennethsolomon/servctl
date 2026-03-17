@@ -22,8 +22,6 @@ final class StoreProjectRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'repository' => ['nullable', 'url', 'max:255'],
-            'default_branch' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

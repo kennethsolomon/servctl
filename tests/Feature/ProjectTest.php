@@ -131,6 +131,21 @@ final class ProjectTest extends TestCase
         );
     }
 
+    public function test_index_does_not_include_repository_or_default_branch(): void
+    {
+        $user = User::factory()->create();
+        Project::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->get(route('projects.index'));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->has('projects', 1)
+            ->missing('projects.0.repository')
+            ->missing('projects.0.default_branch')
+        );
+    }
+
     // ── Create ──────────────────────────────────────────────────
 
     public function test_it_renders_create_page(): void
@@ -154,8 +169,6 @@ final class ProjectTest extends TestCase
         $response = $this->actingAs($user)->post(route('projects.store'), [
             'name' => 'My New Project',
             'description' => 'A test project',
-            'repository' => 'https://github.com/user/repo',
-            'default_branch' => 'main',
         ]);
 
         $response->assertRedirect();
@@ -164,8 +177,6 @@ final class ProjectTest extends TestCase
             'user_id' => $user->id,
             'name' => 'My New Project',
             'description' => 'A test project',
-            'repository' => 'https://github.com/user/repo',
-            'default_branch' => 'main',
         ]);
     }
 
@@ -228,16 +239,22 @@ final class ProjectTest extends TestCase
         $response->assertSessionHasErrors('description');
     }
 
-    public function test_store_validates_repository_must_be_url(): void
+    public function test_store_ignores_repository_and_default_branch_fields(): void
     {
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->post(route('projects.store'), [
-            'name' => 'Test',
-            'repository' => 'not-a-url',
+            'name' => 'Test Project',
+            'repository' => 'https://github.com/user/repo',
+            'default_branch' => 'develop',
         ]);
 
-        $response->assertSessionHasErrors('repository');
+        $response->assertRedirect();
+
+        $project = Project::where('name', 'Test Project')->first();
+        $this->assertNotNull($project);
+        $this->assertArrayNotHasKey('repository', $project->getAttributes());
+        $this->assertArrayNotHasKey('default_branch', $project->getAttributes());
     }
 
     // ── Show ────────────────────────────────────────────────────
@@ -365,8 +382,6 @@ final class ProjectTest extends TestCase
         $response = $this->actingAs($user)->put(route('projects.update', $project), [
             'name' => 'Updated Name',
             'description' => 'Updated description',
-            'repository' => 'https://github.com/user/updated-repo',
-            'default_branch' => 'develop',
         ]);
 
         $response->assertRedirect();
@@ -375,8 +390,6 @@ final class ProjectTest extends TestCase
             'id' => $project->id,
             'name' => 'Updated Name',
             'description' => 'Updated description',
-            'repository' => 'https://github.com/user/updated-repo',
-            'default_branch' => 'develop',
         ]);
     }
 
@@ -415,19 +428,6 @@ final class ProjectTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('name');
-    }
-
-    public function test_update_validates_repository_must_be_url(): void
-    {
-        $user = User::factory()->create();
-        $project = Project::factory()->create(['user_id' => $user->id]);
-
-        $response = $this->actingAs($user)->put(route('projects.update', $project), [
-            'name' => 'Valid',
-            'repository' => 'not-a-url',
-        ]);
-
-        $response->assertSessionHasErrors('repository');
     }
 
     public function test_update_validates_description_max_length(): void

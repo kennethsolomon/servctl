@@ -177,13 +177,6 @@ export default function ProjectShow({
                     </div>
                 )}
 
-                {project.repository && (
-                    <div className="font-mono text-sm text-muted-foreground">
-                        {project.repository.replace(/^https?:\/\//, '')} /{' '}
-                        {project.default_branch}
-                    </div>
-                )}
-
                 {/* Sites */}
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">

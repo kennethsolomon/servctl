@@ -19,8 +19,6 @@ type Project = {
     id: number;
     name: string;
     description: string | null;
-    repository: string | null;
-    default_branch: string;
     status: string;
 };
 
@@ -30,8 +28,6 @@ export default function EditProject({ project }: { project: Project }) {
     const { data, setData, put, processing, errors } = useForm({
         name: project.name,
         description: project.description ?? '',
-        repository: project.repository ?? '',
-        default_branch: project.default_branch,
     });
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -99,38 +95,6 @@ export default function EditProject({ project }: { project: Project }) {
                                     rows={3}
                                 />
                                 <InputError message={errors.description} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="repository">
-                                    Repository URL
-                                </Label>
-                                <Input
-                                    id="repository"
-                                    value={data.repository}
-                                    onChange={(e) =>
-                                        setData('repository', e.target.value)
-                                    }
-                                    placeholder="https://github.com/user/repo"
-                                />
-                                <InputError message={errors.repository} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="default_branch">
-                                    Default Branch
-                                </Label>
-                                <Input
-                                    id="default_branch"
-                                    value={data.default_branch}
-                                    onChange={(e) =>
-                                        setData(
-                                            'default_branch',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError message={errors.default_branch} />
                             </div>
 
                             <div className="flex items-center gap-3 pt-2">

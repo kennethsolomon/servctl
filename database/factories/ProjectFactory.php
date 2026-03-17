@@ -19,8 +19,6 @@ final class ProjectFactory extends Factory
             'user_id' => User::factory(),
             'name' => fake()->words(2, true),
             'description' => fake()->optional()->sentence(),
-            'repository' => fake()->optional()->url(),
-            'default_branch' => 'main',
             'status' => 'active',
         ];
     }

@@ -165,14 +165,6 @@ export default function ProjectsIndex({ projects }: { projects: Project[] }) {
                                             )}
                                         </div>
 
-                                        {project.repository && (
-                                            <p className="mt-2 truncate font-mono text-xs text-muted-foreground">
-                                                {project.repository.replace(
-                                                    /^https?:\/\//,
-                                                    '',
-                                                )}
-                                            </p>
-                                        )}
                                     </CardContent>
                                 </Card>
                             </Link>
