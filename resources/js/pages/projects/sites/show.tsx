@@ -162,6 +162,13 @@ function toBadgeVariant(status: string): BadgeVariant {
     return badgeVariantMap[status] ?? 'inactive';
 }
 
+const deploymentDotMap: Record<string, DotStatus> = {
+    success: 'active',
+    failed: 'failed',
+    pending: 'pending',
+    running: 'provisioning',
+};
+
 function formatDuration(seconds: number | null): string {
     if (seconds == null) {
         return '-';
@@ -722,7 +729,9 @@ export default function SiteShow({
                                         <TableCell>
                                             <StatusDot
                                                 status={
-                                                    deployment.status as DotStatus
+                                                    deploymentDotMap[
+                                                        deployment.status
+                                                    ] ?? 'inactive'
                                                 }
                                             />
                                         </TableCell>

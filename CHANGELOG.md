@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Deploy job aborts on command failure** — `DeploySite` now checks SSH exit codes after clone, build, and post-deploy commands; aborts before symlink swap on failure, preventing broken releases from going live
+- **Auto-install pm2 for Node-based sites** — deploys for Next.js, Nuxt, and Node.js sites automatically install pm2 globally if not present on the server
+- **Blank deployment StatusDot** — fixed missing status-to-dot mapping on site deployment tables (`success` → `active`, `running` → `provisioning`)
 - **Waitlist registration atomicity** — `User::create()` and invite `redeemed_at` update wrapped in `DB::transaction()`, preventing partial state if save fails after user creation
 
 ### Changed
