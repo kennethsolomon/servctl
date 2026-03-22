@@ -6,11 +6,12 @@ namespace App\Actions;
 
 use App\Models\Server;
 use App\Services\SshService;
+use Throwable;
 
-class RebootServer
+final readonly class RebootServer
 {
     public function __construct(
-        private readonly SshService $sshService,
+        private SshService $sshService,
     ) {}
 
     public function handle(Server $server): void
@@ -20,13 +21,13 @@ class RebootServer
         if ($ssh) {
             try {
                 $ssh->exec('sudo reboot');
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // SSH disconnect during reboot is expected
             }
 
             try {
                 $ssh->disconnect();
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // Connection may already be closed
             }
         }

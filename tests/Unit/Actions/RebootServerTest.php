@@ -20,9 +20,9 @@ final class RebootServerTest extends TestCase
 
     private function mockSshService(?SSH2 $ssh): void
     {
-        $mock = Mockery::mock(SshService::class);
-        $mock->shouldReceive('connectToServer')->andReturn($ssh);
-        $this->instance(SshService::class, $mock);
+        $this->mock(SshService::class, function (Mockery\MockInterface $mock) use ($ssh): void {
+            $mock->shouldReceive('connectToServer')->andReturn($ssh);
+        });
     }
 
     public function test_it_sends_sudo_reboot_via_ssh(): void
@@ -42,8 +42,8 @@ final class RebootServerTest extends TestCase
 
         app(RebootServer::class)->handle($server);
 
-        // If we got here without exception, the command was sent
-        $this->assertTrue(true);
+        $server->refresh();
+        $this->assertEquals('offline', $server->status);
     }
 
     public function test_it_marks_server_as_offline_after_reboot(): void
