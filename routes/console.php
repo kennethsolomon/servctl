@@ -12,3 +12,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('metrics:collect')->everyMinute();
 Schedule::command('services:check')->everyFiveMinutes();
+Schedule::command('servers:sync-status')->everyFiveMinutes();

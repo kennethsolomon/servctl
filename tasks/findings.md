@@ -2,6 +2,36 @@
 
 ---
 
+## Hotfix: Server Status Not Syncing (2026-03-22)
+
+### Problem
+
+Two bugs with server status detection:
+1. **Offline detection was missing** — `CheckServiceStatus` silently returned `[]` when SSH failed, never updating server status. Fixed: now transitions `active` → `offline` on SSH failure.
+2. **Coming back online is broken** — `CheckAllServices` only queries `Server::where('status', 'active')`. Once a server is `offline`, it's never checked again. The server is stuck offline forever even after restarting in Vultr.
+
+Additionally, the server is BYOV (provider/provider_id are null), so provider API sync doesn't apply — SSH connectivity is the only detection mechanism.
+
+### Key Decisions
+
+- Background scheduler (`services:check`) must also check `offline` servers so they can auto-recover
+- Manual "Refresh Status" button should be available on the server show page when the server is offline (existing `refreshServices` endpoint already calls `CheckServiceStatus` which transitions `offline` → `active`)
+- No blocking API/SSH calls on page load — status syncs happen via background scheduler or manual button click
+- Provider API sync (`SyncServerStatus` + `SyncAllServerStatuses`) kept for future provider-managed servers
+
+### Chosen Approach: B — Expand query + manual refresh button
+
+**Backend:**
+- `CheckAllServices` query: change `where('status', 'active')` to `whereIn('status', ['active', 'offline'])`
+
+**Frontend:**
+- Server show page: make "Refresh Services" button visible/available when server is offline (it may currently be hidden or non-functional for offline servers)
+
+### Open Questions
+- None
+
+---
+
 ## Phase 20: Simplify Project Creation + Fix Template Detection (2026-03-17)
 
 ### Problem

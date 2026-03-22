@@ -6,6 +6,30 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Hotfix: Server Status Not Recovering After Restart (2026-03-22)
+
+### Goal
+Fix offline servers never transitioning back to active — expand scheduled checks to include offline servers.
+
+#### Wave 1 (parallel)
+- [x] Backend: Change `CheckAllServices` query from `where('status', 'active')` to `whereIn('status', ['active', 'offline'])`
+- [x] Backend: Update `CheckAllServicesTest` to verify offline servers are included in the check
+
+#### Wave 2 (depends on Wave 1)
+- [x] Verify: Run test suite — all tests pass (1133 tests, 3455 assertions)
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `php artisan services:check` — reports checking both active and offline servers
+
+### Acceptance Criteria
+- Offline servers are re-checked every 5 minutes by the scheduler
+- When SSH reconnects, status transitions `offline` → `active` automatically
+- Existing Refresh button on server show page works for offline servers
+- No blocking calls on page load
+
+---
+
 ## Open Questions — Resolved
 
 | Question            | Decision                                        | Rationale                                                 |

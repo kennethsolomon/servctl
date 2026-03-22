@@ -16,7 +16,7 @@ final class CheckAllServices extends Command
 
     public function handle(CheckServiceStatus $checkServiceStatus): void
     {
-        $servers = Server::where('status', 'active')->get();
+        $servers = Server::whereIn('status', ['active', 'offline'])->get();
 
         foreach ($servers as $server) {
             $checkServiceStatus->handle($server);

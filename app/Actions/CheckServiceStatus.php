@@ -24,10 +24,17 @@ final readonly class CheckServiceStatus
         $ssh = $this->sshService->connectToServer($server, 15);
 
         if (! $ssh) {
+            if ($server->status === 'active') {
+                $server->update(['status' => 'offline']);
+            }
+
             return [];
         }
 
         try {
+            if ($server->status === 'offline') {
+                $server->update(['status' => 'active']);
+            }
 
             $services = [];
 
@@ -57,6 +64,10 @@ final readonly class CheckServiceStatus
 
             return $services;
         } catch (Throwable) {
+            if ($server->status === 'active') {
+                $server->update(['status' => 'offline']);
+            }
+
             return [];
         }
     }

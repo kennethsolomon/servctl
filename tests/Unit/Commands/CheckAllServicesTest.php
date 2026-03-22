@@ -13,10 +13,10 @@ final class CheckAllServicesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_checks_active_servers_only(): void
+    public function test_it_checks_active_and_offline_servers(): void
     {
         Server::factory()->create(['status' => 'active']);
-        Server::factory()->create(['status' => 'active']);
+        Server::factory()->create(['status' => 'offline']);
         Server::factory()->create(['status' => 'pending']);
 
         // CheckServiceStatus lazy-loads sshKey; allow it since servers have no keys
@@ -29,7 +29,7 @@ final class CheckAllServicesTest extends TestCase
         Model::preventLazyLoading(true);
     }
 
-    public function test_it_reports_zero_when_no_active_servers(): void
+    public function test_it_reports_zero_when_no_active_or_offline_servers(): void
     {
         Server::factory()->create(['status' => 'pending']);
 
