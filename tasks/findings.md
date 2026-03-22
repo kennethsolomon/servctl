@@ -102,6 +102,78 @@ Private repos are broken. The scan phase does an unauthenticated `git clone` (fa
 - `resources/js/pages/projects/sites/create.tsx` has a working `fetchRepos` pattern with `useEffect` + `useState` + fetch
 - `SourceProviderTest` already mocks GitHub API with `Http::fake()` — follow same pattern for branches endpoint
 - `DeploySiteHandleTest` mocks SSH with phpseclib3 — follow same pattern for token-in-URL tests
+
+---
+
+## Phase 22: Server Reboot + Offline Status Propagation (2026-03-22)
+
+### Problem
+
+Two issues:
+1. **Server reboot button is non-functional** — UI button exists in `servers/show.tsx:331-334` but has no onClick handler, no route, no controller method, no action class.
+2. **Offline status not propagated** — When a server goes offline, child resources (sites, databases, mail domains) still show "active". Users can attempt impossible actions (deploy, manage workers) on resources whose server is unreachable.
+
+### Key Decisions
+
+- **Reboot mechanism:** `sudo reboot` via SSH for all servers (simplest — works for BYOV and provider-managed)
+- **Immediate status update:** Reboot action marks server as `'offline'` immediately after sending the command (don't wait for 5-min poll)
+- **No migration needed:** Child resource status is computed at read time, not stored
+- **Auto-recovery:** `CheckServiceStatus` (runs every 5 min) already transitions `offline` → `active` when SSH reconnects — children automatically reflect this since they compute from server status
+- **UI behavior:** Disable action buttons (deploy, manage workers, etc.) when server is offline
+
+### Chosen Approach: C — Computed Status (No DB Writes on Children)
+
+**Backend:**
+- New `RebootServer` action: connects via SSH, sends `sudo reboot`, immediately marks server status as `'offline'`
+- New route: `POST /servers/{server}/reboot` in `routes/web.php`
+- New controller method: `ServerController::reboot()` — authorize via policy, call action, flash message, redirect back
+- Add computed `is_server_online` accessor/attribute to Site, Database, MailDomain models (checks `$this->server->status === 'active'`)
+- Activity logging: `LogActivity::log('server.rebooted', $server)`
+
+**Frontend:**
+- Wire reboot button onClick → POST to reboot route (with loading state)
+- Add confirmation modal before reboot (reuse existing ConfirmModal)
+- Pass `server.status` to child resource pages via Inertia props (already available via relationships)
+- Disable action buttons (deploy, manage workers, start/stop scheduler, etc.) when `server.status !== 'active'`
+- Show "Server offline" banner/badge on site/database/mail pages when server is down
+
+**No changes needed:**
+- No migration (computed status, not stored)
+- No changes to `CheckServiceStatus` (already handles offline → active recovery)
+- No changes to `CheckAllServices` (already queries `['active', 'offline']` servers)
+
+### Existing Code to Leverage
+- `SshService::connectToServer()` — SSH connection infrastructure ready
+- `TestServerConnection` action — pattern for SSH-based actions with error handling
+- `CheckServiceStatus` — already handles offline detection and recovery
+- `ConfirmModal` component — reusable for reboot confirmation
+- `ServiceStatusUpdated` event — broadcasts server status changes to frontend
+- `LogActivity::log('server.rebooted', $server)` — already referenced in test expectations
+
+### Frontend Design Spec
+
+**Reboot button (server show page):**
+- Wrap in ConfirmModal (destructive variant, red confirm button)
+- Modal: "Reboot server" / "This will immediately reboot the server. All running processes will be interrupted."
+- Loading state with spinner while request in flight
+- Disabled when server is offline (can't SSH to offline server)
+
+**Server Offline Banner (all child pages):**
+- Red alert: `border-red-500/30 bg-red-500/10` with WifiOff icon
+- Text: "Server is offline — actions that require SSH are disabled."
+- Appears on: server show, site show, database show, mail show-domain, deployment show
+
+**Disabled buttons when server offline:**
+- Server show: Reboot, Terminal disabled. Refresh Services + Delete stay enabled.
+- Site show: Deploy Now, Provision, Start/Stop Worker, Enable/Disable Scheduler, Check DNS, Enable SSL disabled. Delete Site stays enabled.
+- Database show: Backup, Create User, Reset Password, Restore disabled. Delete Database stays enabled.
+- Mail show-domain: Toggle Spam/Webmail, Add/Delete Mailbox/Alias, Regenerate DKIM disabled. Delete Domain, Verify DNS, Update Mode stay enabled.
+- Deployment show: Rollback disabled.
+
+**Sites list on server show:** When server offline, site status dots show as `offline` (computed, not stored).
+
+### Open Questions
+- None
 - Token is already encrypted in `SourceProvider` model via Laravel `encrypted` cast
 
 ### Security Constraints

@@ -1,13 +1,13 @@
-# Workflow Status — Phase 17: Delete Site + Reusable Confirm Modal
+# Workflow Status — Phase 22: Server Reboot + Offline Status Propagation
 
 | #   | Step         | Command                 | Status     | Notes                          |
 | --- | ------------ | ----------------------- | ---------- | ------------------------------ |
-| 1   | Read Todo    | read `tasks/todo.md`    | done       | Phase 12 already done; Phase 15 impl complete — needs gates |
+| 1   | Read Todo    | read `tasks/todo.md`    | done       | Phase 22 new task              |
 | 2   | Read Lessons | read `tasks/lessons.md` | done       | Write tests alongside new code |
-| 3   | Explore      | `/brainstorm`           | done       | Phase 12 already implemented; skipped |
-| 4   | Design       | `/frontend-design`      | not yet    |                                |
-| 5   | Plan         | `/write-plan`           | not yet    |                                |
-| 6   | Branch       | `/branch`               | not yet    |                                |
+| 3   | Explore      | `/brainstorm`           | done       | Approach C chosen — computed status, no migration |
+| 4   | Design       | `/frontend-design`      | done       | Reboot modal + offline banner + disabled states spec |
+| 5   | Plan         | `/write-plan`           | done       | 3 waves, 12 tasks, approved |
+| 6   | Branch       | `/branch`               | >> next << |                                |
 | 7   | Migrate      | `/schema-migrate`       | not yet    |                                |
 | 8   | Write Tests  | `/write-tests`          | not yet    |                                |
 | 9   | Implement    | `/execute-plan`         | not yet    |                                |
