@@ -224,33 +224,35 @@ export default function ProjectShow({
                                               : 'inactive';
 
                                     return (
-                                    <TableRow
-                                        key={site.id}
-                                        className="cursor-pointer"
-                                        onClick={() =>
-                                            router.visit(
-                                                `/projects/${project.id}/sites/${site.id}`,
-                                            )
-                                        }
-                                    >
-                                        <TableCell>
-                                            <StatusDot
-                                                status={siteStatus as Status}
-                                            />
-                                        </TableCell>
-                                        <TableCell className="font-medium">
-                                            {site.url}
-                                        </TableCell>
-                                        <TableCell className="font-mono text-muted-foreground">
-                                            {site.server.name}
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground">
-                                            {site.type}
-                                        </TableCell>
-                                        <TableCell className="font-mono text-muted-foreground">
-                                            {site.branch ?? '-'}
-                                        </TableCell>
-                                    </TableRow>
+                                        <TableRow
+                                            key={site.id}
+                                            className="cursor-pointer"
+                                            onClick={() =>
+                                                router.visit(
+                                                    `/projects/${project.id}/sites/${site.id}`,
+                                                )
+                                            }
+                                        >
+                                            <TableCell>
+                                                <StatusDot
+                                                    status={
+                                                        siteStatus as Status
+                                                    }
+                                                />
+                                            </TableCell>
+                                            <TableCell className="font-medium">
+                                                {site.url}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-muted-foreground">
+                                                {site.server.name}
+                                            </TableCell>
+                                            <TableCell className="text-muted-foreground">
+                                                {site.type}
+                                            </TableCell>
+                                            <TableCell className="font-mono text-muted-foreground">
+                                                {site.branch ?? '-'}
+                                            </TableCell>
+                                        </TableRow>
                                     );
                                 })}
                             </TableBody>
@@ -363,39 +365,41 @@ export default function ProjectShow({
                                               : 'inactive';
 
                                     return (
-                                    <div
-                                        key={db.id}
-                                        className="flex cursor-pointer items-center gap-3 border-b border-border px-6 py-3 last:border-0 hover:bg-muted/50"
-                                        onClick={() =>
-                                            router.visit(
-                                                `/projects/${project.id}/databases/${db.id}`,
-                                            )
-                                        }
-                                    >
-                                        <StatusDot
-                                            status={dbStatus as Status}
-                                        />
-                                        <div className="min-w-0 flex-1">
-                                            <p className="font-mono text-sm font-medium">
-                                                {db.name}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {db.type} on {db.server.name}
-                                                {db.linked_site && (
-                                                    <>
-                                                        {' '}
-                                                        &middot; linked to{' '}
-                                                        <span className="text-blue-400">
-                                                            {
-                                                                db.linked_site
-                                                                    .domain
-                                                            }
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </p>
+                                        <div
+                                            key={db.id}
+                                            className="flex cursor-pointer items-center gap-3 border-b border-border px-6 py-3 last:border-0 hover:bg-muted/50"
+                                            onClick={() =>
+                                                router.visit(
+                                                    `/projects/${project.id}/databases/${db.id}`,
+                                                )
+                                            }
+                                        >
+                                            <StatusDot
+                                                status={dbStatus as Status}
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="font-mono text-sm font-medium">
+                                                    {db.name}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {db.type} on{' '}
+                                                    {db.server.name}
+                                                    {db.linked_site && (
+                                                        <>
+                                                            {' '}
+                                                            &middot; linked to{' '}
+                                                            <span className="text-blue-400">
+                                                                {
+                                                                    db
+                                                                        .linked_site
+                                                                        .domain
+                                                                }
+                                                            </span>
+                                                        </>
+                                                    )}
+                                                </p>
+                                            </div>
                                         </div>
-                                    </div>
                                     );
                                 })
                             )}
