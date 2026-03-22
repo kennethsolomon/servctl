@@ -13,6 +13,7 @@ import {
     ShieldCheck,
     Square,
     Trash2,
+    WifiOff,
     Wrench,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
@@ -51,6 +52,7 @@ type Server = {
     id: number;
     name: string;
     ip: string;
+    status: string;
 };
 
 type LinkedDatabase = {
@@ -156,6 +158,7 @@ export default function SiteShow({
 
     const hasCustomDomain = site.domain && !isIpAddress(site.domain);
     const siteLabel = hasCustomDomain ? site.domain : `${site.server.ip} (IP)`;
+    const isServerOffline = site.server.status === 'offline';
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
@@ -257,6 +260,7 @@ export default function SiteShow({
                                 <Button
                                     variant="outline"
                                     size="sm"
+                                    disabled={isServerOffline}
                                     onClick={handleProvision}
                                 >
                                     <Settings className="mr-2 h-4 w-4" />
@@ -266,6 +270,7 @@ export default function SiteShow({
                             <Button
                                 variant="outline"
                                 size="sm"
+                                disabled={isServerOffline}
                                 onClick={handleDeploy}
                             >
                                 <Rocket className="mr-2 h-4 w-4" />
@@ -278,6 +283,13 @@ export default function SiteShow({
                 {flash?.message && (
                     <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         {flash.message}
+                    </div>
+                )}
+
+                {isServerOffline && (
+                    <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        <WifiOff className="h-4 w-4 shrink-0" />
+                        Server is offline — actions that require SSH are disabled.
                     </div>
                 )}
 
@@ -359,6 +371,7 @@ export default function SiteShow({
                                     <Button
                                         variant="outline"
                                         size="sm"
+                                        disabled={isServerOffline}
                                         onClick={handleCheckDns}
                                     >
                                         <ShieldCheck className="mr-2 h-4 w-4" />
@@ -396,6 +409,7 @@ export default function SiteShow({
                                             <Button
                                                 variant="outline"
                                                 size="sm"
+                                                disabled={isServerOffline}
                                                 onClick={handleRequestSsl}
                                             >
                                                 <Lock className="mr-2 h-4 w-4" />
@@ -758,6 +772,7 @@ export default function SiteShow({
                                     <Button
                                         variant="outline"
                                         size="sm"
+                                        disabled={isServerOffline}
                                         onClick={handleStopWorker}
                                     >
                                         <Square className="mr-2 h-4 w-4" />
@@ -767,6 +782,7 @@ export default function SiteShow({
                                     <Button
                                         variant="outline"
                                         size="sm"
+                                        disabled={isServerOffline}
                                         onClick={handleStartWorker}
                                     >
                                         <Play className="mr-2 h-4 w-4" />
@@ -803,6 +819,7 @@ export default function SiteShow({
                                     <Button
                                         variant="outline"
                                         size="sm"
+                                        disabled={isServerOffline}
                                         onClick={handleDisableScheduler}
                                     >
                                         <Square className="mr-2 h-4 w-4" />
@@ -812,6 +829,7 @@ export default function SiteShow({
                                     <Button
                                         variant="outline"
                                         size="sm"
+                                        disabled={isServerOffline}
                                         onClick={handleEnableScheduler}
                                     >
                                         <Play className="mr-2 h-4 w-4" />

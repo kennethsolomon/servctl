@@ -12,6 +12,7 @@ import {
     Terminal,
     Trash2,
     Wifi,
+    WifiOff,
     Play,
 } from 'lucide-react';
 import Pusher from 'pusher-js';
@@ -95,6 +96,7 @@ export default function ServerShow({ server }: { server: Server }) {
         message: string;
     } | null>(null);
     const [bootstrapping, setBootstrapping] = useState(false);
+    const [rebooting, setRebooting] = useState(false);
     const [refreshingServices, setRefreshingServices] = useState(false);
     const [echoServices, setEchoServices] = useState<Service[] | null>(null);
     const [bootstrapLines, setBootstrapLines] = useState<string[]>([]);
@@ -236,6 +238,17 @@ export default function ServerShow({ server }: { server: Server }) {
         );
     }
 
+    function handleReboot() {
+        setRebooting(true);
+        router.post(
+            `/servers/${server.id}/reboot`,
+            {},
+            {
+                onFinish: () => setRebooting(false),
+            },
+        );
+    }
+
     function handleRefreshServices() {
         setRefreshingServices(true);
         router.post(
@@ -264,6 +277,8 @@ export default function ServerShow({ server }: { server: Server }) {
         'inactive',
         'provisioning',
     ]);
+
+    const isServerOffline = server.status === 'offline';
 
     const cpuUsage = server.cpu_usage ?? 0;
     const ramUsage = server.ram_usage ?? 0;
@@ -324,14 +339,32 @@ export default function ServerShow({ server }: { server: Server }) {
                             onClick={() =>
                                 router.visit(`/servers/${server.id}/terminal`)
                             }
+                            disabled={isServerOffline}
                         >
                             <Terminal className="mr-2 h-4 w-4" />
                             Terminal
                         </Button>
-                        <Button variant="outline" size="sm">
-                            <RotateCw className="mr-2 h-4 w-4" />
-                            Reboot
-                        </Button>
+                        <ConfirmModal
+                            title="Reboot server"
+                            description="This will immediately reboot the server. All running processes will be interrupted. Sites and services will be unavailable until the server comes back online."
+                            confirmLabel="Reboot server"
+                            variant="destructive"
+                            trigger={
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isServerOffline || rebooting}
+                                >
+                                    {rebooting ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <RotateCw className="mr-2 h-4 w-4" />
+                                    )}
+                                    Reboot
+                                </Button>
+                            }
+                            onConfirm={handleReboot}
+                        />
                         <ConfirmModal
                             title="Delete server"
                             description="This action cannot be undone. All associated data will be removed."
@@ -355,6 +388,13 @@ export default function ServerShow({ server }: { server: Server }) {
                         className={`rounded-md border p-3 text-sm ${connectionResult.success ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'}`}
                     >
                         {connectionResult.message}
+                    </div>
+                )}
+
+                {isServerOffline && (
+                    <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        <WifiOff className="h-4 w-4 shrink-0" />
+                        Server is offline — actions that require SSH are disabled. The server status will automatically update when connectivity is restored.
                     </div>
                 )}
 
@@ -519,23 +559,26 @@ export default function ServerShow({ server }: { server: Server }) {
                                     No sites deployed on this server.
                                 </p>
                             )}
-                            {server.sites.map((site) => (
-                                <div
-                                    key={site.id}
-                                    className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0"
-                                >
-                                    <StatusDot
-                                        status={
-                                            (validStatuses.has(site.status)
-                                                ? site.status
-                                                : 'inactive') as Status
-                                        }
-                                    />
-                                    <span className="text-sm font-medium">
-                                        {site.domain}
-                                    </span>
-                                </div>
-                            ))}
+                            {server.sites.map((site) => {
+                                const siteStatus = isServerOffline
+                                    ? 'offline'
+                                    : (validStatuses.has(site.status)
+                                          ? site.status
+                                          : 'inactive');
+                                return (
+                                    <div
+                                        key={site.id}
+                                        className="flex items-center gap-3 border-b border-border px-6 py-3 last:border-0"
+                                    >
+                                        <StatusDot
+                                            status={siteStatus as Status}
+                                        />
+                                        <span className="text-sm font-medium">
+                                            {site.domain}
+                                        </span>
+                                    </div>
+                                );
+                            })}
                         </CardContent>
                     </Card>
                 </div>

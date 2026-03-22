@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import Echo from 'laravel-echo';
-import { Loader2, RotateCcw } from 'lucide-react';
+import { Loader2, RotateCcw, WifiOff } from 'lucide-react';
 import Pusher from 'pusher-js';
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
@@ -23,6 +23,7 @@ type Server = {
     id: number;
     name: string;
     ip: string;
+    status: string;
 };
 
 type Site = {
@@ -81,6 +82,7 @@ export default function DeploymentShow({
     const [streamedLines, setStreamedLines] = useState<string[]>([]);
     const [currentStatus, setCurrentStatus] = useState(deployment.status);
     const terminalRef = useRef<HTMLDivElement>(null);
+    const isServerOffline = site.server.status === 'offline';
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
@@ -148,6 +150,12 @@ export default function DeploymentShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Deploy #${deployment.id}`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
+                {isServerOffline && (
+                    <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        <WifiOff className="h-4 w-4 shrink-0" />
+                        Server is offline — actions that require SSH are disabled.
+                    </div>
+                )}
                 <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
                     <div className="flex items-center gap-3">
                         <h1 className="text-3xl font-bold tracking-tight">
@@ -169,7 +177,7 @@ export default function DeploymentShow({
                             confirmLabel="Rollback"
                             variant="destructive"
                             trigger={
-                                <Button variant="outline" size="sm">
+                                <Button variant="outline" size="sm" disabled={isServerOffline}>
                                     <RotateCcw className="mr-2 h-4 w-4" />
                                     Rollback
                                 </Button>

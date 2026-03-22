@@ -6,6 +6,52 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Phase 22: Server Reboot + Offline Status Propagation (2026-03-22)
+
+### Goal
+Make the server reboot button functional and propagate offline status to child resources (sites, databases, mail domains) so users see accurate status and can't attempt impossible SSH actions on offline servers.
+
+### Wave 1 — Backend: RebootServer Action (no dependencies)
+- [x] 1.1 Create `app/Actions/RebootServer.php` — connects via SSH, sends `sudo reboot`, marks server status `'offline'`, logs `'server.rebooted'` activity
+- [x] 1.2 Add `POST /servers/{server}/reboot` route in `routes/web.php`
+- [x] 1.3 Add `ServerController::reboot()` method — authorize via ServerPolicy, call RebootServer action, flash message, redirect back
+
+### Wave 2 — Frontend: Reboot Button Wiring (depends on Wave 1)
+- [x] 2.1 Wire reboot button in `servers/show.tsx` — `handleReboot()` function with `router.post()`, loading state (spinner replacing RotateCw icon)
+- [x] 2.2 Wrap reboot button in ConfirmModal (destructive variant): title "Reboot server", description about interruption, confirm label "Reboot server"
+- [x] 2.3 Disable Reboot + Terminal buttons when `server.status === 'offline'`
+
+### Wave 3 — Frontend: Offline Banner + Disabled States (parallel with Wave 2)
+- [x] 3.1 Add server offline banner to `servers/show.tsx` — red alert with WifiOff icon, shown when `server.status === 'offline'`
+- [x] 3.2 Server show: site status dots show as `'offline'` when server is offline (computed in JSX, not stored)
+- [x] 3.3 Add server offline banner + disable SSH-dependent buttons in `sites/show.tsx` — Deploy Now, Provision, Start/Stop Worker, Enable/Disable Scheduler, Check DNS, Enable SSL
+- [x] 3.4 Add server offline banner + disable SSH-dependent buttons in `databases/show.tsx` — Backup, Create User, Reset Password, Restore
+- [x] 3.5 Add server offline banner + disable SSH-dependent buttons in `mail/show-domain.tsx` — Toggle Spam/Webmail, Add/Delete Mailbox/Alias, Regenerate DKIM
+- [x] 3.6 Add server offline banner + disable Rollback in `deployments/show.tsx`
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `npx vitest run` — all frontend tests pass
+- Manual: click Reboot on an active server → confirmation modal appears → confirm → server transitions to offline → banner appears → child page buttons disabled
+- Manual: after server comes back online (or simulate via `services:check`) → status returns to active → buttons re-enabled
+
+### Acceptance Criteria
+- [x] Reboot button sends `sudo reboot` via SSH and immediately marks server offline
+- [x] ConfirmModal appears before reboot executes
+- [x] Reboot + Terminal buttons disabled when server is offline
+- [x] Red "Server offline" banner appears on server show, site show, database show, mail show-domain, and deployment show pages
+- [x] All SSH-dependent action buttons disabled on child pages when server is offline
+- [x] Sites on server show page display offline status dots when server is offline
+- [x] Auto-recovery works: when server comes back online via CheckServiceStatus, all pages reflect active status again
+- [x] Activity log records `server.rebooted` event
+- [x] Delete buttons remain enabled on all pages (local DB operations)
+
+### Risks/Unknowns
+- SSH `sudo reboot` may disconnect before the command response arrives — RebootServer action must handle SSH disconnect gracefully (not treat it as an error)
+- 30-second polling on server show page will pick up status change; no extra WebSocket work needed
+
+---
+
 ## Hotfix: Server Status Not Recovering After Restart (2026-03-22)
 
 ### Goal

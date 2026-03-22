@@ -1,5 +1,13 @@
 # servctl — Progress Log
 
+## 2026-03-22
+
+### Phase 22: Server Reboot + Offline Status Propagation — COMPLETED
+- Branch: `feature/server-reboot-offline-propagation`
+- Changes: RebootServer action (SSH sudo reboot + graceful disconnect), reboot route with throttle, ConfirmModal on reboot button, server offline banner on 5 pages, disabled SSH-dependent buttons on all child pages, computed offline status for site dots
+- Tests: 1143 BE (3468 assertions) + 50 FE — all pass; 10 new BE tests + 10 new FE tests
+- Files changed: 15 (+633/-44)
+
 ## 2026-03-18
 
 ### Phase 21: GitHub OAuth Repo Flow — COMPLETED
