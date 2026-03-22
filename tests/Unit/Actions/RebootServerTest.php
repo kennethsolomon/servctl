@@ -108,6 +108,25 @@ final class RebootServerTest extends TestCase
         $this->assertEquals('offline', $server->status);
     }
 
+    public function test_it_handles_disconnect_throw_gracefully(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->andReturn('');
+        $mockSsh->shouldReceive('disconnect')
+            ->andThrow(new \RuntimeException('Connection reset'));
+
+        $this->mockSshService($mockSsh);
+
+        app(RebootServer::class)->handle($server);
+
+        $server->refresh();
+        $this->assertEquals('offline', $server->status);
+    }
+
     public function test_it_marks_server_offline_when_ssh_connection_fails(): void
     {
         $user = User::factory()->create();
