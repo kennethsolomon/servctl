@@ -21,6 +21,7 @@ type Server = {
     id: number;
     name: string;
     ip: string;
+    status: string;
 };
 
 type Site = {
@@ -214,7 +215,15 @@ export default function ProjectShow({
                                         </TableCell>
                                     </TableRow>
                                 )}
-                                {sites.map((site) => (
+                                {sites.map((site) => {
+                                    const siteStatus =
+                                        site.server?.status === 'offline'
+                                            ? 'offline'
+                                            : validStatuses.has(site.status)
+                                              ? site.status
+                                              : 'inactive';
+
+                                    return (
                                     <TableRow
                                         key={site.id}
                                         className="cursor-pointer"
@@ -226,13 +235,7 @@ export default function ProjectShow({
                                     >
                                         <TableCell>
                                             <StatusDot
-                                                status={
-                                                    (validStatuses.has(
-                                                        site.status,
-                                                    )
-                                                        ? site.status
-                                                        : 'inactive') as Status
-                                                }
+                                                status={siteStatus as Status}
                                             />
                                         </TableCell>
                                         <TableCell className="font-medium">
@@ -248,7 +251,8 @@ export default function ProjectShow({
                                             {site.branch ?? '-'}
                                         </TableCell>
                                     </TableRow>
-                                ))}
+                                    );
+                                })}
                             </TableBody>
                         </Table>
                     </CardContent>
@@ -350,7 +354,15 @@ export default function ProjectShow({
                                     No databases yet.
                                 </div>
                             ) : (
-                                databases.map((db) => (
+                                databases.map((db) => {
+                                    const dbStatus =
+                                        db.server?.status === 'offline'
+                                            ? 'offline'
+                                            : validStatuses.has(db.status)
+                                              ? db.status
+                                              : 'inactive';
+
+                                    return (
                                     <div
                                         key={db.id}
                                         className="flex cursor-pointer items-center gap-3 border-b border-border px-6 py-3 last:border-0 hover:bg-muted/50"
@@ -361,11 +373,7 @@ export default function ProjectShow({
                                         }
                                     >
                                         <StatusDot
-                                            status={
-                                                (validStatuses.has(db.status)
-                                                    ? db.status
-                                                    : 'inactive') as Status
-                                            }
+                                            status={dbStatus as Status}
                                         />
                                         <div className="min-w-0 flex-1">
                                             <p className="font-mono text-sm font-medium">
@@ -388,7 +396,8 @@ export default function ProjectShow({
                                             </p>
                                         </div>
                                     </div>
-                                ))
+                                    );
+                                })
                             )}
                         </CardContent>
                     </Card>

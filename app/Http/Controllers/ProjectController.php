@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\Deployment;
 use App\Models\Project;
+use App\Models\Server;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +27,11 @@ final class ProjectController extends Controller
                     $project->sites()->select('id')
                 )->latest()->first();
 
+                $hasOfflineServer = Server::whereIn(
+                    'id',
+                    $project->sites()->select('server_id')
+                )->where('status', 'offline')->exists();
+
                 return [
                     'id' => $project->id,
                     'name' => $project->name,
@@ -33,6 +39,7 @@ final class ProjectController extends Controller
                     'status' => $project->status,
                     'sites_count' => $project->sites_count,
                     'databases_count' => $project->databases_count,
+                    'has_offline_server' => $hasOfflineServer,
                     'latest_deployment' => $latestDeployment ? [
                         'status' => $latestDeployment->status,
                         'deployed_at' => $latestDeployment->deployed_at,
