@@ -1,5 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Download, KeyRound, Link2, RotateCcw, Trash2 } from 'lucide-react';
+import { Download, KeyRound, Link2, RotateCcw, Trash2, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
@@ -38,6 +38,7 @@ type Server = {
     id: number;
     name: string;
     ip: string;
+    status: string;
 };
 
 type DatabaseUser = {
@@ -109,6 +110,7 @@ export default function DatabaseShow({
     sites: Site[];
 }) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
+    const isServerOffline = database.server.status === 'offline';
     const [resetUserId, setResetUserId] = useState<number | null>(null);
     const [linkSiteOpen, setLinkSiteOpen] = useState(false);
 
@@ -216,6 +218,7 @@ export default function DatabaseShow({
                             variant="outline"
                             size="sm"
                             onClick={handleBackup}
+                            disabled={isServerOffline}
                         >
                             <Download className="mr-2 h-4 w-4" />
                             Backup
@@ -238,6 +241,13 @@ export default function DatabaseShow({
                 {flash?.message && (
                     <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         {flash.message}
+                    </div>
+                )}
+
+                {isServerOffline && (
+                    <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        <WifiOff className="h-4 w-4 shrink-0" />
+                        Server is offline — actions that require SSH are disabled.
                     </div>
                 )}
 
@@ -299,6 +309,7 @@ export default function DatabaseShow({
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
+                                                    disabled={isServerOffline}
                                                     onClick={() =>
                                                         setResetUserId(user.id)
                                                     }
@@ -384,7 +395,7 @@ export default function DatabaseShow({
                                 </div>
                                 <Button
                                     type="submit"
-                                    disabled={userForm.processing}
+                                    disabled={userForm.processing || isServerOffline}
                                 >
                                     Create User
                                 </Button>
@@ -402,6 +413,7 @@ export default function DatabaseShow({
                             variant="outline"
                             size="sm"
                             onClick={handleBackup}
+                            disabled={isServerOffline}
                         >
                             <Download className="mr-2 h-4 w-4" />
                             Backup Now
@@ -472,6 +484,7 @@ export default function DatabaseShow({
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
+                                                            disabled={isServerOffline}
                                                         >
                                                             <RotateCcw className="mr-1 h-4 w-4" />
                                                             Restore
@@ -530,7 +543,7 @@ export default function DatabaseShow({
                             </Button>
                             <Button
                                 type="submit"
-                                disabled={resetForm.processing}
+                                disabled={resetForm.processing || isServerOffline}
                             >
                                 Update Password
                             </Button>

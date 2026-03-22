@@ -12,22 +12,22 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 Make the server reboot button functional and propagate offline status to child resources (sites, databases, mail domains) so users see accurate status and can't attempt impossible SSH actions on offline servers.
 
 ### Wave 1 — Backend: RebootServer Action (no dependencies)
-- [ ] 1.1 Create `app/Actions/RebootServer.php` — connects via SSH, sends `sudo reboot`, marks server status `'offline'`, logs `'server.rebooted'` activity
-- [ ] 1.2 Add `POST /servers/{server}/reboot` route in `routes/web.php`
-- [ ] 1.3 Add `ServerController::reboot()` method — authorize via ServerPolicy, call RebootServer action, flash message, redirect back
+- [x] 1.1 Create `app/Actions/RebootServer.php` — connects via SSH, sends `sudo reboot`, marks server status `'offline'`, logs `'server.rebooted'` activity
+- [x] 1.2 Add `POST /servers/{server}/reboot` route in `routes/web.php`
+- [x] 1.3 Add `ServerController::reboot()` method — authorize via ServerPolicy, call RebootServer action, flash message, redirect back
 
 ### Wave 2 — Frontend: Reboot Button Wiring (depends on Wave 1)
-- [ ] 2.1 Wire reboot button in `servers/show.tsx` — `handleReboot()` function with `router.post()`, loading state (spinner replacing RotateCw icon)
-- [ ] 2.2 Wrap reboot button in ConfirmModal (destructive variant): title "Reboot server", description about interruption, confirm label "Reboot server"
-- [ ] 2.3 Disable Reboot + Terminal buttons when `server.status === 'offline'`
+- [x] 2.1 Wire reboot button in `servers/show.tsx` — `handleReboot()` function with `router.post()`, loading state (spinner replacing RotateCw icon)
+- [x] 2.2 Wrap reboot button in ConfirmModal (destructive variant): title "Reboot server", description about interruption, confirm label "Reboot server"
+- [x] 2.3 Disable Reboot + Terminal buttons when `server.status === 'offline'`
 
 ### Wave 3 — Frontend: Offline Banner + Disabled States (parallel with Wave 2)
-- [ ] 3.1 Add server offline banner to `servers/show.tsx` — red alert with WifiOff icon, shown when `server.status === 'offline'`
-- [ ] 3.2 Server show: site status dots show as `'offline'` when server is offline (computed in JSX, not stored)
-- [ ] 3.3 Add server offline banner + disable SSH-dependent buttons in `sites/show.tsx` — Deploy Now, Provision, Start/Stop Worker, Enable/Disable Scheduler, Check DNS, Enable SSL
-- [ ] 3.4 Add server offline banner + disable SSH-dependent buttons in `databases/show.tsx` — Backup, Create User, Reset Password, Restore
-- [ ] 3.5 Add server offline banner + disable SSH-dependent buttons in `mail/show-domain.tsx` — Toggle Spam/Webmail, Add/Delete Mailbox/Alias, Regenerate DKIM
-- [ ] 3.6 Add server offline banner + disable Rollback in `deployments/show.tsx`
+- [x] 3.1 Add server offline banner to `servers/show.tsx` — red alert with WifiOff icon, shown when `server.status === 'offline'`
+- [x] 3.2 Server show: site status dots show as `'offline'` when server is offline (computed in JSX, not stored)
+- [x] 3.3 Add server offline banner + disable SSH-dependent buttons in `sites/show.tsx` — Deploy Now, Provision, Start/Stop Worker, Enable/Disable Scheduler, Check DNS, Enable SSL
+- [x] 3.4 Add server offline banner + disable SSH-dependent buttons in `databases/show.tsx` — Backup, Create User, Reset Password, Restore
+- [x] 3.5 Add server offline banner + disable SSH-dependent buttons in `mail/show-domain.tsx` — Toggle Spam/Webmail, Add/Delete Mailbox/Alias, Regenerate DKIM
+- [x] 3.6 Add server offline banner + disable Rollback in `deployments/show.tsx`
 
 ### Verification
 - `./vendor/bin/pest --compact` — all tests pass

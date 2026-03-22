@@ -415,6 +415,67 @@ final class ServerTest extends TestCase
         $response->assertForbidden();
     }
 
+    // ── reboot ──────────────────────────────────────────────────
+
+    public function test_reboot_redirects_with_flash_message(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->with('sudo reboot')->andReturn('');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh) {
+            $mock->shouldReceive('connectToServer')->andReturn($mockSsh);
+        });
+
+        $response = $this->actingAs($user)->post(route('servers.reboot', $server));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('flash.message', 'Server is rebooting.');
+    }
+
+    public function test_reboot_marks_server_offline(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->andReturn('');
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh) {
+            $mock->shouldReceive('connectToServer')->andReturn($mockSsh);
+        });
+
+        $this->actingAs($user)->post(route('servers.reboot', $server));
+
+        $this->assertDatabaseHas('servers', [
+            'id' => $server->id,
+            'status' => 'offline',
+        ]);
+    }
+
+    public function test_reboot_forbids_other_users_server(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('servers.reboot', $otherServer));
+
+        $response->assertForbidden();
+    }
+
+    public function test_reboot_requires_authentication(): void
+    {
+        $server = Server::factory()->create();
+
+        $response = $this->post(route('servers.reboot', $server));
+
+        $response->assertRedirect(route('login'));
+    }
+
     // ── terminal ─────────────────────────────────────────────────
 
     public function test_terminal_renders_inertia_page(): void

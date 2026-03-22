@@ -1,5 +1,19 @@
 # servctl — Progress Log
 
+## 2026-03-22
+
+### Phase 22: Server Reboot + Offline Status Propagation — IN PROGRESS
+- [Wave 1] Created `app/Actions/RebootServer.php` — SSH reboot with graceful disconnect handling, marks server offline, logs activity
+- [Wave 1] Added `POST /servers/{server}/reboot` route with 5/min throttle
+- [Wave 1] Added `ServerController::reboot()` with policy authorization
+- [Wave 2] Wired reboot button with `handleReboot()`, ConfirmModal, loading state
+- [Wave 2] Disabled Reboot + Terminal buttons when server offline
+- [Wave 3] Added server offline banner (WifiOff icon, red alert) to: servers/show, sites/show, databases/show, mail/show-domain, deployments/show
+- [Wave 3] Site status dots computed as 'offline' when server is offline
+- [Wave 3] Disabled SSH-dependent buttons on all child pages
+- Tests: 9 BE (5 unit + 4 feature) + 10 FE — all pass
+- Files changed: RebootServer.php (new), ServerController.php, web.php, servers/show.tsx, sites/show.tsx, databases/show.tsx, mail/show-domain.tsx, deployments/show.tsx, RebootServerTest.php (new), ServerTest.php, show.test.tsx (new)
+
 ## 2026-03-18
 
 ### Phase 21: GitHub OAuth Repo Flow — COMPLETED

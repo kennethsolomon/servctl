@@ -8,6 +8,7 @@ import {
     Shield,
     ShieldOff,
     Trash2,
+    WifiOff,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FormEvent } from 'react';
@@ -41,6 +42,7 @@ type Server = {
     id: number;
     name: string;
     ip: string;
+    status: string;
 };
 
 type Mailbox = {
@@ -104,6 +106,7 @@ export default function ShowMailDomain({
     const isProvisioning = mailDomain.status === 'provisioning';
     const canManageMail = !isNoneMode && isActive;
     const serverIp = mailDomain.server?.ip ?? 'YOUR_SERVER_IP';
+    const isServerOffline = mailDomain.server?.status === 'offline';
 
     // Check if anything is still provisioning
     const hasProvisioningMailbox = mailDomain.mailboxes.some(
@@ -212,6 +215,13 @@ export default function ShowMailDomain({
                 {flash?.message && (
                     <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         {flash.message}
+                    </div>
+                )}
+
+                {isServerOffline && (
+                    <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        <WifiOff className="h-4 w-4 shrink-0" />
+                        Server is offline — actions that require SSH are disabled.
                     </div>
                 )}
 
@@ -340,7 +350,7 @@ export default function ShowMailDomain({
                                         confirmLabel="Regenerate"
                                         variant="default"
                                         trigger={
-                                            <Button variant="ghost" size="sm">
+                                            <Button variant="ghost" size="sm" disabled={isServerOffline}>
                                                 <Key className="mr-2 h-3 w-3" />
                                                 Regenerate DKIM
                                             </Button>
@@ -480,6 +490,7 @@ export default function ShowMailDomain({
                                         }
                                         size="sm"
                                         onClick={handleToggleSpam}
+                                        disabled={isServerOffline}
                                     >
                                         {mailDomain.spam_filtering_enabled ? (
                                             <>
@@ -537,6 +548,7 @@ export default function ShowMailDomain({
                                         }
                                         size="sm"
                                         onClick={handleToggleWebmail}
+                                        disabled={isServerOffline}
                                     >
                                         {mailDomain.webmail_enabled
                                             ? 'Disable'
@@ -611,6 +623,7 @@ export default function ShowMailDomain({
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
+                                                            disabled={isServerOffline}
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
@@ -719,6 +732,7 @@ export default function ShowMailDomain({
                                         <LoadingButton
                                             type="submit"
                                             loading={mailboxForm.processing}
+                                            disabled={isServerOffline}
                                         >
                                             Add
                                         </LoadingButton>
@@ -785,6 +799,7 @@ export default function ShowMailDomain({
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
+                                                            disabled={isServerOffline}
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
@@ -862,6 +877,7 @@ export default function ShowMailDomain({
                                         <LoadingButton
                                             type="submit"
                                             loading={aliasForm.processing}
+                                            disabled={isServerOffline}
                                         >
                                             Add
                                         </LoadingButton>

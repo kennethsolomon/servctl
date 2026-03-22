@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\CheckServiceStatus;
 use App\Actions\GenerateSshKeyPair;
 use App\Actions\LogActivity;
+use App\Actions\RebootServer as RebootServerAction;
 use App\Actions\TestServerConnection;
 use App\Http\Requests\StoreServerRequest;
 use App\Jobs\BootstrapServer;
@@ -123,6 +124,15 @@ final class ServerController extends Controller
             ->get();
 
         return response()->json($metrics);
+    }
+
+    public function reboot(Server $server, RebootServerAction $rebootServer): RedirectResponse
+    {
+        $this->authorize('update', $server);
+
+        $rebootServer->handle($server);
+
+        return back()->with('flash', ['message' => 'Server is rebooting.']);
     }
 
     public function refreshServices(Server $server, CheckServiceStatus $checkServiceStatus): RedirectResponse
