@@ -513,3 +513,48 @@ None.
 | Medium   | 0    | 1                 |
 | Low      | 1    | 0                 |
 | **Total** | **1** | **2**            |
+
+---
+
+# Security Audit — 2026-03-23 (Phase 22: Server Reboot + Offline Status Propagation)
+
+**Scope:** Changed files on branch `feature/server-reboot-offline-propagation`
+**Stack:** Laravel 12 / PHP 8.4 / React 19 / TypeScript
+**Files audited:** 8 (3 PHP, 4 TSX, 1 route)
+
+## Critical (must fix before deploy)
+
+None.
+
+## High (fix before production)
+
+None.
+
+## Medium (should fix)
+
+None.
+
+## Low / Informational
+
+None.
+
+## Passed Checks
+
+- **OWASP A01 — Broken Access Control:** `ServerController::reboot()` calls `$this->authorize('update', $server)` via `ServerPolicy`, which validates `$user->id === $server->user_id`. Route model binding ensures server exists. Feature test confirms `assertForbidden()` for other users.
+- **OWASP A03 — Injection (Command):** `RebootServer::handle()` executes a hardcoded `sudo reboot` command — no user input is interpolated into the SSH command. No `escapeshellarg()` needed since the command string is static.
+- **OWASP A03 — Injection (XSS):** Frontend changes only add `disabled` props and a static banner string. No `dangerouslySetInnerHTML`. All JSX interpolation auto-escaped by React.
+- **OWASP A04 — Insecure Design:** Route has `throttle:5,1` middleware (5 requests/minute) preventing reboot abuse. UI requires ConfirmModal confirmation before executing. Server must be `active` to accept SSH connection.
+- **OWASP A05 — Security Misconfiguration:** No new environment variables, configs, or debug outputs added.
+- **OWASP A09 — Logging:** `LogActivity::log('server.rebooted', $server)` creates an audit trail for every reboot action with user ID, server ID, and timestamp.
+- **Data Protection:** No new PII handling, no new secrets, no new database fields. Status is computed at read time (no stored state changes on child resources).
+- **Error Handling:** SSH disconnect exceptions during reboot are caught gracefully — no stack traces leaked. Connection failures are handled without exposing internal details.
+
+## Summary
+
+| Severity | Open | Resolved this run |
+|----------|------|-------------------|
+| Critical | 0    | 0                 |
+| High     | 0    | 0                 |
+| Medium   | 0    | 0                 |
+| Low      | 0    | 0                 |
+| **Total** | **0** | **0**            |

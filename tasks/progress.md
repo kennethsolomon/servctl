@@ -2,17 +2,11 @@
 
 ## 2026-03-22
 
-### Phase 22: Server Reboot + Offline Status Propagation — IN PROGRESS
-- [Wave 1] Created `app/Actions/RebootServer.php` — SSH reboot with graceful disconnect handling, marks server offline, logs activity
-- [Wave 1] Added `POST /servers/{server}/reboot` route with 5/min throttle
-- [Wave 1] Added `ServerController::reboot()` with policy authorization
-- [Wave 2] Wired reboot button with `handleReboot()`, ConfirmModal, loading state
-- [Wave 2] Disabled Reboot + Terminal buttons when server offline
-- [Wave 3] Added server offline banner (WifiOff icon, red alert) to: servers/show, sites/show, databases/show, mail/show-domain, deployments/show
-- [Wave 3] Site status dots computed as 'offline' when server is offline
-- [Wave 3] Disabled SSH-dependent buttons on all child pages
-- Tests: 9 BE (5 unit + 4 feature) + 10 FE — all pass
-- Files changed: RebootServer.php (new), ServerController.php, web.php, servers/show.tsx, sites/show.tsx, databases/show.tsx, mail/show-domain.tsx, deployments/show.tsx, RebootServerTest.php (new), ServerTest.php, show.test.tsx (new)
+### Phase 22: Server Reboot + Offline Status Propagation — COMPLETED
+- Branch: `feature/server-reboot-offline-propagation`
+- Changes: RebootServer action (SSH sudo reboot + graceful disconnect), reboot route with throttle, ConfirmModal on reboot button, server offline banner on 5 pages, disabled SSH-dependent buttons on all child pages, computed offline status for site dots
+- Tests: 1143 BE (3468 assertions) + 50 FE — all pass; 10 new BE tests + 10 new FE tests
+- Files changed: 15 (+633/-44)
 
 ## 2026-03-18
 

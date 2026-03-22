@@ -36,15 +36,15 @@ Make the server reboot button functional and propagate offline status to child r
 - Manual: after server comes back online (or simulate via `services:check`) → status returns to active → buttons re-enabled
 
 ### Acceptance Criteria
-- [ ] Reboot button sends `sudo reboot` via SSH and immediately marks server offline
-- [ ] ConfirmModal appears before reboot executes
-- [ ] Reboot + Terminal buttons disabled when server is offline
-- [ ] Red "Server offline" banner appears on server show, site show, database show, mail show-domain, and deployment show pages
-- [ ] All SSH-dependent action buttons disabled on child pages when server is offline
-- [ ] Sites on server show page display offline status dots when server is offline
-- [ ] Auto-recovery works: when server comes back online via CheckServiceStatus, all pages reflect active status again
-- [ ] Activity log records `server.rebooted` event
-- [ ] Delete buttons remain enabled on all pages (local DB operations)
+- [x] Reboot button sends `sudo reboot` via SSH and immediately marks server offline
+- [x] ConfirmModal appears before reboot executes
+- [x] Reboot + Terminal buttons disabled when server is offline
+- [x] Red "Server offline" banner appears on server show, site show, database show, mail show-domain, and deployment show pages
+- [x] All SSH-dependent action buttons disabled on child pages when server is offline
+- [x] Sites on server show page display offline status dots when server is offline
+- [x] Auto-recovery works: when server comes back online via CheckServiceStatus, all pages reflect active status again
+- [x] Activity log records `server.rebooted` event
+- [x] Delete buttons remain enabled on all pages (local DB operations)
 
 ### Risks/Unknowns
 - SSH `sudo reboot` may disconnect before the command response arrives — RebootServer action must handle SSH disconnect gracefully (not treat it as an error)
