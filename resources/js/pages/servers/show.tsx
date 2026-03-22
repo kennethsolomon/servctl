@@ -565,6 +565,7 @@ export default function ServerShow({ server }: { server: Server }) {
                                     : (validStatuses.has(site.status)
                                           ? site.status
                                           : 'inactive');
+
                                 return (
                                     <div
                                         key={site.id}
