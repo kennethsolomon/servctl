@@ -439,7 +439,7 @@ final class SiteController extends Controller
         ]);
     }
 
-    public function scanGithub(Request $request, Project $project, ScanProject $scanProject): Response
+    public function scanGithub(Request $request, Project $project, ScanProject $scanProject): RedirectResponse
     {
         $this->authorize('view', $project);
 
@@ -476,8 +476,7 @@ final class SiteController extends Controller
             }
         }
 
-        return Inertia::render('sites/new/plan', [
-            'project' => $project,
+        return redirect()->route('projects.sites.plan', $project)->with('plan_data', [
             'plan' => $plan->toArray(),
             'source' => [
                 'type' => 'github',
@@ -487,6 +486,23 @@ final class SiteController extends Controller
                 'server_id' => $validated['server_id'],
                 'domain' => $validated['domain'] ?? null,
             ],
+        ]);
+    }
+
+    public function showPlan(Request $request, Project $project): Response|RedirectResponse
+    {
+        $this->authorize('view', $project);
+
+        $planData = $request->session()->get('plan_data');
+
+        if (! $planData) {
+            return redirect()->route('projects.sites.new', $project);
+        }
+
+        return Inertia::render('sites/new/plan', [
+            'project' => $project,
+            'plan' => $planData['plan'],
+            'source' => $planData['source'],
         ]);
     }
 

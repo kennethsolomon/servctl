@@ -55,6 +55,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('projects/{project}/sites/new/github/scan', [SiteController::class, 'scanGithub'])->name('projects.sites.github.scan');
     Route::get('projects/{project}/sites/new/upload', [UploadController::class, 'show'])->name('projects.sites.upload');
     Route::post('projects/{project}/sites/new/upload/scan', [UploadController::class, 'scan'])->name('projects.sites.upload.scan');
+    Route::get('projects/{project}/sites/new/plan', [SiteController::class, 'showPlan'])->name('projects.sites.plan');
     Route::post('projects/{project}/sites/new/deploy', [SiteController::class, 'deployFromPlan'])->name('projects.sites.deploy-from-plan');
 
     // ── Project > Sites ─────────────────────────────────────────

@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Templates\TemplateRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,7 +25,7 @@ final class TemplateController extends Controller
         ]);
     }
 
-    public function scan(Request $request, Project $project): Response
+    public function scan(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('view', $project);
 
@@ -42,8 +43,7 @@ final class TemplateController extends Controller
 
         $plan = $template->toDeploymentPlan();
 
-        return Inertia::render('sites/new/plan', [
-            'project' => $project,
+        return redirect()->route('projects.sites.plan', $project)->with('plan_data', [
             'plan' => $plan->toArray(),
             'source' => [
                 'type' => 'template',

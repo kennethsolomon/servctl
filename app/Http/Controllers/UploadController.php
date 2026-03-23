@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rule;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 use ZipArchive;
@@ -26,7 +27,7 @@ final class UploadController extends Controller
         ]);
     }
 
-    public function scan(Request $request, Project $project, ScanProject $scanProject): Response
+    public function scan(Request $request, Project $project, ScanProject $scanProject): RedirectResponse
     {
         $this->authorize('view', $project);
 
@@ -67,8 +68,7 @@ final class UploadController extends Controller
             }
         }
 
-        return Inertia::render('sites/new/plan', [
-            'project' => $project,
+        return redirect()->route('projects.sites.plan', $project)->with('plan_data', [
             'plan' => $plan->toArray(),
             'source' => [
                 'type' => 'zip',
