@@ -2,7 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import Echo from 'laravel-echo';
 import { Loader2, RotateCcw } from 'lucide-react';
 import Pusher from 'pusher-js';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -78,9 +78,12 @@ export default function DeploymentShow({
     site: Site;
     deployment: Deployment;
 }) {
-    const [streamedLines, setStreamedLines] = useState<string[]>([]);
+    const initialLines = deployment.log ? deployment.log.split('\n').filter(Boolean) : [];
+    const [streamedLines, setStreamedLines] = useState<string[]>(initialLines);
     const [currentStatus, setCurrentStatus] = useState(deployment.status);
+    const [elapsed, setElapsed] = useState(0);
     const terminalRef = useRef<HTMLDivElement>(null);
+    const lastEventRef = useRef<number>(Date.now());
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Projects', href: '/projects' },
@@ -118,6 +121,8 @@ export default function DeploymentShow({
         channel.listen(
             '.App\\Events\\DeployLogUpdated',
             (event: DeployLogEvent) => {
+                lastEventRef.current = Date.now();
+
                 if (event.log_line) {
                     setStreamedLines((prev) => [...prev, event.log_line]);
                 }
@@ -143,6 +148,52 @@ export default function DeploymentShow({
             terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
         }
     }, [streamedLines]);
+
+    // Elapsed timer
+    useEffect(() => {
+        if (currentStatus !== 'pending' && currentStatus !== 'running') {
+            return;
+        }
+
+        const interval = setInterval(() => {
+            setElapsed((prev) => prev + 1);
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [currentStatus]);
+
+    // Polling fallback when WebSocket events stop arriving
+    const handlePollUpdate = useCallback(() => {
+        if (currentStatus !== 'pending' && currentStatus !== 'running') {
+            return;
+        }
+
+        const secondsSinceLastEvent = (Date.now() - lastEventRef.current) / 1000;
+        if (secondsSinceLastEvent < 5) {
+            return;
+        }
+
+        router.reload({
+            only: ['deployment'],
+            onSuccess: (page) => {
+                const updated = (page.props as { deployment: Deployment }).deployment;
+                if (updated.log) {
+                    setStreamedLines(updated.log.split('\n').filter(Boolean));
+                }
+                setCurrentStatus(updated.status);
+            },
+        });
+    }, [currentStatus]);
+
+    useEffect(() => {
+        if (currentStatus !== 'pending' && currentStatus !== 'running') {
+            return;
+        }
+
+        const interval = setInterval(handlePollUpdate, 5000);
+
+        return () => clearInterval(interval);
+    }, [currentStatus, handlePollUpdate]);
 
     const isStreaming =
         currentStatus === 'pending' || currentStatus === 'running';
@@ -203,7 +254,9 @@ export default function DeploymentShow({
                     <div>
                         <span className="text-muted-foreground">Duration</span>
                         <p className="font-mono">
-                            {formatDuration(deployment.duration)}
+                            {isStreaming
+                                ? formatDuration(elapsed)
+                                : formatDuration(deployment.duration)}
                         </p>
                     </div>
                     <div>
