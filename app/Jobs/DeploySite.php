@@ -410,16 +410,10 @@ final class DeploySite implements ShouldQueue
                 }
             }
 
-            // For Laravel: use migrate:fresh on first deploy (no successful deploys yet), regular migrate otherwise
-            $isFirstDeploy = $site->deployments()->where('status', 'success')->doesntExist();
-            $migrateCommand = $isFirstDeploy
-                ? "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan migrate:fresh --force --seed 2>&1 || true"
-                : "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan migrate --force 2>&1 || true";
-
             $postDeployCommands = match ($type) {
                 'laravel', 'laravel-echo' => [
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan key:generate --force 2>&1 || true",
-                    $migrateCommand,
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan migrate --force 2>&1 || true",
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan storage:link 2>&1 || true",
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan config:cache 2>&1 || true",
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan route:cache 2>&1 || true",
