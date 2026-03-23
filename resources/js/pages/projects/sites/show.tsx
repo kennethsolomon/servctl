@@ -315,6 +315,13 @@ export default function SiteShow({
                             </a>
                             <span>|</span>
                             <a
+                                href={`${p}/terminal`}
+                                className="hover:text-foreground"
+                            >
+                                Terminal
+                            </a>
+                            <span>|</span>
+                            <a
                                 href={`${p}/domains`}
                                 className="hover:text-foreground"
                             >

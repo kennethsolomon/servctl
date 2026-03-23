@@ -93,6 +93,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     Route::get('projects/{project}/sites/{site}/logs', [SiteController::class, 'logs'])->name('projects.sites.logs');
     Route::get('projects/{project}/sites/{site}/logs/tail', [SiteController::class, 'tailLog'])->name('projects.sites.logs.tail');
+    Route::get('projects/{project}/sites/{site}/terminal', [SiteController::class, 'terminal'])->name('projects.sites.terminal');
     Route::put('projects/{project}/sites/{site}/repository', [SiteController::class, 'updateRepository'])->name('projects.sites.repository.update');
     Route::post('projects/{project}/sites/{site}/database', [SiteController::class, 'createDatabase'])->middleware('throttle:5,1')->name('projects.sites.database.create');
 
