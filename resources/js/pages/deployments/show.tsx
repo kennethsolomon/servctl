@@ -1,8 +1,8 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePoll } from '@inertiajs/react';
 import Echo from 'laravel-echo';
 import { Loader2, RotateCcw, WifiOff } from 'lucide-react';
 import Pusher from 'pusher-js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import { DiagnosticCard } from '@/components/diagnostic-card';
 import type { DiagnosticResult } from '@/components/diagnostic-card';
@@ -79,13 +79,24 @@ export default function DeploymentShow({
     site: Site;
     deployment: Deployment;
 }) {
-    const initialLines = deployment.log ? deployment.log.split('\n').filter(Boolean) : [];
-    const [streamedLines, setStreamedLines] = useState<string[]>(initialLines);
+    const [streamedLines, setStreamedLines] = useState<string[]>([]);
     const [currentStatus, setCurrentStatus] = useState(deployment.status);
     const [elapsed, setElapsed] = useState(0);
     const terminalRef = useRef<HTMLDivElement>(null);
-    const lastEventRef = useRef<number>(Date.now());
     const isServerOffline = site.server.status === 'offline';
+
+    // Sync deployment prop changes (from usePoll / router.reload) into local state
+    useEffect(() => {
+        setCurrentStatus(deployment.status);
+        if (deployment.log) {
+            setStreamedLines(deployment.log.split('\n').filter(Boolean));
+        }
+    }, [deployment.status, deployment.log]);
+
+    // Poll every 3s while deployment is active (works without WebSocket)
+    usePoll(3000, { only: ['deployment'] }, {
+        autoStart: deployment.status === 'pending' || deployment.status === 'running',
+    });
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
@@ -96,6 +107,7 @@ export default function DeploymentShow({
         },
     ];
 
+    // WebSocket for instant updates (when Reverb is available)
     useEffect(() => {
         if (currentStatus !== 'pending' && currentStatus !== 'running') {
             return;
@@ -119,8 +131,6 @@ export default function DeploymentShow({
         channel.listen(
             '.App\\Events\\DeployLogUpdated',
             (event: DeployLogEvent) => {
-                lastEventRef.current = Date.now();
-
                 if (event.log_line) {
                     setStreamedLines((prev) => [...prev, event.log_line]);
                 }
@@ -141,6 +151,7 @@ export default function DeploymentShow({
         };
     }, [deployment.id, currentStatus]);
 
+    // Auto-scroll terminal
     useEffect(() => {
         if (terminalRef.current) {
             terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
@@ -159,39 +170,6 @@ export default function DeploymentShow({
 
         return () => clearInterval(interval);
     }, [currentStatus]);
-
-    // Polling fallback when WebSocket events stop arriving
-    const handlePollUpdate = useCallback(() => {
-        if (currentStatus !== 'pending' && currentStatus !== 'running') {
-            return;
-        }
-
-        const secondsSinceLastEvent = (Date.now() - lastEventRef.current) / 1000;
-        if (secondsSinceLastEvent < 5) {
-            return;
-        }
-
-        router.reload({
-            only: ['deployment'],
-            onSuccess: (page) => {
-                const updated = (page.props as unknown as { deployment: Deployment }).deployment;
-                if (updated.log) {
-                    setStreamedLines(updated.log.split('\n').filter(Boolean));
-                }
-                setCurrentStatus(updated.status);
-            },
-        });
-    }, [currentStatus]);
-
-    useEffect(() => {
-        if (currentStatus !== 'pending' && currentStatus !== 'running') {
-            return;
-        }
-
-        const interval = setInterval(handlePollUpdate, 5000);
-
-        return () => clearInterval(interval);
-    }, [currentStatus, handlePollUpdate]);
 
     const isStreaming =
         currentStatus === 'pending' || currentStatus === 'running';
