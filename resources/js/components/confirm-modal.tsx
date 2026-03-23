@@ -40,9 +40,7 @@ export function ConfirmModal({
     const [inputValue, setInputValue] = useState<string>('');
 
     const isDestructive = variant === 'destructive';
-    const isConfirmed = confirmText
-        ? inputValue === confirmText
-        : !isDestructive;
+    const isConfirmed = confirmText ? inputValue === confirmText : true;
 
     const borderColor = isDestructive
         ? 'border-[var(--destructive)]'
