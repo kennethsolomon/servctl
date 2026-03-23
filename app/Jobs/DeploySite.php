@@ -123,6 +123,9 @@ final class DeploySite implements ShouldQueue
                 return;
             }
 
+            // Mark directory as safe so composer/git don't complain about ownership
+            $ssh->exec("git config --global --add safe.directory {$safeReleaseDir} 2>/dev/null");
+
             // Strip auth token from git remote (security: token must not persist on server)
             if ($sourceProvider !== null) {
                 $this->runCommand($ssh, "cd {$safeReleaseDir} && git remote set-url origin {$safeRepository}", $log, $startTime);
@@ -179,12 +182,28 @@ final class DeploySite implements ShouldQueue
             }
 
             // Phase 3: Build commands (abort before symlink swap on failure)
+            // Use detected PHP binary so composer/artisan run under the project's required version
+            $phpBin = 'php';
+            if ($detectedPhp !== null) {
+                $candidatePhpBin = "php{$detectedPhp}";
+                $phpCheck = trim((string) $ssh->exec("command -v {$candidatePhpBin} 2>/dev/null"));
+                if ($phpCheck !== '') {
+                    $phpBin = $candidatePhpBin;
+                }
+            }
+
+            // Resolve composer path (may be at /usr/bin/composer, /usr/local/bin/composer, etc.)
+            $composerBin = trim((string) $ssh->exec('command -v composer 2>/dev/null'));
+            if ($composerBin === '') {
+                $composerBin = 'composer';
+            }
+
             if ($site->deploy_script) {
                 $buildCommands = array_filter(array_map(trim(...), explode("\n", (string) $site->deploy_script)));
             } else {
                 $buildCommands = match ($type) {
                     'laravel', 'laravel-echo' => [
-                        "cd {$safeReleaseDir} && composer install --no-dev --optimize-autoloader 2>&1",
+                        "cd {$safeReleaseDir} && {$phpBin} {$composerBin} install --no-dev --optimize-autoloader 2>&1",
                         "cd {$safeReleaseDir} && npm ci 2>&1 || true",
                         "cd {$safeReleaseDir} && npm run build 2>&1 || true",
                         "cd {$safeReleaseDir} && cp .env.example .env 2>/dev/null || true",
@@ -302,11 +321,11 @@ final class DeploySite implements ShouldQueue
 
             $postDeployCommands = match ($type) {
                 'laravel', 'laravel-echo' => [
-                    "cd {$safeCurrentDir} && php artisan key:generate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan migrate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan storage:link 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan config:cache 2>&1 || true",
-                    "cd {$safeCurrentDir} && php artisan route:cache 2>&1 || true",
+                    "cd {$safeCurrentDir} && {$phpBin} artisan key:generate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && {$phpBin} artisan migrate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && {$phpBin} artisan storage:link 2>&1 || true",
+                    "cd {$safeCurrentDir} && {$phpBin} artisan config:cache 2>&1 || true",
+                    "cd {$safeCurrentDir} && {$phpBin} artisan route:cache 2>&1 || true",
                 ],
                 'nextjs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
@@ -382,8 +401,8 @@ final class DeploySite implements ShouldQueue
 
                 $supervisorCommands = [
                     'DEBIAN_FRONTEND=noninteractive apt-get install -y supervisor 2>&1 || true',
-                    'echo '.escapeshellarg("[program:reverb-{$domain}]\ncommand=php {$basePath}/{$domain}/current/artisan reverb:start --host=0.0.0.0 --port=8080\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/reverb-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeReverbConf} 2>&1",
-                    'echo '.escapeshellarg("[program:worker-{$domain}]\ncommand=php {$basePath}/{$domain}/current/artisan queue:work --sleep=3 --tries=3 --max-time=3600\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/worker-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeWorkerConf} 2>&1",
+                    'echo '.escapeshellarg("[program:reverb-{$domain}]\ncommand={$phpBin} {$basePath}/{$domain}/current/artisan reverb:start --host=0.0.0.0 --port=8080\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/reverb-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeReverbConf} 2>&1",
+                    'echo '.escapeshellarg("[program:worker-{$domain}]\ncommand={$phpBin} {$basePath}/{$domain}/current/artisan queue:work --sleep=3 --tries=3 --max-time=3600\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/worker-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeWorkerConf} 2>&1",
                     'supervisorctl reread 2>&1 || true',
                     'supervisorctl update 2>&1 || true',
                     "supervisorctl restart {$safeReverbName} 2>&1 || true",
