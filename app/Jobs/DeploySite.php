@@ -79,11 +79,25 @@ final class DeploySite implements ShouldQueue
 
             $type = $site->type;
 
-            // Build clone URL (authenticated if source_provider_id is set)
+            // Build clone URL (authenticated if source provider is available)
             $cloneUrl = $safeRepository;
             /** @var SourceProvider|null $sourceProvider */
             $sourceProvider = $site->sourceProvider;
-            if ($site->source_provider_id !== null && $sourceProvider !== null) {
+
+            // Auto-detect source provider for GitHub URLs when not explicitly set
+            if ($sourceProvider === null && str_contains((string) $repository, 'github.com')) {
+                $sourceProvider = SourceProvider::where('user_id', $site->user_id)
+                    ->where('provider', 'github')
+                    ->latest()
+                    ->first();
+
+                // Backfill the site so future deploys don't need auto-detection
+                if ($sourceProvider !== null) {
+                    $site->update(['source_provider_id' => $sourceProvider->id]);
+                }
+            }
+
+            if ($sourceProvider !== null) {
                 $authUrl = str_replace(
                     'https://github.com/',
                     "https://x-access-token:{$sourceProvider->token}@github.com/",
@@ -110,7 +124,7 @@ final class DeploySite implements ShouldQueue
             }
 
             // Strip auth token from git remote (security: token must not persist on server)
-            if ($site->source_provider_id !== null) {
+            if ($sourceProvider !== null) {
                 $this->runCommand($ssh, "cd {$safeReleaseDir} && git remote set-url origin {$safeRepository}", $log, $startTime);
             }
 
