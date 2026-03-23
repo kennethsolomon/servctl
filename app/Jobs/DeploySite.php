@@ -208,6 +208,8 @@ final class DeploySite implements ShouldQueue
                             'type' => 'mysql',
                             'status' => 'active',
                             'linked_site_id' => $site->id,
+                            'user_id' => $site->user_id,
+                            'project_id' => $site->project_id,
                         ]);
 
                         $database->databaseUsers()->create([
