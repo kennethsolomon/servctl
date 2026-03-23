@@ -551,7 +551,10 @@ final class SiteController extends Controller
         if ($validated['type'] === 'wordpress') {
             DeployWordPress::dispatch($deployment);
         } else {
-            ProvisionSiteJob::dispatch($site);
+            Bus::chain([
+                new ProvisionSiteJob($site),
+                new DeploySite($deployment),
+            ])->dispatch();
         }
 
         return to_route('projects.deployments.show', [$project, $site, $deployment])
