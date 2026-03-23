@@ -185,6 +185,11 @@ final class DeploySite implements ShouldQueue
                     $this->broadcastLog($installMsg, 'running');
                 }
 
+                // Set detected PHP as the system default so `php` works without version suffix
+                if ($detectedPhp !== null) {
+                    $ssh->exec("update-alternatives --set php /usr/bin/php{$detectedPhp} 2>/dev/null");
+                }
+
                 $this->deployment->update(['log' => $log]);
             }
 
