@@ -24,6 +24,7 @@ type Project = {
     status: string;
     sites_count: number;
     databases_count: number;
+    has_offline_server: boolean;
     latest_deployment: LatestDeployment | null;
     created_at: string;
 };
@@ -123,18 +124,20 @@ export default function ProjectsIndex({ projects }: { projects: Project[] }) {
                                                     </p>
                                                 )}
                                             </div>
-                                            {project.latest_deployment && (
-                                                <StatusDot
-                                                    status={
-                                                        deployStatusMap[
-                                                            project
-                                                                .latest_deployment
-                                                                .status
-                                                        ] ?? 'inactive'
-                                                    }
-                                                    className="mt-1 ml-3 shrink-0"
-                                                />
-                                            )}
+                                            <StatusDot
+                                                status={
+                                                    project.has_offline_server
+                                                        ? 'offline'
+                                                        : project.latest_deployment
+                                                          ? (deployStatusMap[
+                                                                project
+                                                                    .latest_deployment
+                                                                    .status
+                                                            ] ?? 'inactive')
+                                                          : 'inactive'
+                                                }
+                                                className="mt-1 ml-3 shrink-0"
+                                            />
                                         </div>
 
                                         <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">

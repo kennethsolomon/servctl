@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Server reboot** — functional reboot button with confirmation modal sends `sudo reboot` via SSH and immediately marks server offline; throttled at 5 requests/minute with activity logging
 - **Offline status propagation** — when a server is offline, all child resource pages (sites, databases, mail domains, deployments) display a red "Server offline" banner and disable SSH-dependent action buttons; site status dots on the server page computed as offline; delete buttons remain enabled (local DB operations); auto-recovery when server comes back online via scheduled `services:check`
 
+### Fixed
+
+- **Project status ignoring server offline** — projects index and show pages now propagate server offline status to site/database status dots; projects index shows offline indicator when any underlying server is down instead of only reflecting deployment status
+
 ### Added
 
 - **GitHub OAuth repo + branch picker** — replaced manual repository URL input with an OAuth-powered searchable combobox; lists all repos (owner, org, collaborator) with Private badge; branch dropdown auto-loads and defaults to `default_branch`; "Connect GitHub Account" prompt shown when no OAuth provider is connected

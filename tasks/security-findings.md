@@ -558,3 +558,48 @@ None.
 | Medium   | 0    | 0                 |
 | Low      | 0    | 0                 |
 | **Total** | **0** | **0**            |
+
+---
+
+# Security Audit — 2026-03-23 (Hotfix: Project Status Offline Propagation)
+
+**Scope:** Changed files on branch `hotfix/project-status-offline-propagation`
+**Stack:** Laravel 12 / PHP 8.4 / React 19 / TypeScript
+**Files audited:** 3
+
+## Critical (must fix before deploy)
+
+None.
+
+## High (fix before production)
+
+None.
+
+## Medium (should fix)
+
+None.
+
+## Low / Informational
+
+None.
+
+## Passed Checks
+
+- OWASP A01 Broken Access Control — all queries scoped to authenticated user, authorization policies enforced
+- OWASP A02 Cryptographic Failures — no crypto/secrets in changes
+- OWASP A03 Injection — Eloquent parameterized queries, no raw SQL, no dangerouslySetInnerHTML
+- OWASP A04 Insecure Design — read-only status propagation, no new endpoints
+- OWASP A05 Security Misconfiguration — no configuration changes
+- Laravel-specific — no include/require with user paths, no extract(), CSRF via Inertia
+- React-specific — no dangerouslySetInnerHTML, no client-side secrets, safe null handling
+- Data Protection — boolean flag derived from DB state, no PII exposure
+
+## Summary
+
+| Severity | Open | Resolved this run |
+|----------|------|-------------------|
+| Critical | 0    | 0                 |
+| High     | 0    | 0                 |
+| Medium   | 0    | 0                 |
+| Low      | 0    | 0                 |
+| **Total** | **0** | **0**            |
