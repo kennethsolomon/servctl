@@ -199,7 +199,9 @@ final class DeploySite implements ShouldQueue
                     $ssh->exec("mysql -e \"CREATE DATABASE IF NOT EXISTS \`{$dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci\"");
                     $sqlSafePassword = str_replace("'", "''", $dbPassword);
                     $ssh->exec('mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$dbUser}'@'localhost' IDENTIFIED BY '{$sqlSafePassword}'"));
+                    $ssh->exec('mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$dbUser}'@'127.0.0.1' IDENTIFIED BY '{$sqlSafePassword}'"));
                     $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$dbName}\`.* TO '{$dbUser}'@'localhost'"));
+                    $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$dbName}\`.* TO '{$dbUser}'@'127.0.0.1'"));
                     $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
 
                     // Track in servctl
