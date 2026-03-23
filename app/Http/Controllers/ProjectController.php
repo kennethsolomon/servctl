@@ -20,17 +20,18 @@ final class ProjectController extends Controller
         $projects = $request->user()->projects()
             ->withCount(['sites', 'databases'])
             ->latest()
-            ->get()
-            ->map(function (Project $project) {
+            ->get();
+
+        $offlineServerIds = Server::where('status', 'offline')->pluck('id');
+
+        $projects = $projects->map(function (Project $project) use ($offlineServerIds) {
                 $latestDeployment = Deployment::whereIn(
                     'site_id',
                     $project->sites()->select('id')
                 )->latest()->first();
 
-                $hasOfflineServer = Server::whereIn(
-                    'id',
-                    $project->sites()->select('server_id')
-                )->where('status', 'offline')->exists();
+                $hasOfflineServer = $offlineServerIds->isNotEmpty()
+                    && $project->sites()->whereIn('server_id', $offlineServerIds)->exists();
 
                 return [
                     'id' => $project->id,

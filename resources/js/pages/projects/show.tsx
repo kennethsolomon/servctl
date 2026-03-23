@@ -73,6 +73,17 @@ const validStatuses = new Set([
     'provisioning',
 ]);
 
+function resolveResourceStatus(
+    serverStatus: string | undefined,
+    resourceStatus: string,
+): Status {
+    if (serverStatus === 'offline') return 'offline';
+
+    return (
+        validStatuses.has(resourceStatus) ? resourceStatus : 'inactive'
+    ) as Status;
+}
+
 const deployBadgeVariant: Record<
     string,
     'active' | 'failed' | 'pending' | 'inactive'
@@ -215,31 +226,24 @@ export default function ProjectShow({
                                         </TableCell>
                                     </TableRow>
                                 )}
-                                {sites.map((site) => {
-                                    const siteStatus =
-                                        site.server?.status === 'offline'
-                                            ? 'offline'
-                                            : validStatuses.has(site.status)
-                                              ? site.status
-                                              : 'inactive';
-
-                                    return (
-                                        <TableRow
-                                            key={site.id}
-                                            className="cursor-pointer"
-                                            onClick={() =>
-                                                router.visit(
-                                                    `/projects/${project.id}/sites/${site.id}`,
-                                                )
-                                            }
-                                        >
-                                            <TableCell>
-                                                <StatusDot
-                                                    status={
-                                                        siteStatus as Status
-                                                    }
-                                                />
-                                            </TableCell>
+                                {sites.map((site) => (
+                                    <TableRow
+                                        key={site.id}
+                                        className="cursor-pointer"
+                                        onClick={() =>
+                                            router.visit(
+                                                `/projects/${project.id}/sites/${site.id}`,
+                                            )
+                                        }
+                                    >
+                                        <TableCell>
+                                            <StatusDot
+                                                status={resolveResourceStatus(
+                                                    site.server?.status,
+                                                    site.status,
+                                                )}
+                                            />
+                                        </TableCell>
                                             <TableCell className="font-medium">
                                                 {site.url}
                                             </TableCell>
@@ -253,8 +257,7 @@ export default function ProjectShow({
                                                 {site.branch ?? '-'}
                                             </TableCell>
                                         </TableRow>
-                                    );
-                                })}
+                                ))}
                             </TableBody>
                         </Table>
                     </CardContent>
@@ -356,27 +359,22 @@ export default function ProjectShow({
                                     No databases yet.
                                 </div>
                             ) : (
-                                databases.map((db) => {
-                                    const dbStatus =
-                                        db.server?.status === 'offline'
-                                            ? 'offline'
-                                            : validStatuses.has(db.status)
-                                              ? db.status
-                                              : 'inactive';
-
-                                    return (
-                                        <div
-                                            key={db.id}
-                                            className="flex cursor-pointer items-center gap-3 border-b border-border px-6 py-3 last:border-0 hover:bg-muted/50"
-                                            onClick={() =>
-                                                router.visit(
-                                                    `/projects/${project.id}/databases/${db.id}`,
-                                                )
-                                            }
-                                        >
-                                            <StatusDot
-                                                status={dbStatus as Status}
-                                            />
+                                databases.map((db) => (
+                                    <div
+                                        key={db.id}
+                                        className="flex cursor-pointer items-center gap-3 border-b border-border px-6 py-3 last:border-0 hover:bg-muted/50"
+                                        onClick={() =>
+                                            router.visit(
+                                                `/projects/${project.id}/databases/${db.id}`,
+                                            )
+                                        }
+                                    >
+                                        <StatusDot
+                                            status={resolveResourceStatus(
+                                                db.server?.status,
+                                                db.status,
+                                            )}
+                                        />
                                             <div className="min-w-0 flex-1">
                                                 <p className="font-mono text-sm font-medium">
                                                     {db.name}
@@ -400,8 +398,7 @@ export default function ProjectShow({
                                                 </p>
                                             </div>
                                         </div>
-                                    );
-                                })
+                                ))
                             )}
                         </CardContent>
                     </Card>
