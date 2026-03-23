@@ -196,6 +196,38 @@ final class DeploySite implements ShouldQueue
                     // Remove invalid DATABASE_URL env var (breaks Laravel DB config)
                     $site->environmentVariables()->where('key', 'DATABASE_URL')->delete();
 
+                    // Detect if DB_HOST points to this same server (public IP, localhost, etc.)
+                    $dbHostVar = $site->environmentVariables()->where('key', 'DB_HOST')->first();
+                    $dbHostValue = $dbHostVar !== null ? Crypt::decryptString($dbHostVar->value_encrypted) : '';
+                    $isLocalDb = $dbHostValue === '' || in_array($dbHostValue, ['localhost', '127.0.0.1', '::1'], true);
+
+                    // Check if DB_HOST matches the server's own IP addresses
+                    if (! $isLocalDb && $dbHostValue !== '') {
+                        $serverIps = preg_split('/\s+/', trim((string) $ssh->exec('hostname -I 2>/dev/null')));
+                        if (is_array($serverIps) && in_array($dbHostValue, $serverIps, true)) {
+                            $isLocalDb = true;
+                            // Rewrite DB_HOST to localhost — TCP to public IP fails when MySQL uses socket-only
+                            $site->environmentVariables()->updateOrCreate(
+                                ['key' => 'DB_HOST'],
+                                ['value_encrypted' => Crypt::encryptString('localhost')],
+                            );
+                        }
+                    }
+
+                    if ($isLocalDb) {
+                        // Set DB_SOCKET for reliable local connections (bypasses TCP entirely)
+                        $mysqlSocket = trim((string) $ssh->exec("mysql -N -e \"SELECT @@socket\" 2>/dev/null"));
+                        if ($mysqlSocket !== '') {
+                            $site->environmentVariables()->updateOrCreate(
+                                ['key' => 'DB_SOCKET'],
+                                ['value_encrypted' => Crypt::encryptString($mysqlSocket)],
+                            );
+                        }
+                    } else {
+                        // Genuinely remote DB — remove any stale DB_SOCKET
+                        $site->environmentVariables()->where('key', 'DB_SOCKET')->delete();
+                    }
+
                     if ($site->linkedDatabase === null) {
                         // First deploy: create database, user, and env vars
                         $dbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $domain);
@@ -222,9 +254,11 @@ final class DeploySite implements ShouldQueue
                         ]);
 
                         // Set DB env vars on the site
+                        // Use 'localhost' instead of '127.0.0.1' — localhost uses Unix socket,
+                        // while 127.0.0.1 forces TCP which fails if MySQL has skip-networking
                         $dbEnvVars = [
                             'DB_CONNECTION' => 'mysql',
-                            'DB_HOST' => '127.0.0.1',
+                            'DB_HOST' => 'localhost',
                             'DB_PORT' => '3306',
                             'DB_DATABASE' => $dbName,
                             'DB_USERNAME' => $dbUser,
@@ -257,6 +291,13 @@ final class DeploySite implements ShouldQueue
                 }
             }
 
+            // Phase 2.6: Parse .env.example from repo and backfill missing environment variables
+            $this->backfillFromEnvExample($ssh, $releaseDir, $site, $log);
+
+            // Phase 2.7: Write .env to release directory BEFORE build
+            // This ensures composer post-scripts and npm build have correct env vars
+            $this->writeEnvToDir($ssh, $site, $releaseDir, $log);
+
             // Phase 3: Build commands (abort before symlink swap on failure)
             // Use detected PHP binary so composer/artisan run under the project's required version
             $phpBin = 'php';
@@ -282,7 +323,6 @@ final class DeploySite implements ShouldQueue
                         "cd {$safeReleaseDir} && {$phpBin} {$composerBin} install --no-dev --optimize-autoloader 2>&1",
                         "cd {$safeReleaseDir} && (npm ci 2>&1 || npm install 2>&1) || true",
                         "cd {$safeReleaseDir} && npm run build 2>&1 || true",
-                        "cd {$safeReleaseDir} && cp .env.example .env 2>/dev/null || true",
                     ],
                     'nextjs', 'nuxtjs', 'nodejs' => [
                         "cd {$safeReleaseDir} && (npm ci 2>&1 || npm install 2>&1)",
@@ -353,30 +393,6 @@ final class DeploySite implements ShouldQueue
                 $this->runCommand($ssh, $command, $log, $startTime, abortOnFailure: false);
             }
 
-            // Write environment variables from DB to .env on server
-            $envVars = $site->environmentVariables()->get();
-            if ($envVars->isNotEmpty()) {
-                $envContent = '';
-                foreach ($envVars as $var) {
-                    $value = Crypt::decryptString($var->value_encrypted);
-                    $escapedValue = str_replace('"', '\\"', $value);
-                    $envContent .= "{$var->key}=\"{$escapedValue}\"\n";
-                }
-                $envCommand = 'echo '.escapeshellarg($envContent).' > '.escapeshellarg("{$basePath}/{$domain}/current/.env");
-
-                $logLine = '$ [writing .env from servctl environment variables]';
-                $log .= $logLine."\n";
-                $this->broadcastLog($logLine, 'running');
-                $this->deployment->update(['log' => $log]);
-
-                $output = $ssh->exec($envCommand);
-                if ($output !== '') {
-                    $log .= $output."\n";
-                    $this->broadcastLog($output, 'running');
-                    $this->deployment->update(['log' => $log]);
-                }
-            }
-
             // Post-deploy commands vary by site type
             $safeCurrentDir = escapeshellarg("{$basePath}/{$domain}/current");
             $needsPm2 = in_array($type, ['nextjs', 'nuxtjs', 'nodejs'], true);
@@ -407,15 +423,30 @@ final class DeploySite implements ShouldQueue
                 }
             }
 
+            // Determine if APP_KEY needs generation (first deploy or empty key)
+            $appKeyVar = $site->environmentVariables()->where('key', 'APP_KEY')->first();
+            $appKeyValue = $appKeyVar !== null ? Crypt::decryptString($appKeyVar->value_encrypted) : '';
+            $needsKeyGenerate = in_array($type, ['laravel', 'laravel-echo'], true) && $appKeyValue === '';
+
+            // Only seed on first successful deploy — subsequent deploys skip seeding
+            $isFirstDeploy = $site->deployments()
+                ->where('status', 'success')
+                ->where('id', '!=', $this->deployment->id)
+                ->count() === 0;
+
             $postDeployCommands = match ($type) {
-                'laravel', 'laravel-echo' => [
-                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan key:generate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan migrate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan db:seed --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan storage:link 2>&1 || true",
-                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan config:cache 2>&1 || true",
-                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan route:cache 2>&1 || true",
-                ],
+                'laravel', 'laravel-echo' => array_values(array_filter([
+                    $needsKeyGenerate
+                        ? "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan key:generate --force --no-interaction 2>&1"
+                        : null,
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan migrate --force --no-interaction 2>&1 || true",
+                    $isFirstDeploy
+                        ? "cd {$safeCurrentDir} && timeout 120 sudo -u www-data {$phpBin} artisan db:seed --force --no-interaction 2>&1 || true"
+                        : null,
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan storage:link --no-interaction 2>&1 || true",
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan config:cache --no-interaction 2>&1 || true",
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan route:cache --no-interaction 2>&1 || true",
+                ])),
                 'nextjs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
                     "cd {$safeCurrentDir} && pm2 start npm --name {$safeDomain} -- start 2>&1",
@@ -438,6 +469,15 @@ final class DeploySite implements ShouldQueue
                 if (! $this->runCommand($ssh, $command, $log, $startTime)) {
                     return;
                 }
+            }
+
+            // Persist generated APP_KEY back to servctl DB so future deploys reuse the same key
+            if ($needsKeyGenerate) {
+                $this->persistGeneratedAppKey($ssh, $site, "{$basePath}/{$domain}/current");
+                // Re-write .env with persisted key so DB remains source of truth
+                $this->writeEnvToDir($ssh, $site, "{$basePath}/{$domain}/current", $log);
+                // Re-cache config with the final APP_KEY
+                $this->runCommand($ssh, "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan config:cache 2>&1 || true", $log, $startTime);
             }
 
             // Final permission fix — .env and artisan may have created root-owned files
@@ -611,6 +651,141 @@ final class DeploySite implements ShouldQueue
             ));
         } catch (Throwable) {
             // Broadcast is non-critical — don't let it crash the deployment
+        }
+    }
+
+    /**
+     * Parse .env.example from the cloned repo and backfill any missing env vars into servctl DB.
+     * This ensures the app has ALL env vars it needs (SESSION_DRIVER, CACHE_DRIVER, etc.),
+     * not just the handful that SetupDefaultEnvVars provides.
+     */
+    private function backfillFromEnvExample(SSH2 $ssh, string $releaseDir, Site $site, string &$log): void
+    {
+        $content = trim((string) $ssh->exec('cat '.escapeshellarg("{$releaseDir}/.env.example").' 2>/dev/null'));
+        if ($content === '') {
+            return;
+        }
+
+        $exampleVars = $this->parseEnvFile($content);
+        $existingKeys = $site->environmentVariables()->pluck('key')->toArray();
+
+        $created = 0;
+        foreach ($exampleVars as $key => $value) {
+            if (in_array($key, $existingKeys, true)) {
+                continue;
+            }
+
+            $site->environmentVariables()->create([
+                'key' => $key,
+                'value_encrypted' => Crypt::encryptString($value),
+            ]);
+            $created++;
+        }
+
+        if ($created > 0) {
+            $this->logDeploy($log, "$ [imported {$created} environment variables from .env.example]", 'running');
+        }
+    }
+
+    /**
+     * Parse a .env file content string into key => value pairs.
+     *
+     * @return array<string, string>
+     */
+    private function parseEnvFile(string $content): array
+    {
+        $vars = [];
+        foreach (explode("\n", $content) as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
+            }
+            $pos = strpos($line, '=');
+            if ($pos === false) {
+                continue;
+            }
+            $key = trim(substr($line, 0, $pos));
+            $value = trim(substr($line, $pos + 1));
+
+            // Strip surrounding quotes
+            if (
+                (str_starts_with($value, '"') && str_ends_with($value, '"'))
+                || (str_starts_with($value, "'") && str_ends_with($value, "'"))
+            ) {
+                $value = substr($value, 1, -1);
+            }
+
+            if ($key !== '') {
+                $vars[$key] = $value;
+            }
+        }
+
+        return $vars;
+    }
+
+    /**
+     * Write all env vars from servctl DB to a .env file in the given directory.
+     */
+    private function writeEnvToDir(SSH2 $ssh, Site $site, string $dir, string &$log): void
+    {
+        $envVars = $site->environmentVariables()->get();
+        if ($envVars->isEmpty()) {
+            return;
+        }
+
+        $envContent = '';
+        foreach ($envVars as $var) {
+            $value = Crypt::decryptString($var->value_encrypted);
+            $escapedValue = str_replace('"', '\\"', $value);
+            $envContent .= "{$var->key}=\"{$escapedValue}\"\n";
+        }
+
+        $envCommand = 'echo '.escapeshellarg($envContent).' > '.escapeshellarg("{$dir}/.env");
+
+        $logLine = '$ [writing .env from servctl environment variables]';
+        $log .= $logLine."\n";
+        $this->broadcastLog($logLine, 'running');
+        $this->deployment->update(['log' => $log]);
+
+        $output = (string) $ssh->exec($envCommand);
+        if ($output !== '') {
+            $log .= $output."\n";
+            $this->broadcastLog($output, 'running');
+            $this->deployment->update(['log' => $log]);
+        }
+    }
+
+    /**
+     * Read the generated APP_KEY from the server's .env and persist it to servctl DB.
+     * This prevents APP_KEY rotation on every deploy.
+     */
+    private function persistGeneratedAppKey(SSH2 $ssh, Site $site, string $dir): void
+    {
+        $envContent = trim((string) $ssh->exec('cat '.escapeshellarg("{$dir}/.env").' 2>/dev/null'));
+        foreach (explode("\n", $envContent) as $line) {
+            $line = trim($line);
+            if (! str_starts_with($line, 'APP_KEY=')) {
+                continue;
+            }
+
+            $value = trim(substr($line, 8));
+
+            // Strip surrounding quotes
+            if (
+                (str_starts_with($value, '"') && str_ends_with($value, '"'))
+                || (str_starts_with($value, "'") && str_ends_with($value, "'"))
+            ) {
+                $value = substr($value, 1, -1);
+            }
+
+            if ($value !== '') {
+                $site->environmentVariables()->updateOrCreate(
+                    ['key' => 'APP_KEY'],
+                    ['value_encrypted' => Crypt::encryptString($value)],
+                );
+            }
+
+            break;
         }
     }
 
