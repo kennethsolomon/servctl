@@ -174,7 +174,7 @@ export default function DeploymentShow({
         router.reload({
             only: ['deployment'],
             onSuccess: (page) => {
-                const updated = (page.props as { deployment: Deployment }).deployment;
+                const updated = (page.props as unknown as { deployment: Deployment }).deployment;
                 if (updated.log) {
                     setStreamedLines(updated.log.split('\n').filter(Boolean));
                 }
