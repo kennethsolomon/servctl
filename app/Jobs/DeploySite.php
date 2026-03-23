@@ -184,61 +184,73 @@ final class DeploySite implements ShouldQueue
                 $this->deployment->update(['log' => $log]);
             }
 
-            // Phase 2.5: Auto-provision MySQL database for Laravel sites if none exists
-            if (in_array($type, ['laravel', 'laravel-echo'], true) && $site->linkedDatabase === null) {
+            // Phase 2.5: Auto-provision MySQL database for Laravel sites
+            if (in_array($type, ['laravel', 'laravel-echo'], true)) {
                 $mysqlRunning = str_contains((string) $ssh->exec('systemctl is-active mysql 2>/dev/null'), 'active');
 
                 if ($mysqlRunning) {
-                    $dbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $domain);
-                    $dbUser = Str::limit((string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $domain), 32, '');
-                    $dbPassword = Str::random(24);
+                    // Remove invalid DATABASE_URL env var (breaks Laravel DB config)
+                    $site->environmentVariables()->where('key', 'DATABASE_URL')->delete();
 
-                    $this->logDeploy($log, '$ [auto-provisioning MySQL database]', 'running');
+                    if ($site->linkedDatabase === null) {
+                        // First deploy: create database, user, and env vars
+                        $dbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $domain);
+                        $dbUser = Str::limit((string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $domain), 32, '');
+                        $dbPassword = Str::random(24);
 
-                    // Create DB and user on the server
-                    $ssh->exec("mysql -e \"CREATE DATABASE IF NOT EXISTS \`{$dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci\"");
-                    $sqlSafePassword = str_replace("'", "''", $dbPassword);
-                    $ssh->exec('mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$dbUser}'@'localhost' IDENTIFIED BY '{$sqlSafePassword}'"));
-                    $ssh->exec('mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$dbUser}'@'127.0.0.1' IDENTIFIED BY '{$sqlSafePassword}'"));
-                    $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$dbName}\`.* TO '{$dbUser}'@'localhost'"));
-                    $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$dbName}\`.* TO '{$dbUser}'@'127.0.0.1'"));
-                    $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
+                        $this->logDeploy($log, '$ [auto-provisioning MySQL database]', 'running');
 
-                    // Track in servctl
-                    /** @var Database $database */
-                    $database = $server->databases()->create([
-                        'name' => $dbName,
-                        'type' => 'mysql',
-                        'status' => 'active',
-                        'linked_site_id' => $site->id,
-                    ]);
+                        $this->provisionMysqlDatabase($ssh, $dbName, $dbUser, $dbPassword);
 
-                    $database->databaseUsers()->create([
-                        'username' => $dbUser,
-                        'password_encrypted' => Crypt::encryptString($dbPassword),
-                    ]);
+                        /** @var Database $database */
+                        $database = $server->databases()->create([
+                            'name' => $dbName,
+                            'type' => 'mysql',
+                            'status' => 'active',
+                            'linked_site_id' => $site->id,
+                        ]);
 
-                    // Set DB env vars on the site
-                    $dbEnvVars = [
-                        'DB_CONNECTION' => 'mysql',
-                        'DB_HOST' => '127.0.0.1',
-                        'DB_PORT' => '3306',
-                        'DB_DATABASE' => $dbName,
-                        'DB_USERNAME' => $dbUser,
-                        'DB_PASSWORD' => $dbPassword,
-                    ];
+                        $database->databaseUsers()->create([
+                            'username' => $dbUser,
+                            'password_encrypted' => Crypt::encryptString($dbPassword),
+                        ]);
 
-                    $existingKeys = $site->environmentVariables()->pluck('key')->toArray();
-                    foreach ($dbEnvVars as $key => $value) {
-                        if (! in_array($key, $existingKeys, true)) {
-                            $site->environmentVariables()->create([
-                                'key' => $key,
-                                'value_encrypted' => Crypt::encryptString((string) $value),
-                            ]);
+                        // Set DB env vars on the site
+                        $dbEnvVars = [
+                            'DB_CONNECTION' => 'mysql',
+                            'DB_HOST' => '127.0.0.1',
+                            'DB_PORT' => '3306',
+                            'DB_DATABASE' => $dbName,
+                            'DB_USERNAME' => $dbUser,
+                            'DB_PASSWORD' => $dbPassword,
+                        ];
+
+                        $existingKeys = $site->environmentVariables()->pluck('key')->toArray();
+                        foreach ($dbEnvVars as $key => $value) {
+                            if (! in_array($key, $existingKeys, true)) {
+                                $site->environmentVariables()->create([
+                                    'key' => $key,
+                                    'value_encrypted' => Crypt::encryptString((string) $value),
+                                ]);
+                            }
+                        }
+
+                        $this->logDeploy($log, "Database '{$dbName}' created with user '{$dbUser}'.", 'running');
+                    } else {
+                        // Subsequent deploy: ensure grants are correct for existing database
+                        $linkedDb = $site->linkedDatabase;
+                        /** @var DatabaseUser|null $dbUserRecord */
+                        $dbUserRecord = $linkedDb->databaseUsers()->first();
+
+                        if ($dbUserRecord !== null) {
+                            $dbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '', $linkedDb->name);
+                            $dbUser = (string) preg_replace('/[^a-zA-Z0-9_]/', '', $dbUserRecord->username);
+                            $dbPassword = Crypt::decryptString($dbUserRecord->password_encrypted);
+
+                            $this->logDeploy($log, '$ [verifying MySQL grants]', 'running');
+                            $this->provisionMysqlDatabase($ssh, $dbName, $dbUser, $dbPassword);
                         }
                     }
-
-                    $this->logDeploy($log, "Database '{$dbName}' created with user '{$dbUser}'.", 'running');
                 }
             }
 
@@ -588,5 +600,17 @@ final class DeploySite implements ShouldQueue
             log_line: $logLine,
             status: $status,
         ));
+    }
+
+    private function provisionMysqlDatabase(SSH2 $ssh, string $dbName, string $dbUser, string $dbPassword): void
+    {
+        $sqlSafePassword = str_replace("'", "''", $dbPassword);
+
+        $ssh->exec("mysql -e \"CREATE DATABASE IF NOT EXISTS \`{$dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci\"");
+        $ssh->exec('mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$dbUser}'@'localhost' IDENTIFIED BY '{$sqlSafePassword}'"));
+        $ssh->exec('mysql -e '.escapeshellarg("CREATE USER IF NOT EXISTS '{$dbUser}'@'127.0.0.1' IDENTIFIED BY '{$sqlSafePassword}'"));
+        $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$dbName}\`.* TO '{$dbUser}'@'localhost'"));
+        $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON \`{$dbName}\`.* TO '{$dbUser}'@'127.0.0.1'"));
+        $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
     }
 }
