@@ -741,8 +741,17 @@ final class DeploySite implements ShouldQueue
         $envContent = '';
         foreach ($envVars as $var) {
             $value = Crypt::decryptString($var->value_encrypted);
-            $escapedValue = str_replace('"', '\\"', $value);
-            $envContent .= "{$var->key}=\"{$escapedValue}\"\n";
+
+            // Only quote values that need it (spaces, #, or quotes)
+            // Writing APP_KEY="" breaks key:generate — it replaces APP_KEY= but leaves ""
+            $needsQuoting = $value !== '' && (str_contains($value, ' ') || str_contains($value, '#') || str_contains($value, '"'));
+
+            if ($needsQuoting) {
+                $escapedValue = str_replace('"', '\\"', $value);
+                $envContent .= "{$var->key}=\"{$escapedValue}\"\n";
+            } else {
+                $envContent .= "{$var->key}={$value}\n";
+            }
         }
 
         $envCommand = 'echo '.escapeshellarg($envContent).' > '.escapeshellarg("{$dir}/.env");
@@ -782,6 +791,9 @@ final class DeploySite implements ShouldQueue
             ) {
                 $value = substr($value, 1, -1);
             }
+
+            // Clean corrupted keys — key:generate on APP_KEY="" leaves trailing ""
+            $value = rtrim($value, '"');
 
             if ($value !== '') {
                 $site->environmentVariables()->updateOrCreate(
