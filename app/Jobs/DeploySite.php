@@ -262,6 +262,17 @@ final class DeploySite implements ShouldQueue
             $activateCommands[] = 'chown -R www-data:www-data '.escapeshellarg("{$basePath}/{$domain}");
             $activateCommands[] = 'chmod -R 755 '.escapeshellarg("{$basePath}/{$domain}");
 
+            // Laravel/PHP projects need writable storage and bootstrap/cache directories
+            if (in_array($type, ['laravel', 'laravel-echo'], true)) {
+                $storageDirs = ['storage', 'storage/logs', 'storage/framework', 'storage/framework/sessions', 'storage/framework/views', 'storage/framework/cache', 'bootstrap/cache'];
+                foreach ($storageDirs as $dir) {
+                    $safeDir = escapeshellarg("{$basePath}/{$domain}/current/{$dir}");
+                    $activateCommands[] = "mkdir -p {$safeDir}";
+                }
+                $activateCommands[] = 'chmod -R 775 '.escapeshellarg("{$basePath}/{$domain}/current/storage");
+                $activateCommands[] = 'chmod -R 775 '.escapeshellarg("{$basePath}/{$domain}/current/bootstrap/cache");
+            }
+
             foreach ($activateCommands as $command) {
                 $this->runCommand($ssh, $command, $log, $startTime, abortOnFailure: false);
             }
