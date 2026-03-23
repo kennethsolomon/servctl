@@ -1,5 +1,13 @@
 # servctl — Progress Log
 
+## 2026-03-23
+
+### Hotfix: Project Status Offline Propagation — COMPLETED
+- Branch: `hotfix/project-status-offline-propagation`
+- Changes: Projects index and show pages now propagate server offline status to site/database status dots. Added `has_offline_server` flag to ProjectController::index() with batched offline server lookup. Extracted `resolveResourceStatus()` helper in projects/show.tsx. Added `status` to Server type for show page.
+- Tests: 1143 BE (338 assertions on project tests) + 50 FE — all pass
+- Files changed: 3 (+80/-59)
+
 ## 2026-03-22
 
 ### Phase 22: Server Reboot + Offline Status Propagation — COMPLETED
