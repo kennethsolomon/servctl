@@ -19,7 +19,6 @@ final class SetupDefaultEnvVars
                 'APP_URL' => "https://{$site->domain}",
                 'APP_KEY' => '',
                 'LOG_CHANNEL' => 'stack',
-                'DB_CONNECTION' => 'sqlite',
             ],
             'nextjs' => [
                 'NODE_ENV' => 'production',

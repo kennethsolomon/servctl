@@ -231,14 +231,11 @@ final class DeploySite implements ShouldQueue
                             'DB_PASSWORD' => $dbPassword,
                         ];
 
-                        $existingKeys = $site->environmentVariables()->pluck('key')->toArray();
                         foreach ($dbEnvVars as $key => $value) {
-                            if (! in_array($key, $existingKeys, true)) {
-                                $site->environmentVariables()->create([
-                                    'key' => $key,
-                                    'value_encrypted' => Crypt::encryptString((string) $value),
-                                ]);
-                            }
+                            $site->environmentVariables()->updateOrCreate(
+                                ['key' => $key],
+                                ['value_encrypted' => Crypt::encryptString((string) $value)],
+                            );
                         }
 
                         $this->logDeploy($log, "Database '{$dbName}' created with user '{$dbUser}'.", 'running');
