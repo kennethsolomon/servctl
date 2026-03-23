@@ -411,6 +411,7 @@ final class DeploySite implements ShouldQueue
                 'laravel', 'laravel-echo' => [
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan key:generate --force 2>&1 || true",
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan migrate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan db:seed --force 2>&1 || true",
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan storage:link 2>&1 || true",
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan config:cache 2>&1 || true",
                     "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan route:cache 2>&1 || true",
