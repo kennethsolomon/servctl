@@ -157,11 +157,15 @@ final class BootstrapServer implements ShouldQueue
         $timestamp = now()->format('H:i:s');
         $this->log .= "[{$timestamp}] {$message}\n";
 
-        broadcast(new BootstrapLogUpdated(
-            server_id: $this->server->id,
-            log_line: "[{$timestamp}] {$message}",
-            status: $status,
-        ));
+        try {
+            broadcast(new BootstrapLogUpdated(
+                server_id: $this->server->id,
+                log_line: "[{$timestamp}] {$message}",
+                status: $status,
+            ));
+        } catch (Throwable) {
+            // Broadcast is non-critical — don't let it crash provisioning
+        }
     }
 
     private function parseOs(string $osRelease): string

@@ -147,10 +147,14 @@ final class DeployWordPress implements ShouldQueue
 
     private function broadcastLog(string $logLine, string $status): void
     {
-        broadcast(new DeployLogUpdated(
-            deployment_id: $this->deployment->id,
-            log_line: $logLine,
-            status: $status,
-        ));
+        try {
+            broadcast(new DeployLogUpdated(
+                deployment_id: $this->deployment->id,
+                log_line: $logLine,
+                status: $status,
+            ));
+        } catch (Throwable) {
+            // Broadcast is non-critical — don't let it crash the deployment
+        }
     }
 }

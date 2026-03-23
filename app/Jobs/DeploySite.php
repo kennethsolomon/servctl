@@ -595,11 +595,15 @@ final class DeploySite implements ShouldQueue
 
     private function broadcastLog(string $logLine, string $status): void
     {
-        broadcast(new DeployLogUpdated(
-            deployment_id: $this->deployment->id,
-            log_line: $logLine,
-            status: $status,
-        ));
+        try {
+            broadcast(new DeployLogUpdated(
+                deployment_id: $this->deployment->id,
+                log_line: $logLine,
+                status: $status,
+            ));
+        } catch (Throwable) {
+            // Broadcast is non-critical — don't let it crash the deployment
+        }
     }
 
     private function provisionMysqlDatabase(SSH2 $ssh, string $dbName, string $dbUser, string $dbPassword): void
