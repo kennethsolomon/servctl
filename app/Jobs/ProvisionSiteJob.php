@@ -23,5 +23,10 @@ final class ProvisionSiteJob implements ShouldQueue
     public function handle(ProvisionSite $provisionSite): void
     {
         $provisionSite->execute($this->site);
+
+        $this->site->refresh();
+        if ($this->site->status === 'failed') {
+            throw new \RuntimeException("Site provisioning failed for {$this->site->domain}");
+        }
     }
 }

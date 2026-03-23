@@ -531,7 +531,9 @@ final class SiteController extends Controller
             'template_slug' => $validated['template_slug'] ?? null,
         ]);
 
-        // Store env vars from plan
+        (new SetupDefaultEnvVars)->execute($site);
+
+        // Store env vars from plan (skips keys already set by defaults)
         if (! empty($validated['env_vars']) && is_array($validated['env_vars'])) {
             foreach ($validated['env_vars'] as $key => $value) {
                 if (is_string($key) && $key !== '') {

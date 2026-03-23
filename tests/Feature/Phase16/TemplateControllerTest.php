@@ -120,16 +120,11 @@ final class TemplateControllerTest extends TestCase
             'template_slug' => 'wordpress',
         ]);
 
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->component('sites/new/plan')
-            ->has('plan')
-            ->where('plan.framework', 'WordPress')
-            ->where('plan.siteType', 'wordpress')
-            ->has('plan.buildCommands')
-            ->where('source.type', 'template')
-            ->where('source.template_slug', 'wordpress')
-        );
+        $response->assertRedirect(route('projects.sites.plan', $project));
+        $response->assertSessionHas('plan_data.plan.framework', 'WordPress');
+        $response->assertSessionHas('plan_data.plan.siteType', 'wordpress');
+        $response->assertSessionHas('plan_data.source.type', 'template');
+        $response->assertSessionHas('plan_data.source.template_slug', 'wordpress');
     }
 
     public function test_nextjs_template_scan_returns_nextjs_site_type(): void
@@ -143,12 +138,10 @@ final class TemplateControllerTest extends TestCase
             'template_slug' => 'nextjs',
         ]);
 
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->where('plan.framework', 'Next.js')
-            ->where('plan.siteType', 'nextjs')
-            ->where('plan.nodeVersion', '18')
-        );
+        $response->assertRedirect(route('projects.sites.plan', $project));
+        $response->assertSessionHas('plan_data.plan.framework', 'Next.js');
+        $response->assertSessionHas('plan_data.plan.siteType', 'nextjs');
+        $response->assertSessionHas('plan_data.plan.nodeVersion', '18');
     }
 
     public function test_laravel_template_scan_returns_laravel_site_type(): void
@@ -162,12 +155,10 @@ final class TemplateControllerTest extends TestCase
             'template_slug' => 'laravel',
         ]);
 
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->where('plan.framework', 'Laravel')
-            ->where('plan.siteType', 'laravel')
-            ->where('plan.phpVersion', '8.2')
-        );
+        $response->assertRedirect(route('projects.sites.plan', $project));
+        $response->assertSessionHas('plan_data.plan.framework', 'Laravel');
+        $response->assertSessionHas('plan_data.plan.siteType', 'laravel');
+        $response->assertSessionHas('plan_data.plan.phpVersion', '8.2');
     }
 
     public function test_nuxtjs_template_scan_returns_nuxtjs_site_type(): void
@@ -181,12 +172,10 @@ final class TemplateControllerTest extends TestCase
             'template_slug' => 'nuxtjs',
         ]);
 
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->where('plan.framework', 'Nuxt.js')
-            ->where('plan.siteType', 'nuxtjs')
-            ->where('plan.nodeVersion', '18')
-        );
+        $response->assertRedirect(route('projects.sites.plan', $project));
+        $response->assertSessionHas('plan_data.plan.framework', 'Nuxt.js');
+        $response->assertSessionHas('plan_data.plan.siteType', 'nuxtjs');
+        $response->assertSessionHas('plan_data.plan.nodeVersion', '18');
     }
 
     public function test_static_template_scan_returns_static_site_type(): void
@@ -200,11 +189,9 @@ final class TemplateControllerTest extends TestCase
             'template_slug' => 'static',
         ]);
 
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->where('plan.framework', 'Static Site')
-            ->where('plan.siteType', 'static')
-        );
+        $response->assertRedirect(route('projects.sites.plan', $project));
+        $response->assertSessionHas('plan_data.plan.framework', 'Static Site');
+        $response->assertSessionHas('plan_data.plan.siteType', 'static');
     }
 
     public function test_template_scan_does_not_use_scan_project(): void
@@ -221,6 +208,6 @@ final class TemplateControllerTest extends TestCase
             'template_slug' => 'nextjs',
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect(route('projects.sites.plan', $project));
     }
 }

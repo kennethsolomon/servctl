@@ -279,16 +279,16 @@ final class DeploySite implements ShouldQueue
                 $buildCommands = match ($type) {
                     'laravel', 'laravel-echo' => [
                         "cd {$safeReleaseDir} && {$phpBin} {$composerBin} install --no-dev --optimize-autoloader 2>&1",
-                        "cd {$safeReleaseDir} && npm ci 2>&1 || true",
+                        "cd {$safeReleaseDir} && (npm ci 2>&1 || npm install 2>&1) || true",
                         "cd {$safeReleaseDir} && npm run build 2>&1 || true",
                         "cd {$safeReleaseDir} && cp .env.example .env 2>/dev/null || true",
                     ],
                     'nextjs', 'nuxtjs', 'nodejs' => [
-                        "cd {$safeReleaseDir} && npm ci 2>&1",
+                        "cd {$safeReleaseDir} && (npm ci 2>&1 || npm install 2>&1)",
                         "cd {$safeReleaseDir} && npm run build 2>&1",
                     ],
                     'static' => [
-                        "cd {$safeReleaseDir} && npm ci 2>&1 || true",
+                        "cd {$safeReleaseDir} && (npm ci 2>&1 || npm install 2>&1) || true",
                         "cd {$safeReleaseDir} && npm run build 2>&1 || true",
                     ],
                     default => [],
@@ -358,7 +358,8 @@ final class DeploySite implements ShouldQueue
                 $envContent = '';
                 foreach ($envVars as $var) {
                     $value = Crypt::decryptString($var->value_encrypted);
-                    $envContent .= "{$var->key}={$value}\n";
+                    $escapedValue = str_replace('"', '\\"', $value);
+                    $envContent .= "{$var->key}=\"{$escapedValue}\"\n";
                 }
                 $envCommand = 'echo '.escapeshellarg($envContent).' > '.escapeshellarg("{$basePath}/{$domain}/current/.env");
 
@@ -407,11 +408,11 @@ final class DeploySite implements ShouldQueue
 
             $postDeployCommands = match ($type) {
                 'laravel', 'laravel-echo' => [
-                    "cd {$safeCurrentDir} && {$phpBin} artisan key:generate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && {$phpBin} artisan migrate --force 2>&1 || true",
-                    "cd {$safeCurrentDir} && {$phpBin} artisan storage:link 2>&1 || true",
-                    "cd {$safeCurrentDir} && {$phpBin} artisan config:cache 2>&1 || true",
-                    "cd {$safeCurrentDir} && {$phpBin} artisan route:cache 2>&1 || true",
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan key:generate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan migrate --force 2>&1 || true",
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan storage:link 2>&1 || true",
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan config:cache 2>&1 || true",
+                    "cd {$safeCurrentDir} && sudo -u www-data {$phpBin} artisan route:cache 2>&1 || true",
                 ],
                 'nextjs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
@@ -436,6 +437,9 @@ final class DeploySite implements ShouldQueue
                     return;
                 }
             }
+
+            // Final permission fix — .env and artisan may have created root-owned files
+            $ssh->exec('chown -R www-data:www-data '.escapeshellarg("{$basePath}/{$domain}"));
 
             // Auto-detect Reverb: check if laravel/reverb is in composer.json
             $hasReverb = str_contains(
