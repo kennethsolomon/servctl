@@ -157,16 +157,19 @@ final class ServerController extends Controller
     {
         $this->authorize('update', $server);
 
+        set_time_limit(120);
+
         $validated = $request->validate([
             'command' => ['required', 'string', 'max:2000'],
         ]);
 
-        $ssh = $sshService->connectToServer($server);
+        $ssh = $sshService->connectToServer($server, 120);
 
         if (! $ssh) {
             return response()->json(['output' => 'SSH connection failed.', 'exit_code' => 1]);
         }
 
+        $ssh->setTimeout(120);
         $output = $ssh->exec($validated['command']);
         $exitCode = $ssh->getExitStatus();
         $ssh->disconnect();
