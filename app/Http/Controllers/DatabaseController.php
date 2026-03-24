@@ -461,7 +461,7 @@ final class DatabaseController extends Controller
             foreach ($lines as $line) {
                 $cols = explode("\t", $line);
                 $columns[] = [
-                    'column' => $cols[0] ?? '',
+                    'column' => $cols[0],
                     'type' => $cols[1] ?? '',
                     'nullable' => ($cols[2] ?? '') === 'YES',
                     'key' => $cols[3] ?? '',

@@ -28,6 +28,7 @@ final class ImportDatabase implements ShouldQueue
     public function handle(SshService $sshService): void
     {
         try {
+            /** @var \App\Models\Server $server */
             $server = $this->database->server;
             $sftp = $sshService->connectSftp($server, 300);
 

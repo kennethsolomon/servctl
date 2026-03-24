@@ -46,6 +46,7 @@ final class DatabaseManagementTest extends TestCase
         ]);
     }
 
+    /** @param array<string, string> $extra */
     private function route(string $action, array $extra = []): string
     {
         $base = "/projects/{$this->project->id}/databases/{$this->database->id}";
@@ -56,6 +57,7 @@ final class DatabaseManagementTest extends TestCase
             'query' => "$base/query",
             'tables' => "$base/tables",
             'table-structure' => "$base/tables/{$extra['table']}/structure",
+            default => $base,
         };
     }
 

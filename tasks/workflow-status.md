@@ -14,7 +14,7 @@
 | 8 | Migrate | `/sk:schema-migrate` | skipped | No schema changes — all operations via SSH |
 | 9 | Write Tests | `/sk:write-tests` | done | 34 tests written — 27 BE feature + 7 BE unit, all RED |
 | 10 | Implement | `/sk:execute-plan` | done | All 4 features: import, drop, query runner, table browser |
-| 11 | Commit | `/sk:smart-commit` | not yet | |
+| 11 | Commit | `/sk:smart-commit` | done | 6a9d63e |
 | 12 | Lint + Dep Audit | `/sk:lint` | not yet | |
 | 13 | Verify Tests | `/sk:test` | not yet | |
 | 14 | Security | `/sk:security-check` | not yet | |
