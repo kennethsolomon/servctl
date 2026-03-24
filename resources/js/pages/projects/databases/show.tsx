@@ -270,6 +270,7 @@ export default function DatabaseShow({
         }, 1500);
 
         return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only restart polling when status changes, not on every progress update
     }, [p, importProgress?.status]);
 
     async function revealCredentials() {
