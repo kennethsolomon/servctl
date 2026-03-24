@@ -38,6 +38,37 @@ final class DeploySite implements ShouldQueue
         public Deployment $deployment,
     ) {}
 
+    private const LARAVEL_TYPES = ['laravel', 'laravel-echo'];
+
+    private const ALLOWED_QUEUE_CONNECTIONS = ['redis', 'database', 'sqs', 'beanstalkd'];
+
+    /**
+     * @return array{connection: string, queue: string}|null
+     */
+    public static function detectQueueUsage(Site $site): ?array
+    {
+        if (! in_array($site->type, self::LARAVEL_TYPES, true)) {
+            return null;
+        }
+
+        $envVar = $site->environmentVariables()->where('key', 'QUEUE_CONNECTION')->first();
+
+        if ($envVar === null) {
+            return null;
+        }
+
+        $connection = Crypt::decryptString($envVar->value_encrypted);
+
+        if ($connection === 'sync' || $connection === '' || ! in_array($connection, self::ALLOWED_QUEUE_CONNECTIONS, true)) {
+            return null;
+        }
+
+        return [
+            'connection' => $connection,
+            'queue' => 'default',
+        ];
+    }
+
     public function handle(SshService $sshService): void
     {
         $startTime = Carbon::now();
@@ -454,17 +485,17 @@ final class DeploySite implements ShouldQueue
                 ])),
                 'nextjs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
-                    "cd {$safeCurrentDir} && pm2 start npm --name {$safeDomain} -- start 2>&1",
+                    "cd {$safeCurrentDir} && PORT={$site->getNodePort()} pm2 start npm --name {$safeDomain} -- start 2>&1",
                     'pm2 save 2>&1 || true',
                 ],
                 'nuxtjs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
-                    "cd {$safeCurrentDir} && pm2 start node --name {$safeDomain} -- .output/server/index.mjs 2>&1",
+                    "cd {$safeCurrentDir} && PORT={$site->getNodePort()} pm2 start node --name {$safeDomain} -- .output/server/index.mjs 2>&1",
                     'pm2 save 2>&1 || true',
                 ],
                 'nodejs' => [
                     "cd {$safeCurrentDir} && pm2 delete {$safeDomain} 2>/dev/null || true",
-                    "cd {$safeCurrentDir} && pm2 start npm --name {$safeDomain} -- start 2>&1",
+                    "cd {$safeCurrentDir} && PORT={$site->getNodePort()} pm2 start npm --name {$safeDomain} -- start 2>&1",
                     'pm2 save 2>&1 || true',
                 ],
                 default => [],
@@ -488,6 +519,28 @@ final class DeploySite implements ShouldQueue
             // Final permission fix — .env and artisan may have created root-owned files
             $ssh->exec('chown -R www-data:www-data '.escapeshellarg("{$basePath}/{$domain}"));
 
+            // Auto-detect queue worker for Laravel sites
+            if (! $site->worker_enabled) {
+                $queueConfig = self::detectQueueUsage($site);
+
+                if ($queueConfig !== null) {
+                    $this->logDeploy($log, '$ [detected queue usage — auto-configuring worker]', 'running');
+
+                    $site->update([
+                        'worker_enabled' => true,
+                        'worker_auto_detected' => true,
+                        'worker_connection' => $queueConfig['connection'],
+                        'worker_queue' => $queueConfig['queue'],
+                        'worker_tries' => 3,
+                        'worker_timeout' => 90,
+                        'worker_sleep' => 3,
+                    ]);
+
+                    app(\App\Actions\ManageWorker::class)->start($site);
+                    $this->logDeploy($log, "Queue worker started (connection: {$queueConfig['connection']}).", 'running');
+                }
+            }
+
             // Auto-detect Reverb: check if laravel/reverb is in composer.json
             $hasReverb = str_contains(
                 $ssh->exec("cat {$safeReleaseDir}/composer.json 2>/dev/null"),
@@ -505,7 +558,7 @@ final class DeploySite implements ShouldQueue
                     'REVERB_APP_KEY' => bin2hex(random_bytes(16)),
                     'REVERB_APP_SECRET' => bin2hex(random_bytes(16)),
                     'REVERB_HOST' => $domain,
-                    'REVERB_PORT' => '8080',
+                    'REVERB_PORT' => (string) $site->getReverbPort(),
                     'REVERB_SCHEME' => 'https',
                     'VITE_REVERB_APP_KEY' => 'placeholder',
                     'VITE_REVERB_HOST' => $domain,
@@ -538,7 +591,7 @@ final class DeploySite implements ShouldQueue
 
                 $supervisorCommands = [
                     'DEBIAN_FRONTEND=noninteractive apt-get install -y supervisor 2>&1 || true',
-                    'echo '.escapeshellarg("[program:reverb-{$domain}]\ncommand={$phpBin} {$basePath}/{$domain}/current/artisan reverb:start --host=0.0.0.0 --port=8080\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/reverb-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeReverbConf} 2>&1",
+                    'echo '.escapeshellarg("[program:reverb-{$domain}]\ncommand={$phpBin} {$basePath}/{$domain}/current/artisan reverb:start --host=0.0.0.0 --port={$site->getReverbPort()}\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/reverb-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeReverbConf} 2>&1",
                     'echo '.escapeshellarg("[program:worker-{$domain}]\ncommand={$phpBin} {$basePath}/{$domain}/current/artisan queue:work --sleep=3 --tries=3 --max-time=3600\nautostart=true\nautorestart=true\nuser=www-data\nredirect_stderr=true\nstdout_logfile=/var/log/supervisor/worker-{$domain}.log\nstopwaitsecs=3600")." | tee {$safeWorkerConf} 2>&1",
                     'supervisorctl reread 2>&1 || true',
                     'supervisorctl update 2>&1 || true',
@@ -818,5 +871,16 @@ final class DeploySite implements ShouldQueue
         $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON `{$dbName}`.* TO '{$dbUser}'@'localhost'"));
         $ssh->exec('mysql -e '.escapeshellarg("GRANT ALL PRIVILEGES ON `{$dbName}`.* TO '{$dbUser}'@'127.0.0.1'"));
         $ssh->exec('mysql -e "FLUSH PRIVILEGES"');
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        $this->deployment->update(['status' => 'failed']);
+
+        \App\Actions\LogActivity::log(
+            'deployment.failed',
+            $this->deployment->site,
+            ['error' => mb_substr($exception->getMessage(), 0, 500)]
+        );
     }
 }

@@ -48,6 +48,37 @@ final class ActivityController extends Controller
         'service' => Service::class,
     ];
 
+    public function forSite(Request $request, Project $project, Site $site): Response
+    {
+        $query = $request->user()
+            ->activityLogs()
+            ->with('subject')
+            ->where(function ($q) use ($site): void {
+                $q->where(function ($q2) use ($site): void {
+                    $q2->where('subject_type', Site::class)
+                        ->where('subject_id', $site->id);
+                })->orWhere(function ($q2) use ($site): void {
+                    $q2->where('subject_type', Deployment::class)
+                        ->whereIn('subject_id', $site->deployments()->pluck('id'));
+                });
+            })
+            ->latest();
+
+        $resourceType = $request->query('resource_type');
+        if (is_string($resourceType) && isset(self::RESOURCE_TYPE_MAP[$resourceType])) {
+            $query->where('subject_type', self::RESOURCE_TYPE_MAP[$resourceType]);
+        }
+
+        $activities = $query->paginate(20)->withQueryString();
+
+        return Inertia::render('projects/sites/activity', [
+            'project' => $project,
+            'site' => $site,
+            'activities' => $activities,
+            'filters' => ['resource_type' => $resourceType],
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         $query = $request->user()
