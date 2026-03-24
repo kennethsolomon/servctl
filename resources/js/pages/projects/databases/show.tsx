@@ -1,4 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import Echo from 'laravel-echo';
+import Pusher from 'pusher-js';
 import {
     AlertTriangle,
     Check,
@@ -20,7 +22,7 @@ import {
     Upload,
     X,
 } from 'lucide-react';
-import { Fragment, useCallback, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
@@ -223,6 +225,7 @@ export default function DatabaseShow({
     const [dragging, setDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const [importProgress, setImportProgress] = useState<{ percent: number; stage: string; status: string } | null>(null);
     const [dropExisting, setDropExisting] = useState(false);
     const [dropConfirmText, setDropConfirmText] = useState('');
     const [dropping, setDropping] = useState(false);
@@ -240,6 +243,39 @@ export default function DatabaseShow({
     const [structureLoading, setStructureLoading] = useState<string | null>(null);
 
     const p = `/projects/${project.id}/databases/${database.id}`;
+
+    // Listen for import progress via WebSocket
+    useEffect(() => {
+        if (!importProgress || importProgress.status === 'completed' || importProgress.status === 'failed') {
+            return;
+        }
+
+        window.Pusher = Pusher;
+
+        const echo = new Echo({
+            broadcaster: 'reverb',
+            key: import.meta.env.VITE_REVERB_APP_KEY,
+            wsHost: import.meta.env.VITE_REVERB_HOST,
+            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            enabledTransports: ['ws', 'wss'],
+        });
+
+        const channel = echo.private(`database.${database.id}.import`);
+
+        channel.listen('.App\\Events\\ImportProgressUpdated', (event: { percent: number; stage: string; status: string }) => {
+            setImportProgress({ percent: event.percent, stage: event.stage, status: event.status });
+            if (event.status === 'completed' || event.status === 'failed') {
+                setTimeout(() => router.reload(), 1500);
+            }
+        });
+
+        return () => {
+            channel.stopListening('.App\\Events\\ImportProgressUpdated');
+            echo.leave(`database.${database.id}.import`);
+        };
+    }, [database.id, importProgress?.status]);
 
     async function revealCredentials() {
         if (credentials) {
@@ -316,6 +352,7 @@ export default function DatabaseShow({
     function handleImport() {
         if (!importFile) return;
         setImporting(true);
+        setImportProgress({ percent: 0, stage: 'Uploading to server...', status: 'running' });
         const formData = new FormData();
         formData.append('file', importFile);
         if (dropExisting) formData.append('drop_existing', '1');
@@ -516,6 +553,41 @@ export default function DatabaseShow({
                 {flash?.message && (
                     <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         {flash.message}
+                    </div>
+                )}
+
+                {/* Import Progress Bar */}
+                {importProgress && importProgress.status === 'running' && (
+                    <Card>
+                        <CardContent className="py-4">
+                            <div className="flex items-center justify-between text-sm">
+                                <div className="flex items-center gap-2">
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                    <span>{importProgress.stage}</span>
+                                </div>
+                                <span className="font-mono text-muted-foreground">{importProgress.percent}%</span>
+                            </div>
+                            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
+                                <div
+                                    className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
+                                    style={{ width: `${importProgress.percent}%` }}
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {importProgress && importProgress.status === 'completed' && (
+                    <div className="rounded-md border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
+                        <Check className="mr-1 inline h-4 w-4" />
+                        {importProgress.stage}
+                    </div>
+                )}
+
+                {importProgress && importProgress.status === 'failed' && (
+                    <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        <AlertTriangle className="mr-1 inline h-4 w-4" />
+                        {importProgress.stage}
                     </div>
                 )}
 
