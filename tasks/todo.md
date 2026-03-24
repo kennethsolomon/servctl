@@ -6,6 +6,106 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Phase 24: Seamless Deployment Platform (2026-03-24)
+
+### Goal
+Make deploying Laravel and Next.js apps seamless — user adds GitHub + envs and everything auto-configures. Fix multi-site port conflicts, add file explorer, per-site terminal, auto-detect queue workers, and harden error visibility so users always know what's happening.
+
+### Wave 1 — Dynamic Node.js Port Assignment (no dependencies)
+- [ ] 1.1 Add migration: `node_port` (integer, nullable) column to `sites` table
+- [ ] 1.2 Update `Site` model: add `node_port` to `$fillable`, add `getNodePort(): int` method that returns `3000 + $this->id`
+- [ ] 1.3 Update `ProvisionSite::reverseProxyConfig()`: replace hardcoded `127.0.0.1:3000` with `127.0.0.1:{$site->getNodePort()}`
+- [ ] 1.4 Update `DeploySite` job: replace all hardcoded `:3000` references with `$site->getNodePort()` — affects pm2 start commands for Next.js, Nuxt.js, Node.js (search for `3000` in the file)
+- [ ] 1.5 Update `DeploySite` Reverb setup: if Reverb port also needs per-site isolation, assign `8080 + $site->id` (check if multiple Laravel-Echo sites conflict on port 8080)
+
+### Wave 2 — Auto-Detect & Configure Queue Workers (depends on Wave 1 for deploy changes)
+- [ ] 2.1 Add `detectQueueUsage(string $siteType, array $envVars): ?array` method to `DeploySite` — checks if `QUEUE_CONNECTION` env var exists and is not `sync`/`null`. Returns `['connection' => $value, 'queue' => 'default']` or null.
+- [ ] 2.2 In `DeploySite` post-deploy phase (after migrations): call `detectQueueUsage()`. If detected, auto-enable worker: set `site.worker_enabled = true`, `site.worker_connection` = detected connection, `site.worker_queue = 'default'`, `site.worker_tries = 3`, `site.worker_timeout = 90`, `site.worker_sleep = 3`. Then call `ManageWorker::start()`.
+- [ ] 2.3 Add "Auto-detected" badge to worker section in `sites/show.tsx` — show green badge when worker was auto-configured, stored as `site.worker_auto_detected` (boolean column, migration)
+- [ ] 2.4 Ensure existing worker toggle UI in `sites/show.tsx` allows user to disable/re-enable auto-detected workers — toggling off sends POST to stop worker, toggling on restarts with saved config
+- [ ] 2.5 Add `SiteController::updateWorker(Request, Project, Site)` method if not already present — validates worker config fields, updates site, calls `ManageWorker::start()` or `ManageWorker::stop()`. Add route `PUT /projects/{project}/sites/{site}/worker`.
+- [ ] 2.6 Add worker config form to `sites/show.tsx` worker section — connection dropdown (redis, database, sqs, beanstalkd), queue input, tries/timeout/sleep number inputs. Save button + Restart button. Form visible only when worker enabled.
+
+### Wave 3 — Per-Site Hybrid Command Runner (no backend dependencies on Wave 1/2)
+- [ ] 3.1 Add `SiteController::runCommand(Request, Project, Site)` method — validates `command` (required, string, max:2000). SSH exec: `cd /home/deploy/{domain}/current && {command}`. Capture stdout+stderr. Return JSON: `{output, exit_code, duration}`. Use `escapeshellarg()` on the domain path. Reject dangerous commands (rm -rf /, reboot, shutdown, etc. — blocklist).
+- [ ] 3.2 Add route `POST /projects/{project}/sites/{site}/terminal` for command execution
+- [ ] 3.3 Create `SiteTerminal` React component — terminal output area (monospace, dark bg `#0c0c0e`), command input fixed at bottom, Run button. Reuse visual patterns from `servers/terminal.tsx`.
+- [ ] 3.4 Add quick command bar to `SiteTerminal` — horizontal row of prefix buttons based on `site.type`: Laravel → `php artisan`, `composer`, `npm run`; Next.js/Nuxt.js/Node.js → `npm run`, `pm2`, `node`; Static → `npm run`. Clicking pre-fills input.
+- [ ] 3.5 Add command history — last 20 commands stored in `localStorage` keyed by `site-{id}-history`. Up/down arrows cycle through history. Clear history button.
+- [ ] 3.6 Add `SiteTerminal` as a new tab "Terminal" on the site show page — use Inertia deferred props so terminal component only loads when tab is active.
+
+### Wave 4 — File Explorer (depends on Wave 1 for SFTP infrastructure)
+- [ ] 4.1 Add `SshService::connectSftp(Server $server, int $timeout = 30): ?SFTP` method — returns phpseclib3 SFTP connection. If method already exists from Phase 23, skip.
+- [ ] 4.2 Create `FileController` with methods:
+  - `list(Request, Project, Site)` — validates `path` param (string, must start with site deploy base path). SFTP `nlist()` + `stat()` for each entry. Returns JSON: array of `{name, type (file|dir), size, modified_at, permissions}`. Limit to 500 entries per directory.
+  - `read(Request, Project, Site)` — validates `path` param. SFTP `get()` file contents. Max 1MB. Returns JSON: `{content, size, encoding}`. Binary files return `{binary: true, size}`.
+  - `write(Request, Project, Site)` — validates `path` + `content`. SFTP `put()`. Returns JSON: `{success, size}`.
+  - `upload(Request, Project, Site)` — validates `file` (max 50MB) + `path` (destination dir). SFTP upload. Returns JSON: `{success, name, size}`.
+  - `delete(Request, Project, Site)` — validates `path`. SFTP `delete()` for files, `rmdir()` for empty dirs. Reject deletion of site root or `.env` without confirmation param.
+  - `createDirectory(Request, Project, Site)` — validates `path` + `name`. SFTP `mkdir()`.
+  - `rename(Request, Project, Site)` — validates `old_path` + `new_name`. SFTP `rename()`.
+  - `download(Request, Project, Site)` — validates `path`. Returns file as download response.
+- [ ] 4.3 Add routes in `routes/web.php` inside site group:
+  - `GET .../files` → `list`
+  - `GET .../files/read` → `read`
+  - `PUT .../files/write` → `write`
+  - `POST .../files/upload` → `upload`
+  - `DELETE .../files` → `delete`
+  - `POST .../files/directory` → `createDirectory`
+  - `PUT .../files/rename` → `rename`
+  - `GET .../files/download` → `download`
+- [ ] 4.4 Add `FilePolicy` or use `SitePolicy` — ensure user owns the site. Path validation: all paths must be within `/home/deploy/{domain}/` (prevent path traversal via `../`).
+- [ ] 4.5 Create `FileExplorer` React component — split panel: tree (left 250px resizable) + file list (right). Tree lazy-loads children on folder expand via API call. File icons based on extension (Lucide icons). Breadcrumb navigation at top.
+- [ ] 4.6 Create `FileEditor` React component — slide-over panel (shadcn `Sheet`). Shows file content with line numbers. Syntax highlighting via `@uiw/react-codemirror` (lightweight). Save button → PUT API. Download button. "Binary file" message for non-text files. Unsaved changes indicator. Warn on navigate-away.
+- [ ] 4.7 Add file action bar — Upload button (drag-and-drop zone using `react-dropzone` or native HTML5), New File button (modal with name input), New Folder button (modal), Refresh button. Delete via context menu or selection + delete key.
+- [ ] 4.8 Add confirmation modals — Delete file/folder requires type-to-confirm for `.env` files and directories with children. Simple confirm for other files.
+- [ ] 4.9 Add `FileExplorer` as a new tab "Files" on the site show page — use Inertia deferred props.
+
+### Wave 5 — Error Handling Hardening (parallel with Waves 3-4)
+- [ ] 5.1 Create `ActivityLogController::index(Project, Site)` — queries `ActivityLog` where `subject_type = Site` or related models (Deployment, Database). Cursor-paginated, 20 per page. Returns Inertia page or JSON.
+- [ ] 5.2 Add route `GET /projects/{project}/sites/{site}/activity` → `ActivityLogController::index`
+- [ ] 5.3 Create `ActivityTimeline` React component — timeline-style list with relative timestamps (use `date-fns` `formatDistanceToNow`). Green dot for success, red for failure. Expandable detail rows. Filter dropdown: All, Deployments, Workers, Database, SSL, Config.
+- [ ] 5.4 Add `ActivityTimeline` as a new tab "Activity" on the site show page
+- [ ] 5.5 Add deploy failure banner to `sites/show.tsx` — persistent red/amber banner when last deployment failed. Shows error summary from `DiagnoseDeployment` + link to deployment log. Dismissed by next successful deploy.
+- [ ] 5.6 Add inline progress indicators for async operations — reuse `ImportProgressUpdated` event pattern for database imports (connect existing backend to UI). Show progress bar with percentage + stage text.
+- [ ] 5.7 Ensure all job `failed()` methods log to `ActivityLog` with error context — audit `DeploySite`, `ProvisionSiteJob`, `ImportDatabase`, `BackupDatabase`, `RestoreDatabase`. Add `LogActivity::log()` call in `failed()` method of any job missing it.
+- [ ] 5.8 Add error toast for WebSocket disconnection — if Echo connection drops, show amber toast "Real-time updates disconnected — refreshing automatically" and fall back to polling.
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `npx vitest run` — all frontend tests pass
+- Manual: Deploy two Next.js apps on same server → both run on different ports, no conflict
+- Manual: Deploy Laravel app with `QUEUE_CONNECTION=redis` → worker auto-starts → can disable/re-enable via UI
+- Manual: Run `php artisan migrate:status` from site terminal → see output
+- Manual: Browse files in file explorer → open .env → edit → save → verify change on server
+- Manual: Upload a file via file explorer → file appears in tree
+- Manual: Delete a file → confirmation modal → file removed
+- Manual: View activity log → see deployment history, worker changes, config updates
+- Manual: Fail a deploy intentionally → error banner appears on site show page with diagnostic
+
+### Acceptance Criteria
+- [ ] Two Next.js sites on same server run on ports `3000+id` with no conflict
+- [ ] Nginx reverse proxy uses dynamic port per Node site
+- [ ] Queue worker auto-detected from `QUEUE_CONNECTION` env var during deploy
+- [ ] Worker can be enabled/disabled/reconfigured via UI after auto-detection
+- [ ] Per-site terminal executes commands in site's deploy directory
+- [ ] Quick command buttons pre-fill framework-appropriate commands
+- [ ] Command history persists across page reloads (localStorage)
+- [ ] File explorer lists directory contents via SFTP
+- [ ] Files can be viewed, edited (text), uploaded, downloaded, renamed, deleted
+- [ ] Path traversal prevented — cannot access files outside site's deploy directory
+- [ ] `.env` deletion requires type-to-confirm
+- [ ] File editor shows syntax highlighting and unsaved changes indicator
+- [ ] Activity log shows all site-related events with filtering
+- [ ] Deploy failure banner shows on site page with diagnostic suggestion
+- [ ] All async operations show progress indicators
+- [ ] Job failures logged to ActivityLog
+- [ ] WebSocket disconnect shows fallback notification
+- [ ] All SSH commands use `escapeshellarg()` on user-supplied values
+- [ ] Dangerous commands blocked in site terminal (rm -rf /, reboot, etc.)
+
+---
+
 ## Phase 23: Database Management Panel (2026-03-24)
 
 ### Goal

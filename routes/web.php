@@ -11,6 +11,7 @@ use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DeploySettingsController;
 use App\Http\Controllers\DomainController;
 use App\Http\Controllers\EnvController;
+use App\Http\Controllers\FileController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\ProjectController;
@@ -95,8 +96,20 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('projects/{project}/sites/{site}/logs', [SiteController::class, 'logs'])->name('projects.sites.logs');
     Route::get('projects/{project}/sites/{site}/logs/tail', [SiteController::class, 'tailLog'])->name('projects.sites.logs.tail');
     Route::get('projects/{project}/sites/{site}/terminal', [SiteController::class, 'terminal'])->name('projects.sites.terminal');
+    Route::get('projects/{project}/sites/{site}/file-manager', [SiteController::class, 'files'])->name('projects.sites.files');
+    Route::get('projects/{project}/sites/{site}/activity', [ActivityController::class, 'forSite'])->name('projects.sites.activity');
     Route::put('projects/{project}/sites/{site}/repository', [SiteController::class, 'updateRepository'])->name('projects.sites.repository.update');
     Route::post('projects/{project}/sites/{site}/database', [SiteController::class, 'createDatabase'])->middleware('throttle:5,1')->name('projects.sites.database.create');
+
+    // ── Project > Sites > Files ─────────────────────────────────
+    Route::get('projects/{project}/sites/{site}/files', [FileController::class, 'list'])->name('projects.sites.files.list');
+    Route::get('projects/{project}/sites/{site}/files/read', [FileController::class, 'read'])->name('projects.sites.files.read');
+    Route::put('projects/{project}/sites/{site}/files/write', [FileController::class, 'write'])->name('projects.sites.files.write');
+    Route::post('projects/{project}/sites/{site}/files/upload', [FileController::class, 'upload'])->name('projects.sites.files.upload');
+    Route::delete('projects/{project}/sites/{site}/files', [FileController::class, 'delete'])->name('projects.sites.files.delete');
+    Route::post('projects/{project}/sites/{site}/files/directory', [FileController::class, 'createDirectory'])->name('projects.sites.files.directory');
+    Route::put('projects/{project}/sites/{site}/files/rename', [FileController::class, 'rename'])->name('projects.sites.files.rename');
+    Route::get('projects/{project}/sites/{site}/files/download', [FileController::class, 'download'])->name('projects.sites.files.download');
 
     Route::get('projects/{project}/sites/{site}/deploy-settings', [DeploySettingsController::class, 'show'])->name('projects.sites.deploy-settings');
     Route::put('projects/{project}/sites/{site}/deploy-settings', [DeploySettingsController::class, 'update'])->name('projects.sites.deploy-settings.update');

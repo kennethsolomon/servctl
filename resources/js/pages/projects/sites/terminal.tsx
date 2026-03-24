@@ -23,6 +23,7 @@ type Server = {
 type Site = {
     id: number;
     domain: string;
+    type: string;
     server: Server;
 };
 
@@ -46,15 +47,79 @@ function now(): string {
     return new Date().toLocaleTimeString('en-US', { hour12: false });
 }
 
-const QUICK_COMMANDS = [
-    { label: 'logs', cmd: 'tail -50 storage/logs/laravel.log' },
+const QUICK_COMMANDS_BY_TYPE: Record<string, { label: string; cmd: string }[]> =
+    {
+        laravel: [
+            { label: 'php artisan', cmd: 'php artisan' },
+            { label: 'composer', cmd: 'composer' },
+            { label: 'npm run', cmd: 'npm run' },
+            { label: 'logs', cmd: 'tail -50 storage/logs/laravel.log' },
+            { label: 'migrate:status', cmd: 'php artisan migrate:status' },
+            { label: 'queue:restart', cmd: 'php artisan queue:restart' },
+            { label: '.env', cmd: 'cat .env' },
+            { label: 'disk', cmd: 'df -h /' },
+        ],
+        'laravel-echo': [
+            { label: 'php artisan', cmd: 'php artisan' },
+            { label: 'composer', cmd: 'composer' },
+            { label: 'npm run', cmd: 'npm run' },
+            { label: 'logs', cmd: 'tail -50 storage/logs/laravel.log' },
+            { label: 'migrate:status', cmd: 'php artisan migrate:status' },
+            { label: 'queue:restart', cmd: 'php artisan queue:restart' },
+            { label: 'reverb', cmd: 'supervisorctl status' },
+            { label: '.env', cmd: 'cat .env' },
+        ],
+        nextjs: [
+            { label: 'npm run', cmd: 'npm run' },
+            { label: 'pm2', cmd: 'pm2' },
+            { label: 'pm2 status', cmd: 'pm2 status' },
+            { label: 'pm2 logs', cmd: 'pm2 logs --nostream --lines 50' },
+            { label: 'node', cmd: 'node' },
+            { label: '.env', cmd: 'cat .env.local 2>/dev/null || cat .env' },
+            { label: 'disk', cmd: 'df -h /' },
+        ],
+        nuxtjs: [
+            { label: 'npm run', cmd: 'npm run' },
+            { label: 'pm2', cmd: 'pm2' },
+            { label: 'pm2 status', cmd: 'pm2 status' },
+            { label: 'pm2 logs', cmd: 'pm2 logs --nostream --lines 50' },
+            { label: 'node', cmd: 'node' },
+            { label: '.env', cmd: 'cat .env' },
+            { label: 'disk', cmd: 'df -h /' },
+        ],
+        nodejs: [
+            { label: 'npm run', cmd: 'npm run' },
+            { label: 'pm2', cmd: 'pm2' },
+            { label: 'pm2 status', cmd: 'pm2 status' },
+            { label: 'pm2 logs', cmd: 'pm2 logs --nostream --lines 50' },
+            { label: 'node', cmd: 'node' },
+            { label: '.env', cmd: 'cat .env' },
+            { label: 'disk', cmd: 'df -h /' },
+        ],
+        static: [
+            { label: 'npm run', cmd: 'npm run' },
+            { label: 'ls', cmd: 'ls -la' },
+            { label: 'disk', cmd: 'df -h /' },
+            { label: 'nginx', cmd: 'systemctl status nginx --no-pager -l' },
+        ],
+        wordpress: [
+            { label: 'wp', cmd: 'wp' },
+            { label: 'wp plugin list', cmd: 'wp plugin list' },
+            { label: 'wp theme list', cmd: 'wp theme list' },
+            {
+                label: 'php-fpm',
+                cmd: 'systemctl status php*-fpm --no-pager -l',
+            },
+            { label: 'disk', cmd: 'df -h /' },
+            { label: 'nginx', cmd: 'systemctl status nginx --no-pager -l' },
+        ],
+    };
+
+const DEFAULT_QUICK_COMMANDS = [
+    { label: 'ls', cmd: 'ls -la' },
     { label: '.env', cmd: 'cat .env' },
-    { label: 'artisan', cmd: 'php artisan --version' },
-    { label: 'migrate:status', cmd: 'php artisan migrate:status' },
     { label: 'disk', cmd: 'df -h /' },
     { label: 'nginx', cmd: 'systemctl status nginx --no-pager -l' },
-    { label: 'mysql', cmd: 'systemctl status mysql --no-pager -l' },
-    { label: 'php-fpm', cmd: 'systemctl status php*-fpm --no-pager -l' },
 ];
 
 export default function SiteTerminal({
@@ -68,6 +133,8 @@ export default function SiteTerminal({
 }) {
     const server = site.server;
     const storageKey = `servctl-terminal-site-${site.id}`;
+    const quickCommands =
+        QUICK_COMMANDS_BY_TYPE[site.type] ?? DEFAULT_QUICK_COMMANDS;
 
     function loadState() {
         try {
@@ -158,19 +225,16 @@ export default function SiteTerminal({
             const quotedCwd = `'${cwd.replace(/'/g, "'\\''")}'`;
             const fullCmd = `cd ${quotedCwd} && ${cmd} && pwd`;
 
-            const response = await fetch(
-                `/servers/${server.id}/terminal`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-XSRF-TOKEN': getCsrfToken(),
-                        Accept: 'application/json',
-                    },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({ command: fullCmd }),
+            const response = await fetch(`/servers/${server.id}/terminal`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                    Accept: 'application/json',
                 },
-            );
+                credentials: 'same-origin',
+                body: JSON.stringify({ command: fullCmd }),
+            });
 
             const data = await response.json();
             const duration = Math.round(performance.now() - startTime);
@@ -287,7 +351,7 @@ export default function SiteTerminal({
             const partial = command.trim();
 
             if (partial) {
-                const match = QUICK_COMMANDS.find((qc) =>
+                const match = quickCommands.find((qc) =>
                     qc.cmd.startsWith(partial),
                 );
 
@@ -312,9 +376,7 @@ export default function SiteTerminal({
     }
 
     const prompt = `${server.ssh_user}@${server.name}`;
-    const shortCwd = cwd
-        .replace(/^\/root$/, '~')
-        .replace(/^\/root\//, '~/');
+    const shortCwd = cwd.replace(/^\/root$/, '~').replace(/^\/root\//, '~/');
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -362,7 +424,7 @@ export default function SiteTerminal({
                     <span className="mr-1 text-xs text-muted-foreground">
                         Quick:
                     </span>
-                    {QUICK_COMMANDS.map((qc) => (
+                    {quickCommands.map((qc) => (
                         <button
                             key={qc.label}
                             onClick={() => executeCommand(qc.cmd)}

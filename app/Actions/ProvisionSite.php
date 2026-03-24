@@ -73,9 +73,9 @@ final readonly class ProvisionSite
 
         return match ($site->type) {
             'laravel' => $this->laravelConfig($serverName, $domain, $site->php_version ?? '8.4'),
-            'laravel-echo' => $this->laravelEchoConfig($serverName, $domain, $site->php_version ?? '8.4'),
+            'laravel-echo' => $this->laravelEchoConfig($serverName, $domain, $site->php_version ?? '8.4', $site->getReverbPort()),
             'wordpress' => $this->wordpressConfig($serverName, $domain, $site->php_version ?? '8.4'),
-            'nextjs', 'nuxtjs', 'nodejs' => $this->reverseProxyConfig($serverName),
+            'nextjs', 'nuxtjs', 'nodejs' => $this->reverseProxyConfig($serverName, $site->getNodePort()),
             'static' => $this->staticConfig($serverName, $domain),
             default => $this->laravelConfig($serverName, $domain, '8.4'),
         };
@@ -117,7 +117,7 @@ server {
 NGINX;
     }
 
-    private function laravelEchoConfig(string $serverName, string $domain, string $phpVersion): string
+    private function laravelEchoConfig(string $serverName, string $domain, string $phpVersion, int $reverbPort): string
     {
         return <<<NGINX
 server {
@@ -136,7 +136,7 @@ server {
     }
 
     location /app {
-        proxy_pass http://127.0.0.1:8080;
+        proxy_pass http://127.0.0.1:{$reverbPort};
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -161,7 +161,7 @@ server {
 NGINX;
     }
 
-    private function reverseProxyConfig(string $serverName): string
+    private function reverseProxyConfig(string $serverName, int $nodePort): string
     {
         return <<<NGINX
 server {
@@ -169,7 +169,7 @@ server {
     server_name {$serverName};
 
     location / {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:{$nodePort};
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection 'upgrade';

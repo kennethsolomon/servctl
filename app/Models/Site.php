@@ -40,6 +40,7 @@ final class Site extends Model
         'worker_timeout',
         'worker_sleep',
         'worker_command',
+        'worker_auto_detected',
         'scheduler_enabled',
         'source_type',
         'template_slug',
@@ -57,6 +58,7 @@ final class Site extends Model
         return [
             'dns_verified' => 'boolean',
             'worker_enabled' => 'boolean',
+            'worker_auto_detected' => 'boolean',
             'worker_tries' => 'integer',
             'worker_timeout' => 'integer',
             'worker_sleep' => 'integer',
@@ -78,6 +80,16 @@ final class Site extends Model
     public function hasCustomDomain(): bool
     {
         return ! empty($this->domain) && ! filter_var($this->domain, FILTER_VALIDATE_IP);
+    }
+
+    public function getNodePort(): int
+    {
+        return 3000 + $this->id;
+    }
+
+    public function getReverbPort(): int
+    {
+        return 8080 + $this->id;
     }
 
     public function server(): BelongsTo

@@ -338,6 +338,19 @@ final class SiteController extends Controller
         ]);
     }
 
+    public function files(Project $project, Site $site): Response
+    {
+        $this->authorize('view', $site);
+
+        $basePath = config('servctl.deploy_path', '/home/deploy');
+
+        return Inertia::render('projects/sites/files', [
+            'project' => $project,
+            'site' => $site->load('server'),
+            'basePath' => "{$basePath}/{$site->domain}",
+        ]);
+    }
+
     public function tailLog(Request $request, Project $project, Site $site, SshService $sshService): JsonResponse
     {
         $this->authorize('view', $site);

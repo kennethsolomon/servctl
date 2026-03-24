@@ -203,7 +203,7 @@ final class ProvisionSiteTest extends TestCase
                     return false;
                 }
 
-                return str_contains($cmd, 'proxy_pass http://127.0.0.1:3000')
+                return preg_match('/proxy_pass http:\/\/127\.0\.0\.1:\d+/', $cmd) === 1
                     && ! str_contains($cmd, 'fastcgi_pass');
             }))
             ->andReturn('');
@@ -299,7 +299,7 @@ final class ProvisionSiteTest extends TestCase
                 }
 
                 return str_contains($cmd, 'fastcgi_pass')
-                    && str_contains($cmd, 'proxy_pass http://127.0.0.1:8080')
+                    && preg_match('/proxy_pass http:\/\/127\.0\.0\.1:\d+/', $cmd) === 1
                     && str_contains($cmd, 'upgrade');
             }))
             ->andReturn('');
