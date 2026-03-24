@@ -1,25 +1,27 @@
-# Workflow Status — Phase 22: Server Reboot + Offline Status Propagation
+# Workflow Status — Database Import (phpMyAdmin-style SQL dump upload)
 
-| #   | Step         | Command                 | Status     | Notes                          |
-| --- | ------------ | ----------------------- | ---------- | ------------------------------ |
-| 1   | Read Todo    | read `tasks/todo.md`    | done       | Phase 22 new task              |
-| 2   | Read Lessons | read `tasks/lessons.md` | done       | Write tests alongside new code |
-| 3   | Explore      | `/brainstorm`           | done       | Approach C chosen — computed status, no migration |
-| 4   | Design       | `/frontend-design`      | done       | Reboot modal + offline banner + disabled states spec |
-| 5   | Plan         | `/write-plan`           | done       | 3 waves, 12 tasks, approved |
-| 6   | Branch       | `/branch`               | done       | feature/server-reboot-offline-propagation |
-| 7   | Migrate      | `/schema-migrate`       | skipped    | No schema changes needed (computed status approach) |
-| 8   | Write Tests  | `/write-tests`          | done       | 5 BE unit + 4 BE feature + 10 FE — all RED |
-| 9   | Implement    | `/execute-plan`         | done       | All 12 tasks complete, 19 tests pass |
-| 10  | Commit       | `/smart-commit`         | done       | b07ff22 |
-| 11  | Lint         | `/lint`                 | done       | Clean on attempt 2; 3 PHPStan pre-existing logged to tech-debt |
-| 12  | Commit       | `/smart-commit`         | done       | ec6d2f8 (auto-committed by lint gate) |
-| 13  | Verify Tests | `/test`                 | done       | 1143 BE + 50 FE pass, coverage fix committed |
-| 14  | Commit       | `/smart-commit`         | done       | c179d69 (auto-committed by test gate) |
-| 15  | Security     | `/security-check`       | done       | 0 findings, all checks pass |
-| 16  | Commit       | `/smart-commit`         | skipped    | Security was clean |
-| 17  | Review       | `/review`               | done       | 0 issues, clean review |
-| 18  | Commit       | `/smart-commit`         | skipped    | Review was clean |
-| 19  | Update       | `/update-task`          | done       | All tasks + acceptance criteria marked done |
-| 20  | Finalize     | `/finish-feature`       | >> next << |                                |
-| 21  | Release      | `/release`              | not yet    |                                |
+> Mode: autopilot | Agents: team | Flow: feature (21 steps)
+
+| # | Step | Command | Status | Notes |
+|---|------|---------|--------|-------|
+| 1 | Read Todo | read `tasks/todo.md` | done | Context loaded |
+| 2 | Read Lessons | read `tasks/lessons.md` | done | Write tests alongside code |
+| 3 | Explore | `/sk:brainstorm` | done | Direction approved: DB management panel (import, drop, query runner, table browser) |
+| 4 | Design | `/sk:frontend-design` | done | Utilitarian dashboard — 4 new components designed, no Pencil mockup |
+| 5 | Accessibility | `/sk:accessibility` | skipped | Standard shadcn/ui components with existing a11y — modal + table + textarea |
+| 6 | Plan | `/sk:write-plan` | done | 3 waves, 16 tasks written to todo.md |
+| 7 | Branch | `/sk:branch` | done | feature/database-management-panel |
+| 8 | Migrate | `/sk:schema-migrate` | skipped | No schema changes — all operations via SSH |
+| 9 | Write Tests | `/sk:write-tests` | done | 34 tests written — 27 BE feature + 7 BE unit, all RED |
+| 10 | Implement | `/sk:execute-plan` | done | All 4 features: import, drop, query runner, table browser |
+| 11 | Commit | `/sk:smart-commit` | not yet | |
+| 12 | Lint + Dep Audit | `/sk:lint` | not yet | |
+| 13 | Verify Tests | `/sk:test` | not yet | |
+| 14 | Security | `/sk:security-check` | not yet | |
+| 15 | Performance | `/sk:perf` | not yet | |
+| 16 | Review + Simplify | `/sk:review` | not yet | |
+| 17 | E2E Tests | `/sk:e2e` | not yet | |
+| 18 | Update | `/sk:update-task` | not yet | |
+| 19 | Finalize | `/sk:finish-feature` | not yet | |
+| 20 | Sync Features | `/sk:features` | not yet | |
+| 21 | Release | `/sk:release` | not yet | |

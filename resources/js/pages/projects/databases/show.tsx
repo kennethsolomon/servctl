@@ -1,17 +1,26 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    AlertTriangle,
     Check,
+    ChevronDown,
+    ChevronRight,
     Copy,
+    Database as DatabaseIcon,
     Download,
     Eye,
     EyeOff,
     KeyRound,
     Link2,
-    Unlink,
+    Loader2,
+    Play,
+    RefreshCw,
     RotateCcw,
     Trash2,
+    Unlink,
+    Upload,
+    X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
@@ -106,6 +115,31 @@ type Site = {
     domain: string;
 };
 
+type QueryResult = {
+    columns: string[];
+    rows: string[][];
+    row_count: number;
+    truncated: boolean;
+    execution_time: number;
+    message?: string;
+};
+
+type TableInfo = {
+    name: string;
+    rows: number;
+    engine: string;
+    size: number;
+};
+
+type ColumnInfo = {
+    column: string;
+    type: string;
+    nullable: boolean;
+    key: string;
+    default: string;
+    extra?: string;
+};
+
 function formatBytes(bytes: number | null): string {
     if (bytes == null) {
         return '-';
@@ -182,6 +216,27 @@ export default function DatabaseShow({
     );
     const [loadingCredentials, setLoadingCredentials] = useState(false);
 
+    // Management panel state
+    const [importOpen, setImportOpen] = useState(false);
+    const [importFile, setImportFile] = useState<File | null>(null);
+    const [importing, setImporting] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const [dropConfirmText, setDropConfirmText] = useState('');
+    const [dropping, setDropping] = useState(false);
+
+    const [query, setQuery] = useState('');
+    const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
+    const [queryError, setQueryError] = useState<string | null>(null);
+    const [queryLoading, setQueryLoading] = useState(false);
+
+    const [tables, setTables] = useState<TableInfo[]>([]);
+    const [tablesLoading, setTablesLoading] = useState(false);
+    const [expandedTable, setExpandedTable] = useState<string | null>(null);
+    const [tableStructures, setTableStructures] = useState<Record<string, ColumnInfo[]>>({});
+    const [structureLoading, setStructureLoading] = useState<string | null>(null);
+
     const p = `/projects/${project.id}/databases/${database.id}`;
 
     async function revealCredentials() {
@@ -256,6 +311,105 @@ export default function DatabaseShow({
         router.post(`${p}/backup`);
     }
 
+    function handleImport() {
+        if (!importFile) return;
+        setImporting(true);
+        const formData = new FormData();
+        formData.append('file', importFile);
+        router.post(`${p}/import`, formData, {
+            onFinish: () => {
+                setImporting(false);
+                setImportOpen(false);
+                setImportFile(null);
+            },
+        });
+    }
+
+    function handleDrop() {
+        setDropping(true);
+        router.post(`${p}/drop`, {}, {
+            onFinish: () => {
+                setDropping(false);
+                setDropConfirmText('');
+            },
+        });
+    }
+
+    const handleRunQuery = useCallback(async () => {
+        if (!query.trim()) return;
+        setQueryLoading(true);
+        setQueryResult(null);
+        setQueryError(null);
+
+        try {
+            const res = await fetch(`${p}/query`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                    Accept: 'application/json',
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ query }),
+            });
+
+            const data = await res.json();
+
+            if (!res.ok) {
+                setQueryError(data.error ?? data.message ?? 'Query failed');
+            } else if (data.message) {
+                setQueryResult({ columns: [], rows: [], row_count: 0, truncated: false, execution_time: data.execution_time, message: data.message });
+            } else {
+                setQueryResult(data);
+            }
+        } catch {
+            setQueryError('Failed to execute query');
+        } finally {
+            setQueryLoading(false);
+        }
+    }, [p, query]);
+
+    const fetchTables = useCallback(async () => {
+        setTablesLoading(true);
+        try {
+            const res = await fetch(`${p}/tables`, {
+                headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            if (res.ok) {
+                setTables(await res.json());
+            }
+        } catch {
+            // silently fail
+        } finally {
+            setTablesLoading(false);
+        }
+    }, [p]);
+
+    const fetchTableStructure = useCallback(async (tableName: string) => {
+        if (expandedTable === tableName) {
+            setExpandedTable(null);
+            return;
+        }
+        setExpandedTable(tableName);
+        if (tableStructures[tableName]) return;
+        setStructureLoading(tableName);
+        try {
+            const res = await fetch(`${p}/tables/${encodeURIComponent(tableName)}/structure`, {
+                headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            if (res.ok) {
+                const cols: ColumnInfo[] = await res.json();
+                setTableStructures(prev => ({ ...prev, [tableName]: cols }));
+            }
+        } catch {
+            // silently fail
+        } finally {
+            setStructureLoading(null);
+        }
+    }, [p, expandedTable, tableStructures]);
+
     function handleLinkSite(e: FormEvent) {
         e.preventDefault();
         linkForm.post(`${p}/link-site`, {
@@ -321,6 +475,14 @@ export default function DatabaseShow({
                                 Link to Site
                             </Button>
                         )}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setImportOpen(true)}
+                        >
+                            <Upload className="mr-2 h-4 w-4" />
+                            Import SQL
+                        </Button>
                         <Button
                             variant="outline"
                             size="sm"
@@ -731,7 +893,370 @@ export default function DatabaseShow({
                         </Table>
                     </CardContent>
                 </Card>
+                {/* Table Browser Card */}
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle className="text-base font-semibold">
+                            <DatabaseIcon className="mr-2 inline h-4 w-4" />
+                            Tables
+                        </CardTitle>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={fetchTables}
+                            disabled={tablesLoading}
+                        >
+                            {tablesLoading ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <RefreshCw className="mr-2 h-4 w-4" />
+                            )}
+                            {tables.length > 0 ? 'Refresh' : 'Load Tables'}
+                        </Button>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        {tables.length === 0 && !tablesLoading && (
+                            <div className="py-8 text-center text-sm text-muted-foreground">
+                                Click &quot;Load Tables&quot; to browse database tables.
+                            </div>
+                        )}
+                        {tables.length > 0 && (
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="w-8"></TableHead>
+                                        <TableHead>Table Name</TableHead>
+                                        <TableHead>Rows</TableHead>
+                                        {database.type === 'mysql' && <TableHead>Engine</TableHead>}
+                                        {database.type === 'mysql' && <TableHead>Size</TableHead>}
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {tables.map((t) => (
+                                        <>
+                                            <TableRow
+                                                key={t.name}
+                                                className="cursor-pointer hover:bg-muted/50"
+                                                onClick={() => fetchTableStructure(t.name)}
+                                            >
+                                                <TableCell className="w-8 px-2">
+                                                    {expandedTable === t.name ? (
+                                                        <ChevronDown className="h-4 w-4" />
+                                                    ) : (
+                                                        <ChevronRight className="h-4 w-4" />
+                                                    )}
+                                                </TableCell>
+                                                <TableCell className="font-mono font-medium">
+                                                    {t.name}
+                                                </TableCell>
+                                                <TableCell className="text-muted-foreground">
+                                                    {t.rows.toLocaleString()}
+                                                </TableCell>
+                                                {database.type === 'mysql' && (
+                                                    <TableCell className="text-muted-foreground">{t.engine}</TableCell>
+                                                )}
+                                                {database.type === 'mysql' && (
+                                                    <TableCell className="text-muted-foreground">{formatBytes(t.size)}</TableCell>
+                                                )}
+                                            </TableRow>
+                                            {expandedTable === t.name && (
+                                                <TableRow key={`${t.name}-structure`}>
+                                                    <TableCell colSpan={database.type === 'mysql' ? 5 : 3} className="bg-muted/30 p-0">
+                                                        {structureLoading === t.name ? (
+                                                            <div className="flex items-center justify-center py-4">
+                                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                            </div>
+                                                        ) : tableStructures[t.name] ? (
+                                                            <div className="p-4">
+                                                                <Table>
+                                                                    <TableHeader>
+                                                                        <TableRow>
+                                                                            <TableHead>Column</TableHead>
+                                                                            <TableHead>Type</TableHead>
+                                                                            <TableHead>Nullable</TableHead>
+                                                                            <TableHead>Key</TableHead>
+                                                                            <TableHead>Default</TableHead>
+                                                                            {database.type === 'mysql' && <TableHead>Extra</TableHead>}
+                                                                        </TableRow>
+                                                                    </TableHeader>
+                                                                    <TableBody>
+                                                                        {tableStructures[t.name].map((col) => (
+                                                                            <TableRow key={col.column}>
+                                                                                <TableCell className="font-mono text-sm">{col.column}</TableCell>
+                                                                                <TableCell className="font-mono text-sm text-muted-foreground">{col.type}</TableCell>
+                                                                                <TableCell>{col.nullable ? 'YES' : 'NO'}</TableCell>
+                                                                                <TableCell className="font-mono">{col.key || '-'}</TableCell>
+                                                                                <TableCell className="font-mono text-sm text-muted-foreground">{col.default || 'NULL'}</TableCell>
+                                                                                {database.type === 'mysql' && (
+                                                                                    <TableCell className="text-muted-foreground">{col.extra || '-'}</TableCell>
+                                                                                )}
+                                                                            </TableRow>
+                                                                        ))}
+                                                                    </TableBody>
+                                                                </Table>
+                                                            </div>
+                                                        ) : null}
+                                                    </TableCell>
+                                                </TableRow>
+                                            )}
+                                        </>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        )}
+                        {tables.length > 0 && (
+                            <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+                                {tables.length} table{tables.length !== 1 ? 's' : ''}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* SQL Query Runner Card */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold">
+                            SQL Query Runner
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="relative">
+                            <textarea
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleRunQuery();
+                                    }
+                                }}
+                                placeholder="SELECT * FROM users LIMIT 10;"
+                                className="w-full resize-y rounded-md border border-border bg-zinc-950 p-4 font-mono text-sm text-zinc-300 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-ring"
+                                rows={4}
+                            />
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground">
+                                {navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+Enter to execute
+                            </span>
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        setQuery('');
+                                        setQueryResult(null);
+                                        setQueryError(null);
+                                    }}
+                                >
+                                    Clear
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    onClick={handleRunQuery}
+                                    disabled={queryLoading || !query.trim()}
+                                >
+                                    {queryLoading ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Play className="mr-2 h-4 w-4" />
+                                    )}
+                                    Execute
+                                </Button>
+                            </div>
+                        </div>
+
+                        {queryError && (
+                            <div className="rounded-md border border-red-500/30 bg-red-500/10 p-4 font-mono text-sm text-red-700 dark:text-red-400">
+                                {queryError}
+                            </div>
+                        )}
+
+                        {queryResult?.message && !queryResult.columns.length && (
+                            <div className="rounded-md border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
+                                {queryResult.message} ({queryResult.execution_time}s)
+                            </div>
+                        )}
+
+                        {queryResult && queryResult.columns.length > 0 && (
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                    <span>
+                                        {queryResult.row_count} row{queryResult.row_count !== 1 ? 's' : ''} ({queryResult.execution_time}s)
+                                    </span>
+                                    {queryResult.truncated && (
+                                        <span className="text-amber-600 dark:text-amber-400">
+                                            Results truncated to 1000 rows
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="max-h-96 overflow-auto rounded-md border border-border">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                {queryResult.columns.map((col) => (
+                                                    <TableHead key={col} className="font-mono text-xs">
+                                                        {col}
+                                                    </TableHead>
+                                                ))}
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {queryResult.rows.map((row, i) => (
+                                                <TableRow key={i}>
+                                                    {row.map((cell, j) => (
+                                                        <TableCell key={j} className="font-mono text-xs">
+                                                            {cell === 'NULL' ? (
+                                                                <span className="text-muted-foreground">NULL</span>
+                                                            ) : cell}
+                                                        </TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* Danger Zone — Drop Database */}
+                <Card className="border-red-500/30">
+                    <CardHeader>
+                        <CardTitle className="text-base font-semibold text-red-600 dark:text-red-400">
+                            <AlertTriangle className="mr-2 inline h-4 w-4" />
+                            Danger Zone
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                            Drop all tables in <span className="font-mono font-medium text-foreground">{database.name}</span> and recreate the empty database. All data will be permanently lost.
+                        </p>
+                        <div className="grid gap-2">
+                            <Label htmlFor="drop-confirm">
+                                Type <span className="font-mono font-medium">{database.name}</span> to confirm
+                            </Label>
+                            <Input
+                                id="drop-confirm"
+                                value={dropConfirmText}
+                                onChange={(e) => setDropConfirmText(e.target.value)}
+                                placeholder={database.name}
+                                className="max-w-sm font-mono"
+                            />
+                        </div>
+                        <Button
+                            variant="destructive"
+                            size="sm"
+                            disabled={dropConfirmText !== database.name || dropping}
+                            onClick={handleDrop}
+                        >
+                            {dropping ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <Trash2 className="mr-2 h-4 w-4" />
+                            )}
+                            Drop Database
+                        </Button>
+                    </CardContent>
+                </Card>
             </div>
+
+            {/* Import SQL Dialog */}
+            <Dialog open={importOpen} onOpenChange={setImportOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Import SQL</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div
+                            className={`flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed p-8 transition-colors ${
+                                dragging
+                                    ? 'border-primary bg-primary/5'
+                                    : 'border-border hover:border-primary/50'
+                            }`}
+                            onClick={() => fileInputRef.current?.click()}
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                setDragging(true);
+                            }}
+                            onDragLeave={() => setDragging(false)}
+                            onDrop={(e) => {
+                                e.preventDefault();
+                                setDragging(false);
+                                const file = e.dataTransfer.files[0];
+                                if (file && (file.name.endsWith('.sql') || file.name.endsWith('.sql.gz') || file.name.endsWith('.gz'))) {
+                                    setImportFile(file);
+                                }
+                            }}
+                        >
+                            <Upload className="mb-2 h-8 w-8 text-muted-foreground" />
+                            <p className="text-sm text-muted-foreground">
+                                Drag & drop your <span className="font-mono">.sql</span> or <span className="font-mono">.sql.gz</span> file
+                            </p>
+                            <p className="text-xs text-muted-foreground">or click to browse</p>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".sql,.gz"
+                                className="hidden"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) setImportFile(file);
+                                }}
+                            />
+                        </div>
+
+                        {importFile && (
+                            <div className="flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2">
+                                <div className="flex items-center gap-2">
+                                    <DatabaseIcon className="h-4 w-4 text-muted-foreground" />
+                                    <span className="font-mono text-sm">{importFile.name}</span>
+                                    <span className="text-xs text-muted-foreground">
+                                        {formatBytes(importFile.size)}
+                                    </span>
+                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 w-6 p-0"
+                                    onClick={() => setImportFile(null)}
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </Button>
+                            </div>
+                        )}
+
+                        <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+                            <AlertTriangle className="mr-1 inline h-4 w-4" />
+                            This will execute all SQL statements in the file against your database.
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                setImportOpen(false);
+                                setImportFile(null);
+                            }}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleImport}
+                            disabled={!importFile || importing}
+                        >
+                            {importing ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <Upload className="mr-2 h-4 w-4" />
+                            )}
+                            Import
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             {/* Reset Password Dialog */}
             <Dialog

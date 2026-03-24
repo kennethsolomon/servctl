@@ -9,6 +9,7 @@ use App\Models\ServerSshKey;
 use Illuminate\Support\Facades\Crypt;
 use phpseclib3\Crypt\Common\PrivateKey;
 use phpseclib3\Crypt\PublicKeyLoader;
+use phpseclib3\Net\SFTP;
 use phpseclib3\Net\SSH2;
 use Throwable;
 
@@ -57,6 +58,34 @@ final class SshService
             }
 
             return $ssh;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public function connectSftp(Server $server, int $timeout = 30): ?SFTP
+    {
+        /** @var ServerSshKey|null $sshKey */
+        $sshKey = $server->sshKey;
+
+        if (! $sshKey) {
+            return null;
+        }
+
+        try {
+            /** @var PrivateKey $privateKey */
+            $privateKey = PublicKeyLoader::load(
+                Crypt::decryptString($sshKey->private_key_encrypted)
+            );
+
+            $sftp = new SFTP($server->ip, (int) $server->ssh_port);
+            $sftp->setTimeout($timeout);
+
+            if (! $sftp->login($server->ssh_user, $privateKey)) {
+                return null;
+            }
+
+            return $sftp;
         } catch (Throwable) {
             return null;
         }

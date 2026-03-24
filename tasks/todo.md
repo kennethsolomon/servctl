@@ -6,6 +6,57 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Phase 23: Database Management Panel (2026-03-24)
+
+### Goal
+Add a phpMyAdmin-style database management panel to the database show page. Users can import SQL dumps, drop/reset the database, run SQL queries, and browse table structure — all executed via SSH on the actual server.
+
+### Wave 1 — Backend: SSH + Import Infrastructure (no dependencies)
+- [ ] 1.1 Add `connectSftp(Server, int $timeout = 30): ?SFTP` method to `SshService` — returns phpseclib3 SFTP connection (extends SSH2, supports file transfer + exec)
+- [ ] 1.2 Create `ImportDatabaseRequest` form request — validates `file` (required, file, mimes:sql,gz, max:102400 = 100MB)
+- [ ] 1.3 Create `ImportDatabase` job — SFTP upload file to `/tmp/import_{db}_{timestamp}.sql[.gz]`, then pipe into database: MySQL `mysql {db} < file` or `gunzip -c file | mysql {db}`; PostgreSQL `psql {db} < file` or `gunzip -c file | sudo -u postgres psql {db}`. Clean up temp file after. Set status tracking on DatabaseBackup model (reuse with type='import').
+
+### Wave 2 — Backend: Controller Methods + Routes (depends on Wave 1)
+- [ ] 2.1 `DatabaseController::import(ImportDatabaseRequest, Project, Database)` — store uploaded file to temp, dispatch `ImportDatabase` job, redirect back with flash
+- [ ] 2.2 `DatabaseController::dropAllTables(Project, Database)` — SSH: MySQL `mysql -e "DROP DATABASE {db}; CREATE DATABASE {db} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"` / PostgreSQL equivalent. Redirect back with flash.
+- [ ] 2.3 `DatabaseController::runQuery(Request, Project, Database)` — validate `query` (required, string, max:10000). SSH exec: MySQL `mysql {db} -e {query} -B --column-names` / PostgreSQL `sudo -u postgres psql {db} -A -F'\t' -c {query}`. Parse tab-separated output into columns + rows. Limit to 1000 rows via `head -n 1001`. Return JSON response: `{columns, rows, row_count, truncated, execution_time}`.
+- [ ] 2.4 `DatabaseController::tables(Project, Database)` — SSH: MySQL `mysql {db} -e "SHOW TABLE STATUS" -B --column-names` / PostgreSQL `psql -c "SELECT ... FROM information_schema.tables ..."`. Return JSON: array of `{name, rows, engine, size}`.
+- [ ] 2.5 `DatabaseController::tableStructure(Request, Project, Database)` — validate `table` param. SSH: MySQL `DESCRIBE {table}` / PostgreSQL `SELECT ... FROM information_schema.columns ...`. Return JSON: array of `{column, type, nullable, key, default, extra}`.
+- [ ] 2.6 Add routes in `routes/web.php` inside database group:
+  - `POST .../import` → `import`
+  - `POST .../drop` → `dropAllTables`
+  - `POST .../query` → `runQuery`
+  - `GET .../tables` → `tables`
+  - `GET .../tables/{table}/structure` → `tableStructure`
+
+### Wave 3 — Frontend: Database Management Panel (depends on Wave 2 routes)
+- [ ] 3.1 Add "Import SQL" button + modal to database show page — drag-and-drop file upload (reuse pattern from `sites/new/upload.tsx`), accepts `.sql` and `.sql.gz`, shows file name/size, submit triggers POST with FormData
+- [ ] 3.2 Add "Drop Database" button + type-to-confirm modal (reuse ConfirmModal pattern) — user types database name to confirm, destructive variant
+- [ ] 3.3 Add SQL Query Runner panel — CodeMirror-style textarea (simple `<textarea>` for v1), "Execute" button, results displayed in scrollable table with column headers, show row count + execution time, handle errors gracefully (display error message), loading state during execution
+- [ ] 3.4 Add Table Browser panel — collapsible section listing all tables with row counts, click table name to expand and show column structure (name, type, nullable, key, default), auto-refresh via button
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `npx vitest run` — all frontend tests pass
+- Manual: upload a `.sql` file → import succeeds → data visible via query runner
+- Manual: drop database → type name to confirm → database emptied → reimport works
+- Manual: run SELECT query → results table shows data
+- Manual: browse tables → see table list → expand to see columns
+
+### Acceptance Criteria
+- [ ] Import accepts `.sql` and `.sql.gz` files up to 100MB
+- [ ] Import is queued (non-blocking) and shows status
+- [ ] Drop database requires type-to-confirm with database name
+- [ ] SQL query runner executes queries and displays results in a table
+- [ ] Query results limited to 1000 rows with truncation indicator
+- [ ] Table browser lists all tables with row counts
+- [ ] Table structure shows columns, types, nullable, keys, defaults
+- [ ] All SSH commands use `escapeshellarg()` on user-supplied values
+- [ ] Both MySQL and PostgreSQL supported for all operations
+- [ ] Server offline state disables all management buttons
+
+---
+
 ## Phase 22: Server Reboot + Offline Status Propagation (2026-03-22)
 
 ### Goal

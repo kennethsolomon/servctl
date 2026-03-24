@@ -8,9 +8,11 @@ use App\Actions\CreateDatabaseUser;
 use App\Actions\LinkDatabaseToSite;
 use App\Actions\LogActivity;
 use App\Actions\UnlinkDatabaseFromSite;
+use App\Http\Requests\ImportDatabaseRequest;
 use App\Http\Requests\StoreDatabaseRequest;
 use App\Jobs\BackupDatabase;
 use App\Jobs\CreateDatabaseJob;
+use App\Jobs\ImportDatabase;
 use App\Jobs\RestoreDatabase;
 use App\Models\Database;
 use App\Models\DatabaseBackup;
@@ -226,6 +228,263 @@ final class DatabaseController extends Controller
         RestoreDatabase::dispatch($databaseBackup);
 
         return back()->with('flash', ['message' => 'Restore has been queued.']);
+    }
+
+    public function import(ImportDatabaseRequest $request, Project $project, Database $database): RedirectResponse
+    {
+        $this->authorize('update', $database);
+
+        /** @var \Illuminate\Http\UploadedFile $file */
+        $file = $request->file('file');
+        $tempPath = $file->store('imports', 'local');
+
+        if (! $tempPath) {
+            return back()->with('flash', ['message' => 'Failed to store uploaded file.']);
+        }
+
+        $fullPath = storage_path('app/private/'.$tempPath);
+
+        ImportDatabase::dispatch($database, $fullPath, $file->getClientOriginalName());
+
+        LogActivity::log('database.import_started', $database, ['name' => $database->name]);
+
+        return back()->with('flash', ['message' => 'Import has been queued.']);
+    }
+
+    public function dropAllTables(Project $project, Database $database): RedirectResponse
+    {
+        $this->authorize('update', $database);
+
+        $ssh = $this->connectSsh($database);
+
+        if (! $ssh) {
+            return back()->with('flash', ['message' => 'Could not connect to server.']);
+        }
+
+        $name = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
+        $safeName = escapeshellarg($name);
+
+        if ($database->type === 'mysql') {
+            $ssh->exec("mysql -e ".escapeshellarg("DROP DATABASE {$name}; CREATE DATABASE {$name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"));
+        } else {
+            $ssh->exec("sudo -u postgres psql -c ".escapeshellarg("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")." {$safeName}");
+        }
+
+        $ssh->disconnect();
+
+        LogActivity::log('database.dropped', $database, ['name' => $database->name]);
+
+        return back()->with('flash', ['message' => 'Database has been reset.']);
+    }
+
+    public function runQuery(Request $request, Project $project, Database $database): JsonResponse
+    {
+        $this->authorize('update', $database);
+
+        $validated = $request->validate([
+            'query' => ['required', 'string', 'max:10000'],
+        ]);
+
+        $ssh = $this->connectSsh($database);
+
+        if (! $ssh) {
+            return response()->json(['error' => 'Could not connect to server.'], 503);
+        }
+
+        $name = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
+        $safeName = escapeshellarg($name);
+        $safeQuery = escapeshellarg($validated['query']);
+
+        $start = microtime(true);
+
+        if ($database->type === 'mysql') {
+            $output = (string) $ssh->exec("mysql {$safeName} -e {$safeQuery} -B --column-names 2>&1 | head -n 1001");
+        } else {
+            $output = (string) $ssh->exec("sudo -u postgres psql {$safeName} -A -F'\t' -c {$safeQuery} 2>&1 | head -n 1001");
+        }
+
+        $elapsed = round(microtime(true) - $start, 3);
+        $exitStatus = $ssh->getExitStatus();
+        $ssh->disconnect();
+
+        if ($exitStatus !== 0 && $exitStatus !== false) {
+            return response()->json(['error' => trim($output)], 422);
+        }
+
+        return $this->parseQueryOutput($output, $elapsed, $database->type);
+    }
+
+    public function tables(Project $project, Database $database): JsonResponse
+    {
+        $this->authorize('view', $database);
+
+        $ssh = $this->connectSsh($database);
+
+        if (! $ssh) {
+            return response()->json(['error' => 'Could not connect to server.'], 503);
+        }
+
+        $name = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
+        $safeName = escapeshellarg($name);
+
+        if ($database->type === 'mysql') {
+            $output = (string) $ssh->exec("mysql {$safeName} -e 'SHOW TABLE STATUS' -B --column-names 2>&1");
+        } else {
+            $output = (string) $ssh->exec("sudo -u postgres psql {$safeName} -A -F'|' -c \"SELECT tablename AS name, n_live_tup AS rows FROM pg_stat_user_tables ORDER BY tablename\" 2>&1");
+        }
+
+        $ssh->disconnect();
+
+        return $this->parseTablesOutput($output, $database->type);
+    }
+
+    public function tableStructure(Request $request, Project $project, Database $database, string $table): JsonResponse
+    {
+        $this->authorize('view', $database);
+
+        if (! preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $table)) {
+            return response()->json(['error' => 'Invalid table name.'], 422);
+        }
+
+        $ssh = $this->connectSsh($database);
+
+        if (! $ssh) {
+            return response()->json(['error' => 'Could not connect to server.'], 503);
+        }
+
+        $name = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
+        $safeName = escapeshellarg($name);
+        $safeTable = escapeshellarg($table);
+
+        if ($database->type === 'mysql') {
+            $output = (string) $ssh->exec("mysql {$safeName} -e 'DESCRIBE {$table}' -B --column-names 2>&1");
+        } else {
+            $query = "SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'public' AND table_name = {$safeTable} ORDER BY ordinal_position";
+            $output = (string) $ssh->exec("sudo -u postgres psql {$safeName} -A -F'|' -c ".escapeshellarg($query)." 2>&1");
+        }
+
+        $ssh->disconnect();
+
+        return $this->parseStructureOutput($output, $database->type);
+    }
+
+    private function parseQueryOutput(string $output, float $elapsed, string $type): JsonResponse
+    {
+        $output = trim($output);
+
+        if ($output === '' || str_starts_with(strtoupper($output), 'QUERY OK') || str_starts_with(strtoupper($output), 'INSERT') || str_starts_with(strtoupper($output), 'UPDATE') || str_starts_with(strtoupper($output), 'DELETE') || str_starts_with(strtoupper($output), 'DROP') || str_starts_with(strtoupper($output), 'CREATE') || str_starts_with(strtoupper($output), 'ALTER')) {
+            return response()->json(['message' => $output ?: 'Query executed successfully.', 'execution_time' => $elapsed]);
+        }
+
+        $lines = explode("\n", $output);
+        $lines = array_filter($lines, fn (string $line): bool => $line !== '' && ! str_starts_with($line, '('));
+
+        if (count($lines) < 1) {
+            return response()->json(['message' => 'Query executed successfully.', 'execution_time' => $elapsed]);
+        }
+
+        $separator = $type === 'mysql' ? "\t" : "\t";
+        $columns = explode($separator, array_shift($lines));
+        $rows = array_map(fn (string $line): array => explode($separator, $line), array_values($lines));
+        $truncated = count($rows) >= 1000;
+
+        return response()->json([
+            'columns' => $columns,
+            'rows' => $rows,
+            'row_count' => count($rows),
+            'truncated' => $truncated,
+            'execution_time' => $elapsed,
+        ]);
+    }
+
+    private function parseTablesOutput(string $output, string $type): JsonResponse
+    {
+        $output = trim($output);
+        $lines = array_filter(explode("\n", $output), fn (string $line): bool => $line !== '' && ! str_starts_with($line, '('));
+
+        if (count($lines) < 2) {
+            return response()->json([]);
+        }
+
+        if ($type === 'mysql') {
+            $headers = explode("\t", array_shift($lines));
+            $nameIdx = array_search('Name', $headers, true);
+            $rowsIdx = array_search('Rows', $headers, true);
+            $engineIdx = array_search('Engine', $headers, true);
+            $dataLenIdx = array_search('Data_length', $headers, true);
+
+            $tables = [];
+            foreach ($lines as $line) {
+                $cols = explode("\t", $line);
+                $tables[] = [
+                    'name' => $cols[$nameIdx] ?? '',
+                    'rows' => (int) ($cols[$rowsIdx] ?? 0),
+                    'engine' => $cols[$engineIdx] ?? '',
+                    'size' => (int) ($cols[$dataLenIdx] ?? 0),
+                ];
+            }
+
+            return response()->json($tables);
+        }
+
+        // PostgreSQL
+        array_shift($lines); // Remove header line
+        $tables = [];
+        foreach ($lines as $line) {
+            $cols = explode('|', $line);
+            if (count($cols) >= 2) {
+                $tables[] = [
+                    'name' => $cols[0],
+                    'rows' => (int) $cols[1],
+                    'engine' => '',
+                    'size' => 0,
+                ];
+            }
+        }
+
+        return response()->json($tables);
+    }
+
+    private function parseStructureOutput(string $output, string $type): JsonResponse
+    {
+        $output = trim($output);
+        $lines = array_filter(explode("\n", $output), fn (string $line): bool => $line !== '' && ! str_starts_with($line, '('));
+
+        if (count($lines) < 2) {
+            return response()->json([]);
+        }
+
+        array_shift($lines); // Remove header line
+
+        $columns = [];
+        if ($type === 'mysql') {
+            foreach ($lines as $line) {
+                $cols = explode("\t", $line);
+                $columns[] = [
+                    'column' => $cols[0] ?? '',
+                    'type' => $cols[1] ?? '',
+                    'nullable' => ($cols[2] ?? '') === 'YES',
+                    'key' => $cols[3] ?? '',
+                    'default' => $cols[4] ?? '',
+                    'extra' => $cols[5] ?? '',
+                ];
+            }
+        } else {
+            foreach ($lines as $line) {
+                $cols = explode('|', $line);
+                if (count($cols) >= 3) {
+                    $columns[] = [
+                        'column' => $cols[0],
+                        'type' => $cols[1],
+                        'nullable' => $cols[2] === 'YES',
+                        'key' => '',
+                        'default' => $cols[3] ?? '',
+                    ];
+                }
+            }
+        }
+
+        return response()->json($columns);
     }
 
     private function connectSsh(Database $database): ?SSH2
