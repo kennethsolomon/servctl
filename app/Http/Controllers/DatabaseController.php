@@ -248,7 +248,7 @@ final class DatabaseController extends Controller
 
         $fullPath = storage_path('app/private/'.$tempPath);
 
-        $dropExisting = (bool) $request->input('drop_existing', false);
+        $dropExisting = filter_var($request->input('drop_existing', false), FILTER_VALIDATE_BOOLEAN);
 
         ImportDatabase::dispatch($database, $fullPath, $file->getClientOriginalName(), $dropExisting);
 

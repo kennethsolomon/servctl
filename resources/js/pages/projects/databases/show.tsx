@@ -357,9 +357,10 @@ export default function DatabaseShow({
         setImportOpen(false);
         setImportProgress({ percent: 0, stage: 'Uploading file...', status: 'running' });
 
+        const shouldDrop = dropExisting;
         const formData = new FormData();
         formData.append('file', importFile);
-        if (dropExisting) formData.append('drop_existing', '1');
+        formData.append('drop_existing', shouldDrop ? '1' : '0');
 
         try {
             const res = await fetch(`${p}/import`, {
