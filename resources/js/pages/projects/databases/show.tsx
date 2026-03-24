@@ -372,10 +372,23 @@ export default function DatabaseShow({
             if (res.ok) {
                 setImportProgress({ percent: 5, stage: 'Import queued — waiting for server...', status: 'running' });
             } else {
-                setImportProgress({ percent: 0, stage: 'Failed to upload file', status: 'failed' });
+                let errorMsg = `Upload failed (${res.status})`;
+                try {
+                    const data = await res.json();
+                    if (data.errors) {
+                        errorMsg = Object.values(data.errors).flat().join(', ');
+                    } else if (data.error) {
+                        errorMsg = data.error;
+                    } else if (data.message) {
+                        errorMsg = data.message;
+                    }
+                } catch {
+                    // couldn't parse JSON
+                }
+                setImportProgress({ percent: 0, stage: errorMsg, status: 'failed' });
             }
-        } catch {
-            setImportProgress({ percent: 0, stage: 'Upload failed — network error', status: 'failed' });
+        } catch (e) {
+            setImportProgress({ percent: 0, stage: `Upload failed — ${e instanceof Error ? e.message : 'network error'}`, status: 'failed' });
         } finally {
             setImporting(false);
             setImportFile(null);
