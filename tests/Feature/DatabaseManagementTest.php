@@ -56,6 +56,7 @@ final class DatabaseManagementTest extends TestCase
             'drop' => "$base/drop",
             'query' => "$base/query",
             'tables' => "$base/tables",
+            'drop-table' => "$base/tables/{$extra['table']}",
             'table-structure' => "$base/tables/{$extra['table']}/structure",
             default => $base,
         };
@@ -441,6 +442,76 @@ final class DatabaseManagementTest extends TestCase
 
         $response = $this->actingAs($otherUser)->getJson(
             $this->route('table-structure', ['table' => 'users'])
+        );
+
+        $response->assertForbidden();
+    }
+
+    // ── Drop Table ──────────────────────────────────────────────
+
+    public function test_drop_table_succeeds_for_mysql(): void
+    {
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->with(Mockery::pattern('/DROP TABLE IF EXISTS `users`/'))
+            ->once()
+            ->andReturn('');
+        $mockSsh->shouldReceive('disconnect')->once();
+
+        $this->mockSshService($mockSsh);
+
+        $response = $this->actingAs($this->user)->deleteJson(
+            $this->route('drop-table', ['table' => 'users'])
+        );
+
+        $response->assertOk();
+        $response->assertJsonFragment(['message' => "Table 'users' dropped."]);
+    }
+
+    public function test_drop_table_succeeds_for_postgresql(): void
+    {
+        $this->database->update(['type' => 'postgresql']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')
+            ->with(Mockery::pattern('/DROP TABLE IF EXISTS.*users.*CASCADE/'))
+            ->once()
+            ->andReturn('');
+        $mockSsh->shouldReceive('disconnect')->once();
+
+        $this->mockSshService($mockSsh);
+
+        $response = $this->actingAs($this->user)->deleteJson(
+            $this->route('drop-table', ['table' => 'users'])
+        );
+
+        $response->assertOk();
+    }
+
+    public function test_drop_table_validates_table_name(): void
+    {
+        $response = $this->actingAs($this->user)->deleteJson(
+            $this->route('drop-table', ['table' => 'invalid-name!'])
+        );
+
+        $response->assertUnprocessable();
+    }
+
+    public function test_drop_table_requires_authentication(): void
+    {
+        $response = $this->deleteJson(
+            $this->route('drop-table', ['table' => 'users'])
+        );
+
+        $response->assertUnauthorized();
+    }
+
+    public function test_drop_table_forbids_non_owner(): void
+    {
+        $otherUser = User::factory()->create();
+
+        $response = $this->actingAs($otherUser)->deleteJson(
+            $this->route('drop-table', ['table' => 'users'])
         );
 
         $response->assertForbidden();

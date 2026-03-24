@@ -223,6 +223,7 @@ export default function DatabaseShow({
     const [dragging, setDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const [dropExisting, setDropExisting] = useState(false);
     const [dropConfirmText, setDropConfirmText] = useState('');
     const [dropping, setDropping] = useState(false);
 
@@ -317,11 +318,13 @@ export default function DatabaseShow({
         setImporting(true);
         const formData = new FormData();
         formData.append('file', importFile);
+        if (dropExisting) formData.append('drop_existing', '1');
         router.post(`${p}/import`, formData, {
             onFinish: () => {
                 setImporting(false);
                 setImportOpen(false);
                 setImportFile(null);
+                setDropExisting(false);
             },
         });
     }
@@ -938,6 +941,7 @@ export default function DatabaseShow({
                                         <TableHead>Rows</TableHead>
                                         {database.type === 'mysql' && <TableHead>Engine</TableHead>}
                                         {database.type === 'mysql' && <TableHead>Size</TableHead>}
+                                        <TableHead className="text-right">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -966,10 +970,34 @@ export default function DatabaseShow({
                                                 {database.type === 'mysql' && (
                                                     <TableCell className="text-muted-foreground">{formatBytes(t.size)}</TableCell>
                                                 )}
+                                                <TableCell className="text-right">
+                                                    <ConfirmModal
+                                                        title={`Drop table "${t.name}"`}
+                                                        description="This will permanently delete this table and all its data. This cannot be undone."
+                                                        confirmLabel="Drop table"
+                                                        onConfirm={async () => {
+                                                            await fetch(`${p}/tables/${encodeURIComponent(t.name)}`, {
+                                                                method: 'DELETE',
+                                                                headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
+                                                                credentials: 'same-origin',
+                                                            });
+                                                            setTables(prev => prev.filter(tb => tb.name !== t.name));
+                                                        }}
+                                                        trigger={
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                onClick={(e) => e.stopPropagation()}
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        }
+                                                    />
+                                                </TableCell>
                                             </TableRow>
                                             {expandedTable === t.name && (
                                                 <TableRow key={`${t.name}-structure`}>
-                                                    <TableCell colSpan={database.type === 'mysql' ? 5 : 3} className="bg-muted/30 p-0">
+                                                    <TableCell colSpan={database.type === 'mysql' ? 6 : 4} className="bg-muted/30 p-0">
                                                         {structureLoading === t.name ? (
                                                             <div className="flex items-center justify-center py-4">
                                                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1235,9 +1263,21 @@ export default function DatabaseShow({
                             </div>
                         )}
 
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                checked={dropExisting}
+                                onChange={(e) => setDropExisting(e.target.checked)}
+                                className="rounded border-border"
+                            />
+                            Drop existing tables before import
+                        </label>
+
                         <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
                             <AlertTriangle className="mr-1 inline h-4 w-4" />
-                            This will execute all SQL statements in the file against your database.
+                            {dropExisting
+                                ? 'All existing tables will be dropped before importing. This cannot be undone.'
+                                : 'This will execute all SQL statements in the file against your database.'}
                         </div>
                     </div>
                     <DialogFooter>

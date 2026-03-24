@@ -244,9 +244,11 @@ final class DatabaseController extends Controller
 
         $fullPath = storage_path('app/private/'.$tempPath);
 
-        ImportDatabase::dispatch($database, $fullPath, $file->getClientOriginalName());
+        $dropExisting = (bool) $request->input('drop_existing', false);
 
-        LogActivity::log('database.import_started', $database, ['name' => $database->name]);
+        ImportDatabase::dispatch($database, $fullPath, $file->getClientOriginalName(), $dropExisting);
+
+        LogActivity::log('database.import_started', $database, ['name' => $database->name, 'drop_existing' => $dropExisting]);
 
         return back()->with('flash', ['message' => 'Import has been queued.']);
     }
@@ -341,6 +343,36 @@ final class DatabaseController extends Controller
         $ssh->disconnect();
 
         return $this->parseTablesOutput($output, $database->type);
+    }
+
+    public function dropTable(Project $project, Database $database, string $table): JsonResponse
+    {
+        $this->authorize('update', $database);
+
+        if (! preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $table)) {
+            return response()->json(['error' => 'Invalid table name.'], 422);
+        }
+
+        $ssh = $this->connectSsh($database);
+
+        if (! $ssh) {
+            return response()->json(['error' => 'Could not connect to server.'], 503);
+        }
+
+        $name = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $database->name);
+        $safeName = escapeshellarg($name);
+
+        if ($database->type === 'mysql') {
+            $ssh->exec("mysql {$safeName} -e ".escapeshellarg("DROP TABLE IF EXISTS `{$table}`")." 2>&1");
+        } else {
+            $ssh->exec("sudo -u postgres psql {$safeName} -c ".escapeshellarg("DROP TABLE IF EXISTS \"{$table}\" CASCADE")." 2>&1");
+        }
+
+        $ssh->disconnect();
+
+        LogActivity::log('database.table_dropped', $database, ['name' => $database->name, 'table' => $table]);
+
+        return response()->json(['message' => "Table '{$table}' dropped."]);
     }
 
     public function tableStructure(Project $project, Database $database, string $table): JsonResponse

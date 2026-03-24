@@ -23,6 +23,7 @@ final class ImportDatabase implements ShouldQueue
         public Database $database,
         public string $localFilePath,
         public string $originalFilename,
+        public bool $dropExisting = false,
     ) {}
 
     public function handle(SshService $sshService): void
@@ -46,6 +47,10 @@ final class ImportDatabase implements ShouldQueue
                 $safeRemoteFile = escapeshellarg($remoteFile);
 
                 $sftp->put($remoteFile, $this->localFilePath, SFTP::SOURCE_LOCAL_FILE);
+
+                if ($this->dropExisting) {
+                    $this->dropAllTables($sftp, $name, $safeName);
+                }
 
                 if ($this->isGzipped()) {
                     $command = $this->database->type === 'mysql'
@@ -75,6 +80,22 @@ final class ImportDatabase implements ShouldQueue
             }
         } finally {
             $this->cleanupLocalFile();
+        }
+    }
+
+    private function dropAllTables(SFTP $sftp, string $name, string $safeName): void
+    {
+        if ($this->database->type === 'mysql') {
+            $sftp->exec("mysql {$safeName} -e ".escapeshellarg("SET FOREIGN_KEY_CHECKS = 0")." 2>&1");
+            $tableList = (string) $sftp->exec("mysql {$safeName} -e 'SHOW TABLES' -B --skip-column-names 2>&1");
+            $tableNames = array_filter(explode("\n", trim($tableList)));
+            foreach ($tableNames as $table) {
+                $safeTable = preg_replace('/[^a-zA-Z0-9_]/', '', $table);
+                $sftp->exec("mysql {$safeName} -e ".escapeshellarg("DROP TABLE IF EXISTS `{$safeTable}`")." 2>&1");
+            }
+            $sftp->exec("mysql {$safeName} -e ".escapeshellarg("SET FOREIGN_KEY_CHECKS = 1")." 2>&1");
+        } else {
+            $sftp->exec("sudo -u postgres psql {$safeName} -c ".escapeshellarg("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")." 2>&1");
         }
     }
 

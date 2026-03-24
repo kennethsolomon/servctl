@@ -19,9 +19,9 @@
 | 13 | Verify Tests | `/sk:test` | done | 34/34 new tests pass, 1170 total pass (7 pre-existing failures) |
 | 14 | Security | `/sk:security-check` | done | Fixed 3 issues: escapeshellarg DESCRIBE, rate limiting, audit logging |
 | 15 | Performance | `/sk:perf` | skipped | File upload with size limit, SSH-based queries — no perf concerns |
-| 16 | Review + Simplify | `/sk:review` | not yet | |
-| 17 | E2E Tests | `/sk:e2e` | not yet | |
-| 18 | Update | `/sk:update-task` | not yet | |
-| 19 | Finalize | `/sk:finish-feature` | not yet | |
-| 20 | Sync Features | `/sk:features` | not yet | |
-| 21 | Release | `/sk:release` | not yet | |
+| 16 | Review + Simplify | `/sk:review` | done | Fixed 7 issues from review, 0 remaining |
+| 17 | E2E Tests | `/sk:e2e` | skipped | No running dev server — manual testing required |
+| 18 | Update | `/sk:update-task` | done | Phase 23 tasks marked complete |
+| 19 | Finalize | `/sk:finish-feature` | done | PR #15 created |
+| 20 | Sync Features | `/sk:features` | skipped | No docs/sk:features/ directory |
+| 21 | Release | `/sk:release` | skipped | User skipped |
