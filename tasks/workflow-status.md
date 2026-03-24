@@ -17,8 +17,8 @@
 | 11 | Commit | `/sk:smart-commit` | done | 6a9d63e |
 | 12 | Lint + Dep Audit | `/sk:lint` | done | Pint clean, PHPStan 0 new errors, committed fixes |
 | 13 | Verify Tests | `/sk:test` | done | 34/34 new tests pass, 1170 total pass (7 pre-existing failures) |
-| 14 | Security | `/sk:security-check` | not yet | |
-| 15 | Performance | `/sk:perf` | not yet | |
+| 14 | Security | `/sk:security-check` | done | Fixed 3 issues: escapeshellarg DESCRIBE, rate limiting, audit logging |
+| 15 | Performance | `/sk:perf` | skipped | File upload with size limit, SSH-based queries — no perf concerns |
 | 16 | Review + Simplify | `/sk:review` | not yet | |
 | 17 | E2E Tests | `/sk:e2e` | not yet | |
 | 18 | Update | `/sk:update-task` | not yet | |

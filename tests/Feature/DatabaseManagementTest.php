@@ -152,7 +152,7 @@ final class DatabaseManagementTest extends TestCase
     {
         $mockSsh = Mockery::mock(SSH2::class);
         $mockSsh->shouldReceive('exec')
-            ->with(Mockery::pattern('/DROP DATABASE.*CREATE DATABASE.*utf8mb4/'))
+            ->with(Mockery::pattern('/DROP DATABASE.*`test_db`.*CREATE DATABASE.*utf8mb4/'))
             ->once()
             ->andReturn('');
         $mockSsh->shouldReceive('disconnect')->once();

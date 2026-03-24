@@ -41,6 +41,7 @@ final class ImportDatabaseHandleTest extends TestCase
     {
         $mock = Mockery::mock(SFTP::class);
         $mock->shouldReceive('put')->once()->andReturn(true);
+        $mock->shouldReceive('getExitStatus')->andReturn(0);
         $mock->shouldReceive('disconnect')->once();
 
         return $mock;

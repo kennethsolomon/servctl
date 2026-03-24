@@ -265,7 +265,7 @@ final class DatabaseController extends Controller
         $safeName = escapeshellarg($name);
 
         if ($database->type === 'mysql') {
-            $ssh->exec("mysql -e ".escapeshellarg("DROP DATABASE {$name}; CREATE DATABASE {$name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"));
+            $ssh->exec("mysql -e ".escapeshellarg("DROP DATABASE `{$name}`; CREATE DATABASE `{$name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"));
         } else {
             $ssh->exec("sudo -u postgres psql -c ".escapeshellarg("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")." {$safeName}");
         }
@@ -343,7 +343,7 @@ final class DatabaseController extends Controller
         return $this->parseTablesOutput($output, $database->type);
     }
 
-    public function tableStructure(Request $request, Project $project, Database $database, string $table): JsonResponse
+    public function tableStructure(Project $project, Database $database, string $table): JsonResponse
     {
         $this->authorize('view', $database);
 
@@ -388,9 +388,8 @@ final class DatabaseController extends Controller
             return response()->json(['message' => 'Query executed successfully.', 'execution_time' => $elapsed]);
         }
 
-        $separator = $type === 'mysql' ? "\t" : "\t";
-        $columns = explode($separator, array_shift($lines));
-        $rows = array_map(fn (string $line): array => explode($separator, $line), array_values($lines));
+        $columns = explode("\t", array_shift($lines));
+        $rows = array_map(fn (string $line): array => explode("\t", $line), array_values($lines));
         $truncated = count($rows) >= 1000;
 
         return response()->json([

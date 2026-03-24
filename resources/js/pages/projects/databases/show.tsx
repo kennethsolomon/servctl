@@ -20,7 +20,7 @@ import {
     Upload,
     X,
 } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { Fragment, useCallback, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
@@ -233,6 +233,7 @@ export default function DatabaseShow({
 
     const [tables, setTables] = useState<TableInfo[]>([]);
     const [tablesLoading, setTablesLoading] = useState(false);
+    const [tablesError, setTablesError] = useState<string | null>(null);
     const [expandedTable, setExpandedTable] = useState<string | null>(null);
     const [tableStructures, setTableStructures] = useState<Record<string, ColumnInfo[]>>({});
     const [structureLoading, setStructureLoading] = useState<string | null>(null);
@@ -371,6 +372,7 @@ export default function DatabaseShow({
 
     const fetchTables = useCallback(async () => {
         setTablesLoading(true);
+        setTablesError(null);
         try {
             const res = await fetch(`${p}/tables`, {
                 headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
@@ -378,9 +380,11 @@ export default function DatabaseShow({
             });
             if (res.ok) {
                 setTables(await res.json());
+            } else {
+                setTablesError('Failed to load tables.');
             }
         } catch {
-            // silently fail
+            setTablesError('Failed to connect to server.');
         } finally {
             setTablesLoading(false);
         }
@@ -915,7 +919,12 @@ export default function DatabaseShow({
                         </Button>
                     </CardHeader>
                     <CardContent className="p-0">
-                        {tables.length === 0 && !tablesLoading && (
+                        {tablesError && (
+                            <div className="m-4 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                                {tablesError}
+                            </div>
+                        )}
+                        {tables.length === 0 && !tablesLoading && !tablesError && (
                             <div className="py-8 text-center text-sm text-muted-foreground">
                                 Click &quot;Load Tables&quot; to browse database tables.
                             </div>
@@ -933,9 +942,8 @@ export default function DatabaseShow({
                                 </TableHeader>
                                 <TableBody>
                                     {tables.map((t) => (
-                                        <>
+                                        <Fragment key={t.name}>
                                             <TableRow
-                                                key={t.name}
                                                 className="cursor-pointer hover:bg-muted/50"
                                                 onClick={() => fetchTableStructure(t.name)}
                                             >
@@ -999,7 +1007,7 @@ export default function DatabaseShow({
                                                     </TableCell>
                                                 </TableRow>
                                             )}
-                                        </>
+                                        </Fragment>
                                     ))}
                                 </TableBody>
                             </Table>

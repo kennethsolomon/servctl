@@ -57,7 +57,16 @@ final class ImportDatabase implements ShouldQueue
                         : "sudo -u postgres psql {$safeName} < {$safeRemoteFile}";
                 }
 
-                $sftp->exec($command);
+                $output = (string) $sftp->exec($command);
+                $exitStatus = $sftp->getExitStatus();
+
+                if ($exitStatus !== 0 && $exitStatus !== false) {
+                    Log::warning('Import command returned non-zero exit status', [
+                        'database_id' => $this->database->id,
+                        'exit_status' => $exitStatus,
+                        'output' => mb_substr($output, 0, 500),
+                    ]);
+                }
 
                 $sftp->exec("rm -f {$safeRemoteFile}");
                 $sftp->disconnect();
