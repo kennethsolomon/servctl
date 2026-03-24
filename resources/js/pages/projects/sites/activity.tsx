@@ -28,13 +28,29 @@ function formatTimeAgo(dateString: string): string {
     const date = new Date(dateString);
     const now = new Date();
     const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    if (seconds < 60) return 'just now';
+
+    if (seconds < 60) {
+        return 'just now';
+    }
+
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
+
+    if (minutes < 60) {
+        return `${minutes}m ago`;
+    }
+
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
+
+    if (hours < 24) {
+        return `${hours}h ago`;
+    }
+
     const days = Math.floor(hours / 24);
-    if (days < 30) return `${days}d ago`;
+
+    if (days < 30) {
+        return `${days}d ago`;
+    }
+
     return date.toLocaleDateString();
 }
 
@@ -42,9 +58,15 @@ function actionIcon(action: string) {
     if (action.includes('failed') || action.includes('deleted')) {
         return <XCircle className="h-4 w-4 text-red-400" />;
     }
-    if (action.includes('created') || action.includes('deployed') || action.includes('success')) {
+
+    if (
+        action.includes('created') ||
+        action.includes('deployed') ||
+        action.includes('success')
+    ) {
         return <CheckCircle2 className="h-4 w-4 text-green-400" />;
     }
+
     return <Clock className="h-4 w-4 text-muted-foreground" />;
 }
 
@@ -67,8 +89,14 @@ export default function SiteActivity({
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Projects', href: '/projects' },
         { title: project.name, href: `/projects/${project.id}` },
-        { title: site.domain, href: `/projects/${project.id}/sites/${site.id}` },
-        { title: 'Activity', href: `/projects/${project.id}/sites/${site.id}/activity` },
+        {
+            title: site.domain,
+            href: `/projects/${project.id}/sites/${site.id}`,
+        },
+        {
+            title: 'Activity',
+            href: `/projects/${project.id}/sites/${site.id}/activity`,
+        },
     ];
 
     return (
@@ -79,8 +107,12 @@ export default function SiteActivity({
                     <div className="flex items-center gap-3">
                         <Activity className="h-5 w-5 text-muted-foreground" />
                         <div>
-                            <h1 className="text-3xl font-bold tracking-tight">Activity</h1>
-                            <p className="mt-1 text-xs text-muted-foreground">{site.domain}</p>
+                            <h1 className="text-3xl font-bold tracking-tight">
+                                Activity
+                            </h1>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {site.domain}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -104,15 +136,25 @@ export default function SiteActivity({
                                 <div className="text-sm font-medium">
                                     {formatAction(entry.action)}
                                 </div>
-                                {entry.properties && Object.keys(entry.properties).length > 0 && (
-                                    <div className="mt-0.5 text-xs text-muted-foreground">
-                                        {Object.entries(entry.properties).map(([key, value]) => (
-                                            <span key={key} className="mr-3">
-                                                {key}: <span className="font-mono">{String(value)}</span>
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
+                                {entry.properties &&
+                                    Object.keys(entry.properties).length >
+                                        0 && (
+                                        <div className="mt-0.5 text-xs text-muted-foreground">
+                                            {Object.entries(
+                                                entry.properties,
+                                            ).map(([key, value]) => (
+                                                <span
+                                                    key={key}
+                                                    className="mr-3"
+                                                >
+                                                    {key}:{' '}
+                                                    <span className="font-mono">
+                                                        {String(value)}
+                                                    </span>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
                             </div>
                             <span className="shrink-0 text-xs text-muted-foreground">
                                 {formatTimeAgo(entry.created_at)}
@@ -126,15 +168,20 @@ export default function SiteActivity({
                     <div className="flex items-center justify-center gap-2 pt-4">
                         {activities.prev_page_url && (
                             <Button variant="outline" size="sm" asChild>
-                                <Link href={activities.prev_page_url}>Previous</Link>
+                                <Link href={activities.prev_page_url}>
+                                    Previous
+                                </Link>
                             </Button>
                         )}
                         <span className="text-xs text-muted-foreground">
-                            Page {activities.current_page} of {activities.last_page}
+                            Page {activities.current_page} of{' '}
+                            {activities.last_page}
                         </span>
                         {activities.next_page_url && (
                             <Button variant="outline" size="sm" asChild>
-                                <Link href={activities.next_page_url}>Next</Link>
+                                <Link href={activities.next_page_url}>
+                                    Next
+                                </Link>
                             </Button>
                         )}
                     </div>

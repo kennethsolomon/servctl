@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Models\Server;
 use App\Models\Site;
 use App\Services\SshService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use phpseclib3\Net\SFTP;
 
 final class FileController extends Controller
 {
@@ -26,13 +28,13 @@ final class FileController extends Controller
         ]);
 
         $basePath = $this->siteBasePath($site);
-        $path = $this->resolveSafePath($validated['path'], $basePath);
+        $path = $this->resolveSafePath((string) $validated['path'], $basePath);
 
         if ($path === null) {
             return response()->json(['error' => 'Invalid path.'], 403);
         }
 
-        $sftp = $this->sshService->connectSftp($site->server, 15);
+        $sftp = $this->connectSftp($site);
 
         if ($sftp === null) {
             return response()->json(['error' => 'Could not connect to server.'], 502);
@@ -68,7 +70,7 @@ final class FileController extends Controller
                     return $a['type'] === 'dir' ? -1 : 1;
                 }
 
-                return strcasecmp($a['name'], $b['name']);
+                return strcasecmp((string) $a['name'], (string) $b['name']);
             });
 
             return response()->json(['entries' => array_slice($entries, 0, 500)]);
@@ -86,13 +88,13 @@ final class FileController extends Controller
         ]);
 
         $basePath = $this->siteBasePath($site);
-        $path = $this->resolveSafePath($validated['path'], $basePath);
+        $path = $this->resolveSafePath((string) $validated['path'], $basePath);
 
         if ($path === null) {
             return response()->json(['error' => 'Invalid path.'], 403);
         }
 
-        $sftp = $this->sshService->connectSftp($site->server, 15);
+        $sftp = $this->connectSftp($site);
 
         if ($sftp === null) {
             return response()->json(['error' => 'Could not connect to server.'], 502);
@@ -117,7 +119,7 @@ final class FileController extends Controller
 
             $content = $sftp->get($path);
 
-            if ($content === false) {
+            if (! is_string($content)) {
                 return response()->json(['error' => 'Could not read file.'], 500);
             }
 
@@ -150,20 +152,20 @@ final class FileController extends Controller
         ]);
 
         $basePath = $this->siteBasePath($site);
-        $path = $this->resolveSafePath($validated['path'], $basePath);
+        $path = $this->resolveSafePath((string) $validated['path'], $basePath);
 
         if ($path === null) {
             return response()->json(['error' => 'Invalid path.'], 403);
         }
 
-        $sftp = $this->sshService->connectSftp($site->server, 15);
+        $sftp = $this->connectSftp($site);
 
         if ($sftp === null) {
             return response()->json(['error' => 'Could not connect to server.'], 502);
         }
 
         try {
-            $result = $sftp->put($path, $validated['content']);
+            $result = $sftp->put($path, (string) $validated['content']);
 
             if ($result === false) {
                 return response()->json(['error' => 'Could not write file.'], 500);
@@ -171,7 +173,7 @@ final class FileController extends Controller
 
             return response()->json([
                 'success' => true,
-                'size' => strlen($validated['content']),
+                'size' => strlen((string) $validated['content']),
             ]);
         } finally {
             $sftp->disconnect();
@@ -182,22 +184,27 @@ final class FileController extends Controller
     {
         $this->authorize('update', $site);
 
-        $request->validate([
+        $validated = $request->validate([
             'file' => ['required', 'file', 'max:51200'],
             'path' => ['required', 'string', 'max:1000'],
         ]);
 
         $basePath = $this->siteBasePath($site);
-        $destDir = $this->resolveSafePath($request->input('path'), $basePath);
+        $destDir = $this->resolveSafePath((string) $validated['path'], $basePath);
 
         if ($destDir === null) {
             return response()->json(['error' => 'Invalid path.'], 403);
         }
 
         $file = $request->file('file');
+
+        if ($file === null || is_array($file)) {
+            return response()->json(['error' => 'Invalid file.'], 422);
+        }
+
         $destPath = rtrim($destDir, '/').'/'.$file->getClientOriginalName();
 
-        $sftp = $this->sshService->connectSftp($site->server, 30);
+        $sftp = $this->connectSftp($site);
 
         if ($sftp === null) {
             return response()->json(['error' => 'Could not connect to server.'], 502);
@@ -229,7 +236,7 @@ final class FileController extends Controller
         ]);
 
         $basePath = $this->siteBasePath($site);
-        $path = $this->resolveSafePath($validated['path'], $basePath);
+        $path = $this->resolveSafePath((string) $validated['path'], $basePath);
 
         if ($path === null) {
             return response()->json(['error' => 'Invalid path.'], 403);
@@ -239,7 +246,7 @@ final class FileController extends Controller
             return response()->json(['error' => 'Cannot delete site root.'], 403);
         }
 
-        $sftp = $this->sshService->connectSftp($site->server, 15);
+        $sftp = $this->connectSftp($site);
 
         if ($sftp === null) {
             return response()->json(['error' => 'Could not connect to server.'], 502);
@@ -280,7 +287,7 @@ final class FileController extends Controller
         ]);
 
         $basePath = $this->siteBasePath($site);
-        $parentPath = $this->resolveSafePath($validated['path'], $basePath);
+        $parentPath = $this->resolveSafePath((string) $validated['path'], $basePath);
 
         if ($parentPath === null) {
             return response()->json(['error' => 'Invalid path.'], 403);
@@ -288,7 +295,7 @@ final class FileController extends Controller
 
         $newPath = rtrim($parentPath, '/').'/'.$validated['name'];
 
-        $sftp = $this->sshService->connectSftp($site->server, 15);
+        $sftp = $this->connectSftp($site);
 
         if ($sftp === null) {
             return response()->json(['error' => 'Could not connect to server.'], 502);
@@ -317,7 +324,7 @@ final class FileController extends Controller
         ]);
 
         $basePath = $this->siteBasePath($site);
-        $oldPath = $this->resolveSafePath($validated['old_path'], $basePath);
+        $oldPath = $this->resolveSafePath((string) $validated['old_path'], $basePath);
 
         if ($oldPath === null) {
             return response()->json(['error' => 'Invalid path.'], 403);
@@ -326,7 +333,7 @@ final class FileController extends Controller
         $parentDir = dirname($oldPath);
         $newPath = $parentDir.'/'.$validated['new_name'];
 
-        $sftp = $this->sshService->connectSftp($site->server, 15);
+        $sftp = $this->connectSftp($site);
 
         if ($sftp === null) {
             return response()->json(['error' => 'Could not connect to server.'], 502);
@@ -354,13 +361,13 @@ final class FileController extends Controller
         ]);
 
         $basePath = $this->siteBasePath($site);
-        $path = $this->resolveSafePath($validated['path'], $basePath);
+        $path = $this->resolveSafePath((string) $validated['path'], $basePath);
 
         if ($path === null) {
             return response()->json(['error' => 'Invalid path.'], 403);
         }
 
-        $sftp = $this->sshService->connectSftp($site->server, 30);
+        $sftp = $this->connectSftp($site);
 
         if ($sftp === null) {
             return response()->json(['error' => 'Could not connect to server.'], 502);
@@ -369,7 +376,7 @@ final class FileController extends Controller
         try {
             $content = $sftp->get($path);
 
-            if ($content === false) {
+            if (! is_string($content)) {
                 return response()->json(['error' => 'Could not read file.'], 404);
             }
 
@@ -386,9 +393,18 @@ final class FileController extends Controller
 
     private function siteBasePath(Site $site): string
     {
+        /** @var string $basePath */
         $basePath = config('servctl.deploy_path', '/home/deploy');
 
         return "{$basePath}/{$site->domain}";
+    }
+
+    private function connectSftp(Site $site): ?SFTP
+    {
+        /** @var Server $server */
+        $server = $site->server;
+
+        return $this->sshService->connectSftp($server, 15);
     }
 
     private function resolveSafePath(string $userPath, string $basePath): ?string

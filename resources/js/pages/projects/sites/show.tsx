@@ -398,27 +398,31 @@ export default function SiteShow({
                     </div>
                 )}
 
-                {site.deployments.length > 0 && site.deployments[0].status === 'failed' && (
-                    <div className="flex items-center justify-between rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3">
-                        <div className="flex items-center gap-2">
-                            <AlertTriangle className="h-4 w-4 text-red-400" />
-                            <span className="text-sm font-medium text-red-400">
-                                Last deployment failed
-                            </span>
-                            {site.deployments[0].deployed_at && (
-                                <span className="text-xs text-red-400/70">
-                                    — {new Date(site.deployments[0].deployed_at).toLocaleString()}
+                {site.deployments.length > 0 &&
+                    site.deployments[0].status === 'failed' && (
+                        <div className="flex items-center justify-between rounded-md border border-red-500/30 bg-red-500/10 px-4 py-3">
+                            <div className="flex items-center gap-2">
+                                <AlertTriangle className="h-4 w-4 text-red-400" />
+                                <span className="text-sm font-medium text-red-400">
+                                    Last deployment failed
                                 </span>
-                            )}
+                                {site.deployments[0].deployed_at && (
+                                    <span className="text-xs text-red-400/70">
+                                        —{' '}
+                                        {new Date(
+                                            site.deployments[0].deployed_at,
+                                        ).toLocaleString()}
+                                    </span>
+                                )}
+                            </div>
+                            <a
+                                href={`${p}/deployments/${site.deployments[0].id}`}
+                                className="text-xs font-medium text-red-400 hover:text-red-300"
+                            >
+                                View Logs →
+                            </a>
                         </div>
-                        <a
-                            href={`${p}/deployments/${site.deployments[0].id}`}
-                            className="text-xs font-medium text-red-400 hover:text-red-300"
-                        >
-                            View Logs →
-                        </a>
-                    </div>
-                )}
+                    )}
 
                 {/* Domain & SSL */}
                 <Card>
