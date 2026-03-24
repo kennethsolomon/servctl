@@ -585,6 +585,7 @@ final class ServerTest extends TestCase
         $server = Server::factory()->create(['user_id' => $user->id]);
 
         $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('setTimeout');
         $mockSsh->shouldReceive('exec')->with('whoami')->andReturn('root');
         $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect');

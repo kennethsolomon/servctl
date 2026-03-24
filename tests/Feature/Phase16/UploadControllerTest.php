@@ -174,11 +174,7 @@ final class UploadControllerTest extends TestCase
             'file' => $zipFile,
         ]);
 
-        $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
-            ->component('sites/new/plan')
-            ->has('plan')
-            ->where('plan.framework', 'Laravel')
-        );
+        $response->assertRedirect(route('projects.sites.plan', $project));
+        $response->assertSessionHas('plan_data.plan.framework', 'Laravel');
     }
 }

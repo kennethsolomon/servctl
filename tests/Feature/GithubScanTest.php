@@ -41,12 +41,9 @@ final class GithubScanTest extends TestCase
             'branch' => 'main',
         ]);
 
-        $response->assertInertia(fn (Assert $page) => $page
-            ->component('sites/new/plan')
-            ->has('plan')
-            ->where('source.type', 'github')
-            ->where('source.source_provider_id', $provider->id)
-        );
+        $response->assertRedirect(route('projects.sites.plan', $project));
+        $response->assertSessionHas('plan_data.source.type', 'github');
+        $response->assertSessionHas('plan_data.source.source_provider_id', $provider->id);
     }
 
     public function test_it_requires_source_provider_id(): void
