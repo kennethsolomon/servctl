@@ -370,7 +370,7 @@ export default function DatabaseShow({
             });
 
             if (res.ok) {
-                setImportProgress({ percent: 5, stage: 'Import queued — waiting for server...', status: 'running' });
+                setImportProgress({ percent: -1, stage: 'Importing...', status: 'running' });
             } else {
                 let errorMsg = `Upload failed (${res.status})`;
                 try {
@@ -596,7 +596,17 @@ export default function DatabaseShow({
                                     <span>{importProgress.stage}</span>
                                 </div>
                                 <div className="flex items-center gap-3">
-                                    <span className="font-mono text-muted-foreground">{importProgress.percent}%</span>
+                                    {importProgress.percent >= 0 && (
+                                        <span className="font-mono text-muted-foreground">{importProgress.percent}%</span>
+                                    )}
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => router.reload()}
+                                    >
+                                        <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                                        Refresh
+                                    </Button>
                                     <Button
                                         variant="ghost"
                                         size="sm"
@@ -608,10 +618,14 @@ export default function DatabaseShow({
                                 </div>
                             </div>
                             <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
-                                <div
-                                    className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
-                                    style={{ width: `${importProgress.percent}%` }}
-                                />
+                                {importProgress.percent >= 0 ? (
+                                    <div
+                                        className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
+                                        style={{ width: `${importProgress.percent}%` }}
+                                    />
+                                ) : (
+                                    <div className="h-full w-1/3 animate-[indeterminate_1.5s_ease-in-out_infinite] rounded-full bg-primary" />
+                                )}
                             </div>
                         </CardContent>
                     </Card>
