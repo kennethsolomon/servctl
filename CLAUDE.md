@@ -12,65 +12,64 @@ Server control plane SaaS — manage VPS instances, sites, deployments, database
 - **PHP**: 8.4
 - **Real-time**: Laravel Reverb + Echo
 - **Auth**: Laravel Fortify (custom shadcn UI)
-- **Testing**: Pest v4 (88 tests, 421 assertions)
-- **Code Quality**: PHPStan level 9, Rector, Pint
+- **Testing**: Pest v3 (1136+ tests, 3388 assertions), Vitest + React Testing Library
+- **Code Quality**: PHPStan level 9, Rector, Pint, ESLint, Prettier
 - **CI**: GitHub Actions — `lint.yml` (Pint + PHPStan), `tests.yml` (Pest on PHP 8.4 + 8.5)
 
 ## Workflow — Follow This Order
-
 <!-- LOCK -->
 
-**Flow:** Read → Explore → Design → Plan → Branch → Migrate → Write Tests → Implement → Lint → Verify Tests → Security → Review → Finish
+**Flow:** Read → Explore → Design → Accessibility → Plan → Branch → Migrate → Write Tests → Implement → Lint → Verify Tests → Security → Performance → Review → E2E Tests → Finish → Sync Features
 
 Progress is tracked in `tasks/workflow-status.md`. This file persists across conversations.
 
-| #   | Step         | Command                 | Type                                     | Loop?                        |
-| --- | ------------ | ----------------------- | ---------------------------------------- | ---------------------------- |
-| 1   | Read Todo    | read `tasks/todo.md`    | required                                 | no                           |
-| 2   | Read Lessons | read `tasks/lessons.md` | required                                 | no                           |
-| 3   | Explore      | `/brainstorm`           | required                                 | no                           |
-| 4   | Design       | `/frontend-design`      | optional (confirm to skip)               | no                           |
-| 5   | Plan         | `/write-plan`           | required                                 | no                           |
-| 6   | Branch       | `/branch`               | required                                 | no                           |
-| 7   | Migrate      | `/schema-migrate`       | optional (confirm to skip)               | no                           |
-| 8   | Write Tests  | `/write-tests`          | required                                 | no                           |
-| 9   | Implement    | `/execute-plan`         | required                                 | no                           |
-| 10  | Commit       | `/smart-commit`         | required                                 | no                           |
-| 11  | Lint         | `/lint`                 | required                                 | yes — must be clean          |
-| 12  | Commit       | `/smart-commit`         | conditional (skip if lint was clean)     | no                           |
-| 13  | Verify Tests | `/test`                 | required                                 | yes — 100% coverage required |
-| 14  | Commit       | `/smart-commit`         | conditional (skip if test fixes needed)  | no                           |
-| 15  | Security     | `/security-check`       | required                                 | yes — must reach 0 issues    |
-| 16  | Commit       | `/smart-commit`         | conditional (skip if security was clean) | no                           |
-| 17  | Review       | `/review`               | required                                 | yes — must reach 0 issues    |
-| 18  | Commit       | `/smart-commit`         | conditional (skip if review was clean)   | no                           |
-| 19  | Update       | `/update-task`          | required                                 | no                           |
-| 20  | Finalize     | `/finish-feature`       | required                                 | no                           |
-| 21  | Release      | `/release`              | optional (confirm to skip)               | no                           |
+| # | Step | Command | Type | Loop? |
+|---|------|---------|------|-------|
+| 1 | Read Todo | read `tasks/todo.md` | required | no |
+| 2 | Read Lessons | read `tasks/lessons.md` | required | no |
+| 3 | Explore | `/sk:brainstorm` | required | no |
+| 4 | Design | `/sk:frontend-design` or `/sk:api-design` | optional (confirm to skip) | no |
+| 5 | Accessibility | `/sk:accessibility` | optional (confirm to skip) | no |
+| 6 | Plan | `/sk:write-plan` | required | no |
+| 7 | Branch | `/sk:branch` | required | no |
+| 8 | Migrate | `/sk:schema-migrate` | optional (confirm to skip) | no |
+| 9 | Write Tests | `/sk:write-tests` | required | no |
+| 10 | Implement | `/sk:execute-plan` | required | no |
+| 11 | Commit | `/sk:smart-commit` | required | no |
+| 12 | Lint + Dep Audit | `/sk:lint` | required | yes — must be clean |
+| 13 | Verify Tests | `/sk:test` | required | yes — 100% coverage required |
+| 14 | Security | `/sk:security-check` | required | yes — must reach 0 issues |
+| 15 | Performance | `/sk:perf` | optional (confirm to skip) | yes — loop until critical/high = 0 |
+| 16 | Review + Simplify | `/sk:review` | required | yes — must reach 0 issues |
+| 17 | E2E Tests | `/sk:e2e` | required | yes — all scenarios must pass |
+| 18 | Update | `/sk:update-task` | required | no |
+| 19 | Finalize | `/sk:finish-feature` | required | no |
+| 20 | Sync Features | `/sk:features` | required | no |
+| 21 | Release | `/sk:release` | optional (confirm to skip) | no |
 
 ### Step Details
 
 1.  **Read** `tasks/todo.md` — pick the next incomplete task
 2.  **Read** `tasks/lessons.md` — review past corrections before writing code
-3.  **Explore** — run `/brainstorm` to clarify requirements, constraints, and approach. No code in this step.
-4.  **Design** — run `/frontend-design` for UI mockup. No code — design only. Skip if backend-only.
-5.  **Plan** — run `/write-plan` to write a decision-complete plan into `tasks/todo.md` using brainstorm + design outputs. No code in this step.
-6.  **Branch** — run `/branch` to create a feature branch auto-named from the current task.
-7.  **Migrate** — run `/schema-migrate` for database changes. Skip if no schema changes needed.
-8.  **Write Tests** — run `/write-tests` (TDD red phase). Write failing tests for all planned code — BE: Pest, FE: Vitest + React Testing Library. If modifying existing behavior, update existing tests first. Tests SHOULD fail — no implementation yet.
-9.  **Implement** — run `/execute-plan` to execute `tasks/todo.md` checkboxes in small batches, making the failing tests pass (TDD green phase). Log progress to `tasks/progress.md`.
-10. **Commit** — run `/smart-commit` to commit tests + implementation
-11. **Lint** — run `/lint` (Pint → PHPStan → Rector). Fix all issues immediately, then re-run until clean. Do not ask to re-run — fix and re-run automatically.
-12. **Commit** — run `/smart-commit` if lint required fixes. Auto-skip if lint was clean.
-13. **Verify Tests** — run `/test`. **100% test coverage is required for both BE and FE.** All tests must pass. Fix any failures immediately, then re-run until all pass with full coverage. Do not ask to re-run — fix and re-run automatically.
-14. **Commit** — run `/smart-commit` if test fixes were needed. Auto-skip if tests passed first try.
-15. **Security** — run `/security-check`. Must reach 0 issues across all severities. Fix issues immediately, commit, then re-run. Loop until clean.
-16. **Commit** — run `/smart-commit` if security required fixes. Auto-skip if clean.
-17. **Review** — run `/review`. Must reach 0 issues including nitpicks. Fix issues immediately, commit, then re-run. Loop until clean.
-18. **Commit** — run `/smart-commit` if review required fixes. Auto-skip if clean.
-19. **Update** — run `/update-task` to mark the task done in `tasks/todo.md` and log completion to `tasks/progress.md`.
-20. **Finalize** — run `/finish-feature` for changelog + PR
-21. **Release** — run `/release` if deploying. Skip if not ready.
+3.  **Explore** — run `/sk:brainstorm` to clarify requirements, constraints, and approach. No code in this step.
+4.  **Design** — run `/sk:frontend-design` for UI mockup or `/sk:api-design` for API contracts. No code — design only. Skip if pure backend with no UI and no new API. After the design summary, the skill asks if you want a Pencil visual mockup — answer `y` only if you have the Pencil app open and Pencil MCP connected. Use `/sk:frontend-design --pencil` to jump directly to the Pencil phase.
+5.  **Accessibility** — run `/sk:accessibility` to audit the design spec for WCAG 2.1 AA compliance. Produces `tasks/accessibility-findings.md`. Skip if backend-only with no frontend.
+6.  **Plan** — run `/sk:write-plan` to write a decision-complete plan into `tasks/todo.md` using brainstorm + design outputs. No code in this step.
+7.  **Branch** — run `/sk:branch` to create a feature branch auto-named from the current task.
+8.  **Migrate** — run `/sk:schema-migrate` for database changes. Skip if no schema changes needed.
+9.  **Write Tests** — run `/sk:write-tests` (TDD red phase). Write failing tests for all planned code — BE: Pest, FE: Vitest + React Testing Library. If modifying existing behavior, update existing tests first. Tests SHOULD fail — no implementation yet.
+10. **Implement** — run `/sk:execute-plan` to execute `tasks/todo.md` checkboxes in small batches, making the failing tests pass (TDD green phase). Log progress to `tasks/progress.md`.
+11. **Commit** — run `/sk:smart-commit` to commit tests + implementation
+12. **Lint + Dep Audit** — run `/sk:lint` — runs Pint, PHPStan, Rector, ESLint, Prettier plus dependency vulnerability audits. Fix all issues immediately, then re-run until clean. Do not ask to re-run — fix and re-run automatically. Gates own their commits — commit any fixes before moving on.
+13. **Verify Tests** — run `/sk:test` — runs Pest (BE) and Vitest (FE). **100% test coverage required on new code.** Fix failures immediately, then re-run. Do not ask to re-run — fix and re-run automatically. Gates own their commits — commit any fixes before moving on.
+14. **Security** — run `/sk:security-check`. Must reach 0 issues across all severities. Fix issues immediately, commit, then re-run. Loop until clean. Gates own their commits — commit any fixes before moving on.
+15. **Performance** — run `/sk:perf` to audit for performance issues. Produces `tasks/perf-findings.md`. Fix critical/high findings, commit, then re-run. Loop until critical/high = 0. Skip if confirmed with user. Gates own their commits — commit any fixes before moving on.
+16. **Review + Simplify** — run `/sk:review`. First runs a simplify pre-pass on changed files, then performs full multi-dimensional review. Must reach 0 issues including nitpicks. Fix issues immediately, commit, then re-run. Loop until clean. Gates own their commits — commit any fixes before moving on.
+17. **E2E Tests** — run `/sk:e2e`. Verifies the complete, reviewed, secure implementation works end-to-end from a user's perspective using agent-browser. All scenarios must pass. Cannot be skipped. Gates own their commits — commit any fixes before moving on.
+18. **Update** — run `/sk:update-task` to mark the task done in `tasks/todo.md` and log completion to `tasks/progress.md`.
+19. **Finalize** — run `/sk:finish-feature` for changelog + PR
+20. **Sync Features** — run `/sk:features` to sync `docs/sk:features/` specs with what was actually shipped.
+21. **Release** — run `/sk:release` if deploying. Skip if not ready.
 
 ### Workflow Tracker Rules
 
@@ -79,28 +78,40 @@ Progress is tracked in `tasks/workflow-status.md`. This file persists across con
 1. **Read tracker first.** At the start of every step, read `tasks/workflow-status.md` to verify the current step. If the step being run does not match the `>> next <<` step, STOP and ask the user to confirm skipping the intervening steps.
 
 2. **Update tracker after.** At the end of every step, update `tasks/workflow-status.md`:
-    - Set the current step's Status to `done`, `skipped`, or `partial`
-    - Add relevant Notes (e.g., "clean on attempt 2", "backend-only, no UI")
-    - Move `>> next <<` to the next pending step
+   - Set the current step's Status to `done`, `skipped`, or `partial`
+   - Add relevant Notes (e.g., "clean on attempt 2", "backend-only, no UI")
+   - Move `>> next <<` to the next pending step
 
-3. **Optional steps** (4, 7, 21): Ask the user "Skip [step]?" and require explicit confirmation. Record the reason in Notes.
+3. **Optional steps** (4, 5, 8, 15, 21): Ask the user "Skip [step]?" and require explicit confirmation. Record the reason in Notes.
 
-4. **Conditional commits** (12, 14, 16, 18): Auto-skip if no changes were made. Record reason (e.g., "lint was clean", "tests passed first try").
+4. **Auto-skip detection.** Optional steps (4, 5, 8, 15) are auto-skipped when detection criteria are met — no confirmation prompt needed, just a log line. Detection runs after the plan is written (step 6) by scanning `tasks/todo.md`:
+   - **Step 4 (Design)**: Auto-skipped if plan contains NO frontend keywords (component, view, page, CSS, template, blade, vue, react, svelte, UI, form, modal, button)
+   - **Step 5 (Accessibility)**: Auto-skipped if plan contains NO frontend keywords (same list as step 4)
+   - **Step 8 (Migrate)**: Auto-skipped if plan contains NO database keywords (migration, schema, table, column, model, database, foreign key, index, seed)
+   - **Step 15 (Performance)**: Auto-skipped if plan contains NO frontend keywords AND NO database keywords
+   - **Step 21 (Release)**: NEVER auto-skipped — always ask
+   - Output when auto-skipped: `Auto-skipped: [Step Name] ([reason])` — e.g., `Auto-skipped: Design (no frontend keywords detected in plan)`
 
-5. **Loop steps are HARD GATES** (11, 13, 15, 17): These steps BLOCK all forward progress until they pass clean. Fix issues immediately and re-run. Do NOT ask the user to re-run — fix and re-run automatically. Track attempt number in Notes (e.g., "clean on attempt 3").
-    - **Step 11 (Lint)**: Pint must format clean, PHPStan must report 0 errors, Rector must suggest 0 changes. ALL THREE must pass — not just one.
-    - **Step 13 (Verify Tests)**: Both BE (Pest) and FE (Vitest) must pass with 100% coverage on new code.
-    - **Step 15 (Security)**: 0 issues across all severities.
-    - **Step 17 (Review)**: 0 issues including nitpicks.
-    - **DO NOT mark these steps as `done` until every check passes.** If even one tool fails, the step is NOT done. Never proceed to the next step with errors remaining.
+5. **Gates own their commits.** Each hard gate (steps 12–17) is responsible for committing any fixes it produces before passing control to the next step. There are no separate conditional commit steps.
 
-6. **Never skip steps without confirmation.** Steps cannot run out of order. Quality gate steps (11, 13, 15, 17) can NEVER be skipped.
+6. **Loop steps are HARD GATES** (12, 13, 14, 16, 17): These steps BLOCK all forward progress until they pass clean. Fix issues immediately and re-run. Do NOT ask the user to re-run — fix and re-run automatically. Track attempt number in Notes (e.g., "clean on attempt 3").
+   - **Step 12 (Lint)**: Pint must format clean, PHPStan must report 0 errors, Rector must suggest 0 changes, ESLint must pass. ALL must pass — not just one.
+   - **Step 13 (Verify Tests)**: Both BE (Pest) and FE (Vitest) must pass with 100% coverage on new code.
+   - **Step 14 (Security)**: 0 issues across all severities.
+   - **Step 16 (Review)**: 0 issues including nitpicks.
+   - **Step 17 (E2E Tests)**: All scenarios must pass. 0 failures allowed.
+   - **Step 15 (Performance)**: Optional gate — if run, loop until critical/high findings = 0. Can be skipped with explicit confirmation.
+   - **DO NOT mark these steps as `done` until every check passes.** If even one tool fails, the step is NOT done. Never proceed to the next step with errors remaining.
 
-7. **Never auto-advance.** When one step completes, stop and tell the user which step is next. Do not proceed automatically.
+7. **Never skip steps without confirmation.** Steps cannot run out of order. Hard gate steps (12, 13, 14, 16, 17) can NEVER be skipped. Optional gate step (15) requires explicit confirmation to skip.
 
-8. **Never write code during design or plan phases.** Steps 1-5 are reading/exploring/planning/design only — no code, no file edits (except `tasks/` files).
+8. **Requirements change mid-workflow?** Stop the current step and run `/sk:change` immediately. It will classify the scope (behavior tweak / new requirements / scope shift) and tell you exactly where to re-enter the workflow. Never continue implementing stale requirements.
 
-9. **Step completion summary is NON-NEGOTIABLE.** After finishing ANY step, you MUST output a summary block in this exact format before stopping:
+9. **Never auto-advance.** When one step completes, stop and tell the user which step is next. Do not proceed automatically.
+
+10. **Never write code during design or plan phases.** Steps 1-6 are reading/exploring/planning/design only — no code, no file edits (except `tasks/` files).
+
+11. **Step completion summary is NON-NEGOTIABLE.** After finishing ANY step, you MUST output a summary block in this exact format before stopping:
 
 ```
 --- Step [#] [Name]: [done/skipped/partial] ---
@@ -110,10 +121,79 @@ Next step: [#] [Name] — run `[command]`
 
 This tells the user exactly what happened and what to do next. Never finish a step silently.
 
+### Fix & Retest Protocol
+
+**Applies to steps 12, 13, 14, 15, 16, 17 — any step that can produce code changes.**
+
+When any of these steps require a fix, classify the fix before committing:
+
+**a. Format/style/config/wording change** → commit and re-run the gate. No test update needed.
+
+**b. Logic change** (new branch, modified condition, new data path, query change, new function, changed algorithm, API change) → trigger protocol:
+1. Update or add failing unit tests for the new behavior
+2. Re-run `/sk:test` — must pass at 100% coverage
+3. Commit (tests + fix together in one commit)
+4. Re-run the current gate from scratch
+
+**Exception:** Lint formatter auto-fixes (Prettier, Pint) are never logic changes — bypass protocol automatically.
+
 ### Tracker Reset
 
 - When starting a new task, check if `tasks/workflow-status.md` has any `done` or `skipped` steps. If yes, ask: "Existing workflow detected. Start fresh and reset tracker?"
 - Reset sets all steps to `not yet` and marks step 1 as `>> next <<`.
+
+### Bug Fix Flow
+
+When fixing a bug (not building a feature), use `/sk:debug` as the entry point. This sets up a shorter workflow:
+
+| # | Step | Command |
+|---|------|---------|
+| 1 | Debug | `/sk:debug` |
+| 2 | Branch | `/sk:branch` |
+| 3 | Write Tests | `/sk:write-tests` (regression test) |
+| 4 | Fix | implement the fix |
+| 5 | Commit | `/sk:smart-commit` |
+| 6 | Lint | `/sk:lint` |
+| 7 | Verify Tests | `/sk:test` |
+| 8 | Security | `/sk:security-check` |
+| 9 | Review | `/sk:review` |
+| 10 | Update | `/sk:update-task` |
+| 11 | Finalize | `/sk:finish-feature` |
+
+Start with `/sk:debug` to investigate, then follow the abbreviated flow. Gates own their commits.
+
+### Hotfix Flow
+
+For production emergencies that need to ship immediately, use `/sk:hotfix`. Skips brainstorm, design, and write-tests. Quality gates still apply.
+
+| # | Step | Command |
+|---|------|---------|
+| 1 | Investigate | `/sk:debug` |
+| 2 | Branch | `/sk:branch` |
+| 3 | Fix | implement directly |
+| 4 | Smoke Test | run existing tests |
+| 5 | Commit | `/sk:smart-commit` |
+| 6 | Lint | `/sk:lint` |
+| 7 | Verify Tests | `/sk:test` |
+| 8 | Security | `/sk:security-check` |
+| 9 | Review | `/sk:review` |
+| 10 | Update | `/sk:update-task` |
+| 11 | Finalize | `/sk:finish-feature` |
+
+After merging: add a regression test and a lessons.md entry.
+
+### Requirement Change Flow
+
+When requirements change mid-workflow, run `/sk:change` to avoid implementing the wrong behavior:
+
+| # | Step | Command |
+|---|------|---------|
+| 1 | Assess | `/sk:change` — classify scope (Tier 1/2/3) |
+| 2 | Tier 1 (test update only) | update tests → re-enter at step 9 |
+| 3 | Tier 2 (plan revision) | revise plan → re-enter at step 6 |
+| 4 | Tier 3 (re-brainstorm) | re-enter at step 3 |
+
+Never update tests or implementation based on a changed requirement without going through `/sk:change` first.
 
 ## Sub-Agent Patterns
 
@@ -134,7 +214,7 @@ Use Agent tool with subagent_type="Explore" — launch all in a single message:
 
 This replaces sequential file reading and gives a complete picture before writing code.
 
-### Parallel Quality Checks (/lint)
+### Parallel Quality Checks (/sk:lint)
 
 After Pint formats files, run PHPStan and Rector in parallel (both are read-only):
 
@@ -143,11 +223,12 @@ After Pint formats files, run PHPStan and Rector in parallel (both are read-only
 2. Then in parallel:
    - Agent 1: PHPStan analyse
    - Agent 2: Rector --dry-run
+   - Agent 3: ESLint check
 ```
 
 ### Code Review Parallelization
 
-For `/review` and `/security-check`, split into parallel agents for faster feedback:
+For `/sk:review` and `/sk:security-check`, split into parallel agents for faster feedback:
 
 ```
 Launch in a single message:
@@ -185,21 +266,116 @@ Use `run_in_background: true` for tasks that don't block your next step:
 
 <!-- END:sub-agent-patterns -->
 
+## Cross-Platform Tracking
+
+This project may have a companion codebase (web <-> mobile). During implementation, **log every change that affects the other platform** to `tasks/cross-platform.md`.
+
+**When to log:**
+- API contract changes (new/modified endpoints, payload shapes, auth)
+- Data model changes (new fields, type changes, validation rules)
+- Business logic that must behave identically on both platforms
+- UI/UX flows that should have parity
+
+**How to log:** Append a new section using the template in `tasks/cross-platform.md`. Include enough context that a developer in the other codebase can implement without guessing.
+
+**When to review:** At the start of every task, check `tasks/cross-platform.md` for pending items targeting this codebase.
+
+## Project Memory
+
+Read these files at the start of every task:
+- `tasks/findings.md` — key decisions and project constraints
+- `tasks/lessons.md` — past mistakes and how to avoid them
+- `tasks/todo.md` — current plan
+- `tasks/tech-debt.md` — known shortcuts, deferred work, and areas to revisit
+- `tasks/cross-platform.md` — pending changes from the other codebase
+
+Write to these files continuously:
+- `tasks/progress.md` — every attempt, error, and resolution
+- `tasks/findings.md` — anything important discovered mid-task
+- `tasks/cross-platform.md` — any change that impacts the other platform
+
+**Never overwrite** `tasks/lessons.md`, `tasks/security-findings.md`, or `tasks/cross-platform.md`.
+
+## Lessons Capture
+
+When the user corrects you:
+- Explicit: `lesson:`, `remember:`, `don't do this again:` → append to `tasks/lessons.md` immediately
+- Implicit: detect "no", "don't", "instead", "wrong" → ask "Should I add this to lessons.md?" → append on confirmation
+
+Entry format:
+```
+### [YYYY-MM-DD] [Brief title]
+**Mistake:** What went wrong
+**Root cause:** Why it happened
+**Prevention:** What to do differently
+```
+
+## Testing — TDD, 100% Coverage Required
+
+Tests are written **before** implementation (step 9) and verified **after** (step 13).
+
+### TDD Flow
+
+1. `/sk:write-tests` — write failing tests based on the plan (RED)
+2. `/sk:execute-plan` — implement code to make tests pass (GREEN)
+3. `/sk:test` — verify all tests pass with 100% coverage (VERIFY)
+
+Every new function, endpoint, component, and module needs tests. No code proceeds past step 13 without 100% coverage on new code.
+
+### Test Stack
+
+- **Backend**: Pest v3 — `./vendor/bin/pest --coverage --compact`
+- **Frontend**: Vitest + React Testing Library — `npm run test:coverage`
+
+## 3-Strike Protocol
+
+When blocked:
+1. Log attempt + error to `tasks/progress.md`
+2. Try a different approach
+3. On 3rd failure — stop and ask the user what was tried
+
+Never retry the same failing approach.
+
 ## Commands
 
-| Command            | Purpose                               |
-| ------------------ | ------------------------------------- |
-| `/brainstorm`      | Explore requirements and design       |
-| `/lint`            | Run Pint + PHPStan + Rector           |
-| `/test`            | Run Pest with coverage                |
-| `/security-check`  | OWASP security audit on changed files |
-| `/frontend-design` | UI mockup before implementation       |
-| `/schema-migrate`  | Database migration analysis           |
-
-| `/review` | Self-review of branch changes |
-| `/smart-commit` | Conventional commit with approval |
-| `/finish-feature` | Changelog + PR creation |
-| `/release` | Version bump + changelog + tag |
+| Command | Purpose |
+|---------|---------|
+| `/sk:accessibility` | WCAG 2.1 AA audit — runs after design, before implementation |
+| `/sk:api-design` | Design API contracts (endpoints, payloads, auth, errors) before implementation |
+| `/sk:autopilot` | Hands-free workflow — all 21 steps, auto-skip, auto-advance, auto-commit |
+| `/sk:brainstorm` | Explore requirements and design |
+| `/sk:branch` | Create feature branch auto-named from current task |
+| `/sk:change` | Handle mid-workflow requirement changes — re-enter at correct step |
+| `/sk:context` | Load all context files + output session brief for fast session start |
+| `/sk:dashboard` | Read-only workflow Kanban board — localhost server, multi-worktree |
+| `/sk:debug` | Investigate and debug issues (bug fix entry point) |
+| `/sk:e2e` | E2E behavioral verification using agent-browser (final quality gate) |
+| `/sk:execute-plan` | Execute `tasks/todo.md` checkboxes in batches |
+| `/sk:fast-track` | Abbreviated workflow for small changes — skip planning, keep all gates |
+| `/sk:features` | Sync feature specs with shipped implementation |
+| `/sk:finish-feature` | Changelog + PR creation |
+| `/sk:frontend-design` | UI mockup before implementation. Prompts to create Pencil visual mockup |
+| `/sk:gates` | Run all quality gates in optimized parallel batches |
+| `/sk:hotfix` | Emergency fix workflow — skip design/TDD, quality gates enforced |
+| `/sk:lint` | Run Pint + PHPStan + Rector + ESLint + Prettier + dep audits |
+| `/sk:perf` | Performance audit — bundle, N+1, Core Web Vitals, memory |
+| `/sk:release` | Version bump + changelog + tag |
+| `/sk:retro` | Post-ship retrospective: velocity, blockers, action items |
+| `/sk:reverse-doc` | Generate architecture/design docs from existing code |
+| `/sk:review` | Self-review with simplify pre-pass + multi-dimensional review |
+| `/sk:schema-migrate` | Database migration analysis |
+| `/sk:scope-check` | Compare implementation against plan, detect scope creep |
+| `/sk:security-check` | OWASP security audit on changed files |
+| `/sk:seo-audit` | SEO audit — dual-mode (source templates + dev server), ask-before-fix |
+| `/sk:setup-optimizer` | Diagnose + update workflow + enrich CLAUDE.md |
+| `/sk:smart-commit` | Conventional commit with approval |
+| `/sk:start` | Smart entry point — classifies task, routes to optimal flow/mode/agents |
+| `/sk:status` | Show workflow + task status |
+| `/sk:team` | Parallel domain agents (backend + frontend + QA) for full-stack tasks |
+| `/sk:test` | Run Pest (BE) + Vitest (FE) with coverage |
+| `/sk:update-task` | Mark task done and log completion |
+| `/sk:write-plan` | Write decision-complete plan into `tasks/todo.md` |
+| `/sk:write-tests` | TDD: Write failing tests before implementation |
 | `npm run dev` | Vite dev server |
 | `npm run build` | Vite production build |
 | `npm run lint` | ESLint fix |
@@ -249,7 +425,7 @@ Use `run_in_background: true` for tasks that don't block your next step:
 
 ## Domain Models
 
-19 Eloquent models — key entities and relationships:
+20 Eloquent models — key entities and relationships:
 
 - **Project** → has many Servers, Sites
 - **Server** → has many Sites, Services, Databases, ServerMetrics; has one ServerSshKey
@@ -263,16 +439,20 @@ Use `run_in_background: true` for tasks that don't block your next step:
 
 ## Key Actions (app/Actions/)
 
+38 actions across domains:
+
 Server: `TestServerConnection`, `CheckServiceStatus`, `GenerateSshKeyPair`
-Sites: `ProvisionSite`, `InstallRuntime`, `DetectProjectRuntime`, `SetupDefaultEnvVars`
+Sites: `ProvisionSite`, `InstallRuntime`, `DetectProjectRuntime`, `SetupDefaultEnvVars`, `DeleteSite`
 Deploy: `ManageWorker`, `ManageScheduler`, `LogActivity`
-Database: `CreateDatabase`
+Database: `CreateDatabase`, `CreateDatabaseUser`, `LinkDatabaseToSite`, `UnlinkDatabaseFromSite`
 Mail: `ProvisionMailServer`, `ConfigureMailDomain`, `ProvisionMailbox`, `ProvisionMailAlias`, `RemoveMailbox`, `RemoveMailAlias`, `RemoveMailDomain`, `RequestMailCertificate`, `GenerateDkimKeyPair`, `EnableSpamFiltering`, `DisableSpamFiltering`, `EnableWebmail`, `DisableWebmail`
 Auth: `Actions/Fortify/` (registration, password reset, profile)
 
 ## Key Jobs (app/Jobs/)
 
-`ProvisionServer`, `BootstrapServer`, `ProvisionSiteJob`, `DeploySite`, `RollbackDeployment`, `CreateDatabaseJob`, `BackupDatabase`, `RestoreDatabase`, `RequestSslCertificate`, `CollectServerMetrics`, `ProvisionMailServerJob`, `ProvisionMailboxJob`, `ProvisionMailAliasJob`, `RequestMailCertificateJob`, `ToggleSpamFilteringJob`, `ToggleWebmailJob`
+18 queued jobs:
+
+`ProvisionServer`, `BootstrapServer`, `ProvisionSiteJob`, `DeploySite`, `DeployWordPress`, `RollbackDeployment`, `CreateDatabaseJob`, `BackupDatabase`, `RestoreDatabase`, `RequestSslCertificate`, `CollectServerMetrics`, `ProvisionMailServerJob`, `ProvisionMailboxJob`, `ProvisionMailAliasJob`, `RequestMailCertificateJob`, `ToggleSpamFilteringJob`, `ToggleWebmailJob`, `DeleteSiteJob`
 
 ## Routes
 
@@ -289,20 +469,21 @@ Auth: `Actions/Fortify/` (registration, password reset, profile)
 
 ```
 app/
-├── Actions/          # Single-action classes (23 actions + Fortify/)
+├── Actions/          # Single-action classes (38 actions + Fortify/)
 ├── Concerns/         # Traits (PasswordValidationRules, ProfileValidationRules)
-├── Console/Commands/ # Artisan commands (CheckAllServices, CollectMetrics)
+├── Console/Commands/ # Artisan commands (CheckAllServices, CollectMetrics, SyncAllServerStatuses, WaitlistInvite)
 ├── DTOs/             # Read-only data transfer objects (DkimKeyPair)
 ├── Enums/            # Backed enums (MailMode)
 ├── Events/           # Broadcast events (BootstrapLogUpdated, DeployLogUpdated, ServerMetricsUpdated, ServiceStatusUpdated)
 ├── Http/
-│   ├── Controllers/  # Thin — delegate to Actions (17 controllers + Settings/)
-│   └── Requests/     # Form requests (StoreDatabase, StoreProject, StoreServer, StoreSite, StoreProviderCredential)
-├── Jobs/             # Queued jobs (16 jobs)
-├── Models/           # Eloquent models (19 models)
+│   ├── Controllers/  # Thin — delegate to Actions (21 controllers + Settings/)
+│   └── Requests/     # Form requests (StoreDatabase, StoreProject, StoreServer, StoreSite, StoreProviderCredential, DeleteSite, DeployFromPlan, StoreWaitlist + Settings/)
+├── Jobs/             # Queued jobs (18 jobs)
+├── Models/           # Eloquent models (20 models)
 ├── Policies/         # Authorization (Database, MailDomain, Project, ProviderCredential, Server, Site, SourceProvider)
 ├── Providers/
-└── Rules/            # Custom validation (ValidDomain)
+├── Rules/            # Custom validation (ValidDomain)
+└── Services/         # SshService (phpseclib3)
 config/
 ├── servctl.php       # App-specific config
 ├── reverb.php        # WebSocket config
@@ -318,7 +499,7 @@ resources/js/
 ├── hooks/            # Custom React hooks
 ├── layouts/          # Layout components
 ├── lib/              # Utility functions
-├── pages/            # Inertia pages (14 domain directories)
+├── pages/            # Inertia pages (18 domain directories/pages)
 ├── routes/           # Route definitions
 ├── types/            # TypeScript interfaces/types
 └── wayfinder/        # Type-safe route generation
@@ -329,13 +510,16 @@ tasks/
 ├── todo.md           # Current task list
 ├── progress.md       # Implementation log
 ├── lessons.md        # Corrections and insights
-└── security-findings.md
+├── security-findings.md
+├── cross-platform.md # Cross-platform change log
+├── tech-debt.md      # Known shortcuts and deferred work
+└── findings.md       # Key decisions and constraints
 ```
 
 ## Documentation
 
 - `CHANGELOG.md` — Keep a Changelog format, tracks all releases
-- `tasks/todo.md` — Implementation plan with phases 1-11 (phases 1-10 complete)
+- `tasks/todo.md` — Implementation plan with phases
 - `tasks/lessons.md` — Developer corrections and insights
 - `tasks/progress.md` — Implementation log
 
@@ -350,4 +534,4 @@ tasks/
 - Parameterized queries only — no raw string concatenation in SQL
 - CSRF protection on all state-changing routes (Inertia handles this)
 - Use `escapeshellarg()` on all user-supplied values in SSH commands
-- Run `/security-check` before marking any task complete
+- Run `/sk:security-check` before marking any task complete
