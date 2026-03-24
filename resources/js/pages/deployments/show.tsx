@@ -1,7 +1,5 @@
 import { Head, router, usePoll } from '@inertiajs/react';
-import Echo from 'laravel-echo';
-import { Loader2, RotateCcw, WifiOff } from 'lucide-react';
-import Pusher from 'pusher-js';
+import { Loader2, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import { DiagnosticCard } from '@/components/diagnostic-card';
@@ -10,14 +8,10 @@ import { HealthCheckBanner } from '@/components/health-check-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { WsDisconnectBanner } from '@/components/ws-disconnect-banner';
+import { useEcho } from '@/hooks/use-echo';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
-
-declare global {
-    interface Window {
-        Pusher: typeof Pusher;
-    }
-}
 
 type Server = {
     id: number;
@@ -79,6 +73,7 @@ export default function DeploymentShow({
     site: Site;
     deployment: Deployment;
 }) {
+    const { echo, disconnected } = useEcho();
     const [streamedLines, setStreamedLines] = useState<string[]>([]);
     const [currentStatus, setCurrentStatus] = useState(deployment.status);
     const [elapsed, setElapsed] = useState(0);
@@ -97,9 +92,15 @@ export default function DeploymentShow({
     /* eslint-enable react-hooks/set-state-in-effect */
 
     // Poll every 3s while deployment is active (works without WebSocket)
-    usePoll(3000, { only: ['deployment'] }, {
-        autoStart: deployment.status === 'pending' || deployment.status === 'running',
-    });
+    usePoll(
+        3000,
+        { only: ['deployment'] },
+        {
+            autoStart:
+                deployment.status === 'pending' ||
+                deployment.status === 'running',
+        },
+    );
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
@@ -116,18 +117,9 @@ export default function DeploymentShow({
             return;
         }
 
-        window.Pusher = Pusher;
-
-        const echo = new Echo({
-            broadcaster: 'reverb',
-            key: import.meta.env.VITE_REVERB_APP_KEY,
-            wsHost: import.meta.env.VITE_REVERB_HOST,
-            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-            forceTLS:
-                (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
-            enabledTransports: ['ws', 'wss'],
-        });
+        if (!echo) {
+            return;
+        }
 
         const channel = echo.private(`deployment.${deployment.id}`);
 
@@ -152,7 +144,7 @@ export default function DeploymentShow({
             channel.stopListening('.App\\Events\\DeployLogUpdated');
             echo.leave(`deployment.${deployment.id}`);
         };
-    }, [deployment.id, currentStatus]);
+    }, [deployment.id, currentStatus, echo]);
 
     // Auto-scroll terminal
     useEffect(() => {
@@ -182,10 +174,12 @@ export default function DeploymentShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Deploy #${deployment.id}`} />
             <div className="flex h-full flex-1 flex-col gap-6 p-6">
+                <WsDisconnectBanner disconnected={disconnected} />
                 {isServerOffline && (
                     <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
                         <WifiOff className="h-4 w-4 shrink-0" />
-                        Server is offline — actions that require SSH are disabled.
+                        Server is offline — actions that require SSH are
+                        disabled.
                     </div>
                 )}
                 <div className="mb-6 flex items-start justify-between border-b border-border pb-6">
@@ -209,7 +203,11 @@ export default function DeploymentShow({
                             confirmLabel="Rollback"
                             variant="destructive"
                             trigger={
-                                <Button variant="outline" size="sm" disabled={isServerOffline}>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isServerOffline}
+                                >
                                     <RotateCcw className="mr-2 h-4 w-4" />
                                     Rollback
                                 </Button>
