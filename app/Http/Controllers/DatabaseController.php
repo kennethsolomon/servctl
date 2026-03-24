@@ -285,6 +285,11 @@ final class DatabaseController extends Controller
             'query' => ['required', 'string', 'max:10000'],
         ]);
 
+        LogActivity::log('database.query_executed', $database, [
+            'name' => $database->name,
+            'query' => mb_substr($validated['query'], 0, 200),
+        ]);
+
         $ssh = $this->connectSsh($database);
 
         if (! $ssh) {
@@ -357,7 +362,7 @@ final class DatabaseController extends Controller
         $safeTable = escapeshellarg($table);
 
         if ($database->type === 'mysql') {
-            $output = (string) $ssh->exec("mysql {$safeName} -e 'DESCRIBE {$table}' -B --column-names 2>&1");
+            $output = (string) $ssh->exec("mysql {$safeName} -e ".escapeshellarg("DESCRIBE {$table}")." -B --column-names 2>&1");
         } else {
             $query = "SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'public' AND table_name = {$safeTable} ORDER BY ordinal_position";
             $output = (string) $ssh->exec("sudo -u postgres psql {$safeName} -A -F'|' -c ".escapeshellarg($query)." 2>&1");

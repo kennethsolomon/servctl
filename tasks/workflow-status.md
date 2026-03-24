@@ -15,8 +15,8 @@
 | 9 | Write Tests | `/sk:write-tests` | done | 34 tests written — 27 BE feature + 7 BE unit, all RED |
 | 10 | Implement | `/sk:execute-plan` | done | All 4 features: import, drop, query runner, table browser |
 | 11 | Commit | `/sk:smart-commit` | done | 6a9d63e |
-| 12 | Lint + Dep Audit | `/sk:lint` | not yet | |
-| 13 | Verify Tests | `/sk:test` | not yet | |
+| 12 | Lint + Dep Audit | `/sk:lint` | done | Pint clean, PHPStan 0 new errors, committed fixes |
+| 13 | Verify Tests | `/sk:test` | done | 34/34 new tests pass, 1170 total pass (7 pre-existing failures) |
 | 14 | Security | `/sk:security-check` | not yet | |
 | 15 | Performance | `/sk:perf` | not yet | |
 | 16 | Review + Simplify | `/sk:review` | not yet | |
