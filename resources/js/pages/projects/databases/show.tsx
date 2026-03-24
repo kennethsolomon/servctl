@@ -244,38 +244,40 @@ export default function DatabaseShow({
 
     const p = `/projects/${project.id}/databases/${database.id}`;
 
-    // Listen for import progress via WebSocket
+    // Listen for import progress via WebSocket — connect once on mount
     useEffect(() => {
-        if (!importProgress || importProgress.status === 'completed' || importProgress.status === 'failed') {
-            return;
-        }
-
         window.Pusher = Pusher;
 
-        const echo = new Echo({
-            broadcaster: 'reverb',
-            key: import.meta.env.VITE_REVERB_APP_KEY,
-            wsHost: import.meta.env.VITE_REVERB_HOST,
-            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
-            enabledTransports: ['ws', 'wss'],
-        });
+        let echo: InstanceType<typeof Echo> | null = null;
+        try {
+            echo = new Echo({
+                broadcaster: 'reverb',
+                key: import.meta.env.VITE_REVERB_APP_KEY,
+                wsHost: import.meta.env.VITE_REVERB_HOST,
+                wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+                wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+                forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+                enabledTransports: ['ws', 'wss'],
+            });
 
-        const channel = echo.private(`database.${database.id}.import`);
+            const channel = echo.private(`database.${database.id}.import`);
 
-        channel.listen('.App\\Events\\ImportProgressUpdated', (event: { percent: number; stage: string; status: string }) => {
-            setImportProgress({ percent: event.percent, stage: event.stage, status: event.status });
-            if (event.status === 'completed' || event.status === 'failed') {
-                setTimeout(() => router.reload(), 1500);
-            }
-        });
+            channel.listen('.App\\Events\\ImportProgressUpdated', (event: { percent: number; stage: string; status: string }) => {
+                setImportProgress({ percent: event.percent, stage: event.stage, status: event.status });
+                if (event.status === 'completed' || event.status === 'failed') {
+                    setTimeout(() => router.reload(), 2000);
+                }
+            });
+        } catch {
+            // WebSocket not available — progress bar will stay at "queued" state
+        }
 
         return () => {
-            channel.stopListening('.App\\Events\\ImportProgressUpdated');
-            echo.leave(`database.${database.id}.import`);
+            if (echo) {
+                echo.leave(`database.${database.id}.import`);
+            }
         };
-    }, [database.id, importProgress?.status]);
+    }, [database.id]);
 
     async function revealCredentials() {
         if (credentials) {
@@ -349,21 +351,36 @@ export default function DatabaseShow({
         router.post(`${p}/backup`);
     }
 
-    function handleImport() {
+    async function handleImport() {
         if (!importFile) return;
         setImporting(true);
-        setImportProgress({ percent: 0, stage: 'Uploading to server...', status: 'running' });
+        setImportOpen(false);
+        setImportProgress({ percent: 0, stage: 'Uploading file...', status: 'running' });
+
         const formData = new FormData();
         formData.append('file', importFile);
         if (dropExisting) formData.append('drop_existing', '1');
-        router.post(`${p}/import`, formData, {
-            onFinish: () => {
-                setImporting(false);
-                setImportOpen(false);
-                setImportFile(null);
-                setDropExisting(false);
-            },
-        });
+
+        try {
+            const res = await fetch(`${p}/import`, {
+                method: 'POST',
+                headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
+                credentials: 'same-origin',
+                body: formData,
+            });
+
+            if (res.ok) {
+                setImportProgress({ percent: 5, stage: 'Import queued — waiting for server...', status: 'running' });
+            } else {
+                setImportProgress({ percent: 0, stage: 'Failed to upload file', status: 'failed' });
+            }
+        } catch {
+            setImportProgress({ percent: 0, stage: 'Upload failed — network error', status: 'failed' });
+        } finally {
+            setImporting(false);
+            setImportFile(null);
+            setDropExisting(false);
+        }
     }
 
     function handleDrop() {
@@ -565,7 +582,17 @@ export default function DatabaseShow({
                                     <Loader2 className="h-4 w-4 animate-spin" />
                                     <span>{importProgress.stage}</span>
                                 </div>
-                                <span className="font-mono text-muted-foreground">{importProgress.percent}%</span>
+                                <div className="flex items-center gap-3">
+                                    <span className="font-mono text-muted-foreground">{importProgress.percent}%</span>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 w-6 p-0"
+                                        onClick={() => setImportProgress(null)}
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </Button>
+                                </div>
                             </div>
                             <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
                                 <div
@@ -578,16 +605,26 @@ export default function DatabaseShow({
                 )}
 
                 {importProgress && importProgress.status === 'completed' && (
-                    <div className="rounded-md border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
-                        <Check className="mr-1 inline h-4 w-4" />
-                        {importProgress.stage}
+                    <div className="flex items-center justify-between rounded-md border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
+                        <span>
+                            <Check className="mr-1 inline h-4 w-4" />
+                            {importProgress.stage}
+                        </span>
+                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => setImportProgress(null)}>
+                            <X className="h-3.5 w-3.5" />
+                        </Button>
                     </div>
                 )}
 
                 {importProgress && importProgress.status === 'failed' && (
-                    <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
-                        <AlertTriangle className="mr-1 inline h-4 w-4" />
-                        {importProgress.stage}
+                    <div className="flex items-center justify-between rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+                        <span>
+                            <AlertTriangle className="mr-1 inline h-4 w-4" />
+                            {importProgress.stage}
+                        </span>
+                        <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => setImportProgress(null)}>
+                            <X className="h-3.5 w-3.5" />
+                        </Button>
                     </div>
                 )}
 

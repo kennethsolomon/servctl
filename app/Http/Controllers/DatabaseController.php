@@ -230,7 +230,7 @@ final class DatabaseController extends Controller
         return back()->with('flash', ['message' => 'Restore has been queued.']);
     }
 
-    public function import(ImportDatabaseRequest $request, Project $project, Database $database): RedirectResponse
+    public function import(ImportDatabaseRequest $request, Project $project, Database $database): JsonResponse|RedirectResponse
     {
         $this->authorize('update', $database);
 
@@ -239,6 +239,10 @@ final class DatabaseController extends Controller
         $tempPath = $file->store('imports', 'local');
 
         if (! $tempPath) {
+            if ($request->wantsJson()) {
+                return response()->json(['error' => 'Failed to store uploaded file.'], 500);
+            }
+
             return back()->with('flash', ['message' => 'Failed to store uploaded file.']);
         }
 
@@ -249,6 +253,10 @@ final class DatabaseController extends Controller
         ImportDatabase::dispatch($database, $fullPath, $file->getClientOriginalName(), $dropExisting);
 
         LogActivity::log('database.import_started', $database, ['name' => $database->name, 'drop_existing' => $dropExisting]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Import has been queued.']);
+        }
 
         return back()->with('flash', ['message' => 'Import has been queued.']);
     }
