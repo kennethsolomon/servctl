@@ -254,11 +254,14 @@ export default function DatabaseShow({
                     headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
                     credentials: 'same-origin',
                 });
+
                 if (res.ok) {
                     const data = await res.json();
+
                     if (data.status !== 'pending') {
                         setImportProgress(data);
                     }
+
                     if (data.status === 'completed' || data.status === 'failed') {
                         clearInterval(interval);
                         setTimeout(() => router.reload(), 2000);
@@ -346,7 +349,10 @@ export default function DatabaseShow({
     }
 
     async function handleImport() {
-        if (!importFile) return;
+        if (!importFile) {
+            return;
+        }
+
         setImporting(true);
         setImportOpen(false);
         setImportProgress({ percent: 0, stage: 'Uploading file...', status: 'running' });
@@ -368,8 +374,10 @@ export default function DatabaseShow({
                 setImportProgress({ percent: -1, stage: 'Importing...', status: 'running' });
             } else {
                 let errorMsg = `Upload failed (${res.status})`;
+
                 try {
                     const data = await res.json();
+
                     if (data.errors) {
                         errorMsg = Object.values(data.errors).flat().join(', ');
                     } else if (data.error) {
@@ -380,6 +388,7 @@ export default function DatabaseShow({
                 } catch {
                     // couldn't parse JSON
                 }
+
                 setImportProgress({ percent: 0, stage: errorMsg, status: 'failed' });
             }
         } catch (e) {
@@ -402,7 +411,10 @@ export default function DatabaseShow({
     }
 
     const handleRunQuery = useCallback(async () => {
-        if (!query.trim()) return;
+        if (!query.trim()) {
+return;
+}
+
         setQueryLoading(true);
         setQueryResult(null);
         setQueryError(null);
@@ -438,11 +450,13 @@ export default function DatabaseShow({
     const fetchTables = useCallback(async () => {
         setTablesLoading(true);
         setTablesError(null);
+
         try {
             const res = await fetch(`${p}/tables`, {
                 headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
                 credentials: 'same-origin',
             });
+
             if (res.ok) {
                 setTables(await res.json());
             } else {
@@ -458,16 +472,24 @@ export default function DatabaseShow({
     const fetchTableStructure = useCallback(async (tableName: string) => {
         if (expandedTable === tableName) {
             setExpandedTable(null);
+
             return;
         }
+
         setExpandedTable(tableName);
-        if (tableStructures[tableName]) return;
+
+        if (tableStructures[tableName]) {
+return;
+}
+
         setStructureLoading(tableName);
+
         try {
             const res = await fetch(`${p}/tables/${encodeURIComponent(tableName)}/structure`, {
                 headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
                 credentials: 'same-origin',
             });
+
             if (res.ok) {
                 const cols: ColumnInfo[] = await res.json();
                 setTableStructures(prev => ({ ...prev, [tableName]: cols }));
@@ -1352,6 +1374,7 @@ export default function DatabaseShow({
                                 e.preventDefault();
                                 setDragging(false);
                                 const file = e.dataTransfer.files[0];
+
                                 if (file && (file.name.endsWith('.sql') || file.name.endsWith('.sql.gz') || file.name.endsWith('.gz'))) {
                                     setImportFile(file);
                                 }
@@ -1369,7 +1392,10 @@ export default function DatabaseShow({
                                 className="hidden"
                                 onChange={(e) => {
                                     const file = e.target.files?.[0];
-                                    if (file) setImportFile(file);
+
+                                    if (file) {
+setImportFile(file);
+}
                                 }}
                             />
                         </div>
