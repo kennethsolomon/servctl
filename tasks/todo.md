@@ -669,13 +669,13 @@ Remove the `password.confirm` middleware from `SecurityController` so the Securi
 
 ### Plan
 
-- [ ] 12.1 Remove `HasMiddleware` interface and `middleware()` method from `SecurityController.php`
-- [ ] 12.2 Remove unused `Middleware` and `Features` imports from `SecurityController.php`
-- [ ] 12.3 Verify: navigate to `/settings/security` — page loads within SettingsLayout with sidebar visible
-- [ ] 12.4 Verify: password change form still validates current password correctly
-- [ ] 12.5 Verify: 2FA enable/disable still works
-- [ ] 12.6 Run `/laravel-lint` — must pass clean
-- [ ] 12.7 Run `/laravel-test` — all tests must pass
+- [x] 12.1 Remove `HasMiddleware` interface and `middleware()` method from `SecurityController.php`
+- [x] 12.2 Remove unused `Middleware` and `Features` imports from `SecurityController.php`
+- [x] 12.3 Verify: navigate to `/settings/security` — page loads within SettingsLayout with sidebar visible
+- [x] 12.4 Verify: password change form still validates current password correctly
+- [x] 12.5 Verify: 2FA enable/disable still works
+- [x] 12.6 Run `/laravel-lint` — must pass clean
+- [x] 12.7 Run `/laravel-test` — all tests must pass
 
 ### Verification Commands
 
@@ -877,74 +877,74 @@ Expand activity logging from 7 actions to full coverage of all user-facing opera
 
 **Step 14.1: `LogsActivity` trait + `ActivityLogObserver`**
 
-- [ ] 14.1.1 Create `app/Concerns/LogsActivity.php` trait:
+- [x] 14.1.1 Create `app/Concerns/LogsActivity.php` trait:
     - Requires `activityProperties(): array` method on model (returns loggable attributes)
     - Optional `activityAction(): string` override (default: snake_case model name)
     - The trait registers the observer via `booted()` static method
-- [ ] 14.1.2 Create `app/Observers/ActivityLogObserver.php`:
+- [x] 14.1.2 Create `app/Observers/ActivityLogObserver.php`:
     - Handles `created`, `updated`, `deleted` events
     - Derives action key: `{model_snake}.created`, `{model_snake}.updated`, `{model_snake}.deleted`
     - Calls `LogActivity::log()` with action, subject model, and `activityProperties()` result
     - Skips logging if `Auth::id()` is null (queued jobs without user context)
     - Skips `updated` if no dirty attributes changed (prevents noise)
-- [ ] 14.1.3 Write Pest tests for observer: created/updated/deleted events log correctly, skips when no auth
+- [x] 14.1.3 Write Pest tests for observer: created/updated/deleted events log correctly, skips when no auth
 
 **Step 14.2: Update `LogActivity` action for job context**
 
-- [ ] 14.2.1 Update `app/Actions/LogActivity.php`:
+- [x] 14.2.1 Update `app/Actions/LogActivity.php`:
     - Add optional `?int $userId = null` parameter to `log()` method
     - Use `$userId ?? Auth::id()` — allows jobs to pass the initiating user
     - Return null if neither is available
-- [ ] 14.2.2 Write Pest test: LogActivity with explicit userId
+- [x] 14.2.2 Write Pest test: LogActivity with explicit userId
 
 **Step 14.3: Add `LogsActivity` trait to all models**
 
-- [ ] 14.3.1 Add trait + `activityProperties()` to: `Project`, `Server`, `Site`, `Deployment`
-- [ ] 14.3.2 Add trait + `activityProperties()` to: `Database`, `DatabaseUser`, `DatabaseBackup`
-- [ ] 14.3.3 Add trait + `activityProperties()` to: `MailDomain`, `Mailbox`, `MailAlias`
-- [ ] 14.3.4 Add trait + `activityProperties()` to: `SourceProvider`, `ProviderCredential`
-- [ ] 14.3.5 Add trait + `activityProperties()` to: `EnvironmentVariable`, `SiteDomain`, `Service`
-- [ ] 14.3.6 Write Pest tests: verify each model's trait integration creates activity logs
+- [x] 14.3.1 Add trait + `activityProperties()` to: `Project`, `Server`, `Site`, `Deployment`
+- [x] 14.3.2 Add trait + `activityProperties()` to: `Database`, `DatabaseUser`, `DatabaseBackup`
+- [x] 14.3.3 Add trait + `activityProperties()` to: `MailDomain`, `Mailbox`, `MailAlias`
+- [x] 14.3.4 Add trait + `activityProperties()` to: `SourceProvider`, `ProviderCredential`
+- [x] 14.3.5 Add trait + `activityProperties()` to: `EnvironmentVariable`, `SiteDomain`, `Service`
+- [x] 14.3.6 Write Pest tests: verify each model's trait integration creates activity logs
 
 **Step 14.4: Remove duplicate manual CRUD logging**
 
-- [ ] 14.4.1 Remove `LogActivity::log('project.created', ...)` and `LogActivity::log('project.deleted', ...)` from `ProjectController`
-- [ ] 14.4.2 Remove `LogActivity::log('server.created', ...)` and `LogActivity::log('server.deleted', ...)` from `ServerController`
-- [ ] 14.4.3 Remove `LogActivity::log('site.created', ...)` from `SiteController`
-- [ ] 14.4.4 Keep `LogActivity::log('site.deployed', ...)` and `LogActivity::log('site.rollback', ...)` in `DeployController` (custom actions, not CRUD)
-- [ ] 14.4.5 Remove `use App\Actions\LogActivity` imports where no longer needed
+- [x] 14.4.1 Remove `LogActivity::log('project.created', ...)` and `LogActivity::log('project.deleted', ...)` from `ProjectController`
+- [x] 14.4.2 Remove `LogActivity::log('server.created', ...)` and `LogActivity::log('server.deleted', ...)` from `ServerController`
+- [x] 14.4.3 Remove `LogActivity::log('site.created', ...)` from `SiteController`
+- [x] 14.4.4 Keep `LogActivity::log('site.deployed', ...)` and `LogActivity::log('site.rollback', ...)` in `DeployController` (custom actions, not CRUD)
+- [x] 14.4.5 Remove `use App\Actions\LogActivity` imports where no longer needed
 
 **Step 14.5: Add manual logging for custom (non-CRUD) actions**
 
-- [ ] 14.5.1 `ServerController`: add logging for `connection_tested`, `bootstrap_started`
-- [ ] 14.5.2 `SiteController`: add logging for `ssl_requested`, `provisioned`
-- [ ] 14.5.3 `DatabaseController`: add logging for `backup_started`, `restore_started`, `linked_to_site`, `unlinked_from_site`
-- [ ] 14.5.4 `DatabaseController`: add logging for `password_reset` (on DatabaseUser)
-- [ ] 14.5.5 `MailController`: add logging for `dns_verified`, `dkim_regenerated`, `mode_changed`, `spam_filtering_toggled`, `webmail_toggled`
-- [ ] 14.5.6 `SourceProviderController`: add logging for `connected`
-- [ ] 14.5.7 Write Pest tests for each custom action log
+- [x] 14.5.1 `ServerController`: add logging for `connection_tested`, `bootstrap_started`
+- [x] 14.5.2 `SiteController`: add logging for `ssl_requested`, `provisioned`
+- [x] 14.5.3 `DatabaseController`: add logging for `backup_started`, `restore_started`, `linked_to_site`, `unlinked_from_site`
+- [x] 14.5.4 `DatabaseController`: add logging for `password_reset` (on DatabaseUser)
+- [x] 14.5.5 `MailController`: add logging for `dns_verified`, `dkim_regenerated`, `mode_changed`, `spam_filtering_toggled`, `webmail_toggled`
+- [x] 14.5.6 `SourceProviderController`: add logging for `connected`
+- [x] 14.5.7 Write Pest tests for each custom action log
 
 **Step 14.6: Backend — Pagination + filtering on ActivityController**
 
-- [ ] 14.6.1 Update `ActivityController::index()`:
+- [x] 14.6.1 Update `ActivityController::index()`:
     - Replace `->limit(50)->get()` with `->paginate(25)`
     - Accept `subject_type` query param — filter by morph class (map snake_case to FQCN)
     - Accept `action` query param — filter by action string (e.g., `created`, `deleted`, `deployed`)
     - Pass available filter options to frontend (resource types, action types)
-- [ ] 14.6.2 Write Pest tests: pagination returns correct structure, filters narrow results
+- [x] 14.6.2 Write Pest tests: pagination returns correct structure, filters narrow results
 
 **Step 14.7: Frontend — Activity page with filters + pagination**
 
-- [ ] 14.7.1 Update `activity/index.tsx`:
+- [x] 14.7.1 Update `activity/index.tsx`:
     - Add filter toolbar above card: Resource type `<Select>` + Action type `<Select>` + "Clear filters" button
     - Filters use `router.get()` with query params (`preserveState: true`)
     - Clear filters resets both selects and navigates without query params
-- [ ] 14.7.2 Update activity card:
+- [x] 14.7.2 Update activity card:
     - Show total count badge in CardHeader
     - Add pagination controls at bottom: Previous/Next buttons + "Page X of Y" text
     - Use Inertia pagination links from backend response
     - Disable Previous on first page, Next on last page
-- [ ] 14.7.3 Extend `actionConfig` map with all new action types:
+- [x] 14.7.3 Extend `actionConfig` map with all new action types:
     - Database: created, deleted, updated, backup_started, restore_started, linked_to_site, unlinked_from_site
     - Database user: created, deleted, password_reset
     - Mail domain: created, deleted, updated, dns_verified, dkim_regenerated, mode_changed, spam_filtering_toggled, webmail_toggled
@@ -959,14 +959,14 @@ Expand activity logging from 7 actions to full coverage of all user-facing opera
     - Deployment: created
     - Server: connection_tested, bootstrap_started, updated
     - Site: deleted, updated, ssl_requested, provisioned
-- [ ] 14.7.4 Update `ActivityEntry` type to accept paginated response structure
-- [ ] 14.7.5 Handle empty state when filters return no results: "No activity matches your filters." + Clear filters link
+- [x] 14.7.4 Update `ActivityEntry` type to accept paginated response structure
+- [x] 14.7.5 Handle empty state when filters return no results: "No activity matches your filters." + Clear filters link
 
 **Step 14.8: Lint + Test + Security**
 
-- [ ] 14.8.1 Run `/laravel-lint` — fix all issues
-- [ ] 14.8.2 Run `/laravel-test` — all green with 100% coverage on new code
-- [ ] 14.8.3 Run `/security-check` — 0 issues
+- [x] 14.8.1 Run `/laravel-lint` — fix all issues
+- [x] 14.8.2 Run `/laravel-test` — all green with 100% coverage on new code
+- [x] 14.8.3 Run `/security-check` — 0 issues
 
 ### Verification Commands
 
@@ -1070,9 +1070,9 @@ Add configurable worker settings with preset-based UX: Laravel sites get a struc
 
 **Step 15.6: Lint + Test + Security**
 
-- [ ] 15.6.1 Run `/laravel-lint` — fix all issues, loop until clean
-- [ ] 15.6.2 Run `/laravel-test` — all green with 100% coverage on new code
-- [ ] 15.6.3 Run `/security-check` — 0 issues
+- [x] 15.6.1 Run `/laravel-lint` — fix all issues, loop until clean
+- [x] 15.6.2 Run `/laravel-test` — all green with 100% coverage on new code
+- [x] 15.6.3 Run `/security-check` — 0 issues
 
 ### Verification Commands
 
