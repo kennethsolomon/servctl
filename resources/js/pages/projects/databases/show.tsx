@@ -1,6 +1,4 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import Echo from 'laravel-echo';
-import Pusher from 'pusher-js';
 import {
     AlertTriangle,
     Check,
@@ -244,40 +242,35 @@ export default function DatabaseShow({
 
     const p = `/projects/${project.id}/databases/${database.id}`;
 
-    // Listen for import progress via WebSocket — connect once on mount
+    // Poll import progress from cache-backed endpoint
     useEffect(() => {
-        window.Pusher = Pusher;
-
-        let echo: InstanceType<typeof Echo> | null = null;
-        try {
-            echo = new Echo({
-                broadcaster: 'reverb',
-                key: import.meta.env.VITE_REVERB_APP_KEY,
-                wsHost: import.meta.env.VITE_REVERB_HOST,
-                wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-                wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-                forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
-                enabledTransports: ['ws', 'wss'],
-            });
-
-            const channel = echo.private(`database.${database.id}.import`);
-
-            channel.listen('.App\\Events\\ImportProgressUpdated', (event: { percent: number; stage: string; status: string }) => {
-                setImportProgress({ percent: event.percent, stage: event.stage, status: event.status });
-                if (event.status === 'completed' || event.status === 'failed') {
-                    setTimeout(() => router.reload(), 2000);
-                }
-            });
-        } catch {
-            // WebSocket not available — progress bar will stay at "queued" state
+        if (!importProgress || importProgress.status === 'completed' || importProgress.status === 'failed') {
+            return;
         }
 
-        return () => {
-            if (echo) {
-                echo.leave(`database.${database.id}.import`);
+        const interval = setInterval(async () => {
+            try {
+                const res = await fetch(`${p}/import-status`, {
+                    headers: { 'X-XSRF-TOKEN': getCsrfToken(), Accept: 'application/json' },
+                    credentials: 'same-origin',
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.status !== 'pending') {
+                        setImportProgress(data);
+                    }
+                    if (data.status === 'completed' || data.status === 'failed') {
+                        clearInterval(interval);
+                        setTimeout(() => router.reload(), 2000);
+                    }
+                }
+            } catch {
+                // polling failure is non-critical
             }
-        };
-    }, [database.id]);
+        }, 1500);
+
+        return () => clearInterval(interval);
+    }, [p, importProgress?.status]);
 
     async function revealCredentials() {
         if (credentials) {

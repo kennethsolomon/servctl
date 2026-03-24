@@ -261,6 +261,19 @@ final class DatabaseController extends Controller
         return back()->with('flash', ['message' => 'Import has been queued.']);
     }
 
+    public function importStatus(Project $project, Database $database): JsonResponse
+    {
+        $this->authorize('view', $database);
+
+        $progress = cache()->get("import-progress-{$database->id}");
+
+        if (! $progress) {
+            return response()->json(['percent' => 0, 'stage' => 'Waiting...', 'status' => 'pending']);
+        }
+
+        return response()->json($progress);
+    }
+
     public function dropAllTables(Project $project, Database $database): RedirectResponse
     {
         $this->authorize('update', $database);

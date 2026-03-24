@@ -116,6 +116,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('projects/{project}/databases/{database}/backup', [DatabaseController::class, 'backup'])->name('projects.databases.backup');
     Route::post('projects/{project}/databases/{database}/backups/{databaseBackup}/restore', [DatabaseController::class, 'restore'])->name('projects.databases.backups.restore');
     Route::post('projects/{project}/databases/{database}/import', [DatabaseController::class, 'import'])->name('projects.databases.import');
+    Route::get('projects/{project}/databases/{database}/import-status', [DatabaseController::class, 'importStatus'])->name('projects.databases.import-status');
     Route::post('projects/{project}/databases/{database}/drop', [DatabaseController::class, 'dropAllTables'])->middleware('throttle:5,1')->name('projects.databases.drop');
     Route::post('projects/{project}/databases/{database}/query', [DatabaseController::class, 'runQuery'])->middleware('throttle:30,1')->name('projects.databases.query');
     Route::get('projects/{project}/databases/{database}/tables', [DatabaseController::class, 'tables'])->name('projects.databases.tables');

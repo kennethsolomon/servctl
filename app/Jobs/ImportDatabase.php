@@ -106,6 +106,14 @@ final class ImportDatabase implements ShouldQueue
 
     private function broadcastProgress(int $percent, string $stage, string $status): void
     {
+        // Always write to cache (works without Reverb)
+        cache()->put("import-progress-{$this->database->id}", [
+            'percent' => $percent,
+            'stage' => $stage,
+            'status' => $status,
+        ], 300);
+
+        // Also try WebSocket (works when Reverb is running)
         try {
             broadcast(new ImportProgressUpdated(
                 database_id: $this->database->id,
