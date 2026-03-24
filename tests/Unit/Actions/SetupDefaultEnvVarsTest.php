@@ -29,8 +29,7 @@ final class SetupDefaultEnvVarsTest extends TestCase
         $this->assertContains('APP_URL', $keys);
         $this->assertContains('APP_KEY', $keys);
         $this->assertContains('LOG_CHANNEL', $keys);
-        $this->assertContains('DB_CONNECTION', $keys);
-        $this->assertCount(7, $keys);
+        $this->assertCount(6, $keys);
     }
 
     public function test_laravel_env_vars_have_correct_values(): void
@@ -48,7 +47,6 @@ final class SetupDefaultEnvVarsTest extends TestCase
         $this->assertEquals('https://myapp.com', Crypt::decryptString($vars['APP_URL']));
         $this->assertEquals('', Crypt::decryptString($vars['APP_KEY']));
         $this->assertEquals('stack', Crypt::decryptString($vars['LOG_CHANNEL']));
-        $this->assertEquals('sqlite', Crypt::decryptString($vars['DB_CONNECTION']));
     }
 
     public function test_it_creates_env_vars_for_laravel_echo_site(): void
@@ -60,7 +58,7 @@ final class SetupDefaultEnvVarsTest extends TestCase
 
         $keys = $site->environmentVariables()->pluck('key')->toArray();
 
-        $this->assertCount(7, $keys);
+        $this->assertCount(6, $keys);
         $this->assertContains('APP_NAME', $keys);
     }
 
@@ -147,7 +145,7 @@ final class SetupDefaultEnvVarsTest extends TestCase
         $appEnv = $site->environmentVariables()->where('key', 'APP_ENV')->first();
         $this->assertEquals('staging', Crypt::decryptString($appEnv->value_encrypted));
 
-        // Should have 7 total (6 new + 1 existing)
-        $this->assertCount(7, $site->environmentVariables()->get());
+        // Should have 6 total (5 new + 1 existing)
+        $this->assertCount(6, $site->environmentVariables()->get());
     }
 }

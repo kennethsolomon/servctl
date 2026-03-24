@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Database;
 use App\Models\Deployment;
 use App\Models\Server;
 use Illuminate\Support\Facades\Broadcast;
@@ -24,6 +25,12 @@ Broadcast::channel('server.{serverId}.bootstrap', function ($user, $serverId) {
 
 Broadcast::channel('server.{serverId}.services', function ($user, $serverId) {
     return Server::where('id', $serverId)
+        ->where('user_id', $user->id)
+        ->exists();
+});
+
+Broadcast::channel('database.{databaseId}.import', function ($user, $databaseId) {
+    return Database::where('id', $databaseId)
         ->where('user_id', $user->id)
         ->exists();
 });

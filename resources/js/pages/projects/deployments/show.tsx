@@ -84,12 +84,15 @@ export default function DeploymentShow({
     const terminalRef = useRef<HTMLDivElement>(null);
 
     // Sync deployment prop changes (from usePoll / router.reload) into local state
+    /* eslint-disable react-hooks/set-state-in-effect -- syncing Inertia props to local state is intentional */
     useEffect(() => {
         setCurrentStatus(deployment.status);
+
         if (deployment.log) {
             setStreamedLines(deployment.log.split('\n').filter(Boolean));
         }
     }, [deployment.status, deployment.log]);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     // Poll every 3s while deployment is active (works without WebSocket)
     usePoll(3000, { only: ['deployment'] }, {
