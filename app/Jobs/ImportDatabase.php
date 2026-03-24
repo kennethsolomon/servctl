@@ -29,6 +29,12 @@ final class ImportDatabase implements ShouldQueue
 
     public function handle(SshService $sshService): void
     {
+        Log::info('ImportDatabase started', [
+            'database_id' => $this->database->id,
+            'filename' => $this->originalFilename,
+            'drop_existing' => $this->dropExisting,
+        ]);
+
         try {
             $this->broadcastProgress(5, 'Connecting to server...', 'running');
 
@@ -114,17 +120,15 @@ final class ImportDatabase implements ShouldQueue
 
     private function dropAllTables(SFTP $sftp, string $name, string $safeName): void
     {
+        Log::info('Dropping existing tables', ['database_id' => $this->database->id, 'type' => $this->database->type]);
+
         if ($this->database->type === 'mysql') {
-            $sftp->exec("mysql {$safeName} -e ".escapeshellarg("SET FOREIGN_KEY_CHECKS = 0")." 2>&1");
-            $tableList = (string) $sftp->exec("mysql {$safeName} -e 'SHOW TABLES' -B --skip-column-names 2>&1");
-            $tableNames = array_filter(explode("\n", trim($tableList)));
-            foreach ($tableNames as $table) {
-                $safeTable = preg_replace('/[^a-zA-Z0-9_]/', '', $table);
-                $sftp->exec("mysql {$safeName} -e ".escapeshellarg("DROP TABLE IF EXISTS `{$safeTable}`")." 2>&1");
-            }
-            $sftp->exec("mysql {$safeName} -e ".escapeshellarg("SET FOREIGN_KEY_CHECKS = 1")." 2>&1");
+            // Simpler approach: drop and recreate the entire database
+            $output = (string) $sftp->exec("mysql -e ".escapeshellarg("DROP DATABASE IF EXISTS `{$name}`; CREATE DATABASE `{$name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")." 2>&1");
+            Log::info('Drop/recreate database result', ['output' => $output]);
         } else {
-            $sftp->exec("sudo -u postgres psql {$safeName} -c ".escapeshellarg("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")." 2>&1");
+            $output = (string) $sftp->exec("sudo -u postgres psql {$safeName} -c ".escapeshellarg("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")." 2>&1");
+            Log::info('Drop schema result', ['output' => $output]);
         }
     }
 
