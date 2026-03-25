@@ -38,8 +38,6 @@ final class DestroyProviderServerTest extends TestCase
             ->once()
             ->with(Mockery::on(fn (Server $s) => $s->id === $server->id), Mockery::on(fn (bool $cleanupSsh) => $cleanupSsh === false));
 
-        $this->app->instance(DeleteServer::class, $deleteServer);
-
         $job = new DestroyProviderServer($server);
         $job->handle($deleteServer);
 

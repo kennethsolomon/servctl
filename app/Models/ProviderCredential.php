@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class ProviderCredential extends Model
 {
+    /** @use HasFactory<\Database\Factories\ProviderCredentialFactory> */
     use HasFactory;
     use LogsActivity;
 

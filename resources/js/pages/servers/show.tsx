@@ -18,14 +18,14 @@ import {
 } from 'lucide-react';
 import Pusher from 'pusher-js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { ConfirmModal } from '@/components/confirm-modal';
 import type { Status } from '@/components/status-dot';
 import { StatusDot } from '@/components/status-dot';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import AppLayout from '@/layouts/app-layout';
 import { getCsrfToken } from '@/lib/utils';
@@ -417,7 +417,11 @@ export default function ServerShow({ server }: { server: Server }) {
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    disabled={isServerOffline || isDeleting || rebooting}
+                                    disabled={
+                                        isServerOffline ||
+                                        isDeleting ||
+                                        rebooting
+                                    }
                                 >
                                     {rebooting ? (
                                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -430,17 +434,29 @@ export default function ServerShow({ server }: { server: Server }) {
                             onConfirm={handleReboot}
                         />
                         <ConfirmModal
-                            title={isProviderServer ? 'Destroy server' : 'Remove from servctl'}
+                            title={
+                                isProviderServer
+                                    ? 'Destroy server'
+                                    : 'Remove from servctl'
+                            }
                             description={
                                 isProviderServer
                                     ? `This will permanently destroy the server on ${server.provider}, stop billing, and delete all sites, databases, and mail domains. This cannot be undone.`
                                     : 'This removes the server from servctl. Your VPS will continue running.'
                             }
                             confirmText={server.name}
-                            confirmLabel={isProviderServer ? 'Destroy server' : 'Remove server'}
+                            confirmLabel={
+                                isProviderServer
+                                    ? 'Destroy server'
+                                    : 'Remove server'
+                            }
                             variant="destructive"
                             trigger={
-                                <Button variant="destructive" size="sm" disabled={isDeleting}>
+                                <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={isDeleting}
+                                >
                                     <Trash2 className="mr-2 h-4 w-4" />
                                     {isProviderServer ? 'Destroy' : 'Remove'}
                                 </Button>
@@ -464,7 +480,10 @@ export default function ServerShow({ server }: { server: Server }) {
                                             setCleanupSsh(checked === true)
                                         }
                                     />
-                                    <Label htmlFor="cleanup-ssh" className="text-sm">
+                                    <Label
+                                        htmlFor="cleanup-ssh"
+                                        className="text-sm"
+                                    >
                                         Also clean up server files via SSH
                                     </Label>
                                 </div>
@@ -493,7 +512,8 @@ export default function ServerShow({ server }: { server: Server }) {
                 {isDeleting && (
                     <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
                         <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                        Server is being destroyed. The VPS and all associated resources will be removed shortly.
+                        Server is being destroyed. The VPS and all associated
+                        resources will be removed shortly.
                     </div>
                 )}
 
@@ -501,12 +521,17 @@ export default function ServerShow({ server }: { server: Server }) {
                     <div className="flex items-center justify-between rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
                         <div className="flex items-center gap-2">
                             <AlertTriangle className="h-4 w-4 shrink-0" />
-                            Server destruction failed. The VPS may still be running on {server.provider}.
+                            Server destruction failed. The VPS may still be
+                            running on {server.provider}.
                         </div>
                         <Button
                             variant="destructive"
                             size="sm"
-                            onClick={() => router.post(`/servers/${server.id}/retry-destroy`)}
+                            onClick={() =>
+                                router.post(
+                                    `/servers/${server.id}/retry-destroy`,
+                                )
+                            }
                         >
                             Retry
                         </Button>

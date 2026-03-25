@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Models\Database;
+use App\Models\MailDomain;
 use App\Models\Server;
+use App\Models\Site;
 use Illuminate\Support\Facades\Log;
 
 final readonly class DeleteServer
@@ -18,10 +21,12 @@ final readonly class DeleteServer
     {
         $server->load(['sites.linkedDatabase.databaseUsers', 'mailDomains', 'databases.databaseUsers']);
 
+        /** @var Site $site */
         foreach ($server->sites as $site) {
             $this->deleteSite->execute($site, deleteDatabase: true);
         }
 
+        /** @var MailDomain $mailDomain */
         foreach ($server->mailDomains as $mailDomain) {
             if ($cleanupSsh) {
                 try {
@@ -40,7 +45,7 @@ final readonly class DeleteServer
             $mailDomain->delete();
         }
 
-        // Delete any databases not already cleaned up via site cascade
+        /** @var Database $database */
         foreach ($server->databases()->get() as $database) {
             $database->databaseUsers()->delete();
             $database->delete();

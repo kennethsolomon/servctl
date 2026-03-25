@@ -81,8 +81,9 @@ final class DestroyProviderServer implements ShouldQueue
      */
     private function destroyDigitalOceanDroplet(string $apiKey, string $providerId): array
     {
+        $encodedId = rawurlencode($providerId);
         $response = Http::withToken($apiKey)
-            ->delete("https://api.digitalocean.com/v2/droplets/{$providerId}");
+            ->delete("https://api.digitalocean.com/v2/droplets/{$encodedId}");
 
         if ($response->status() === 404) {
             return ['success' => true, 'error' => null];
@@ -100,8 +101,9 @@ final class DestroyProviderServer implements ShouldQueue
      */
     private function destroyVultrInstance(string $apiKey, string $providerId): array
     {
+        $encodedId = rawurlencode($providerId);
         $response = Http::withToken($apiKey)
-            ->delete("https://api.vultr.com/v2/instances/{$providerId}");
+            ->delete("https://api.vultr.com/v2/instances/{$encodedId}");
 
         if ($response->status() === 404) {
             return ['success' => true, 'error' => null];
@@ -119,8 +121,9 @@ final class DestroyProviderServer implements ShouldQueue
      */
     private function destroyHetznerServer(string $apiKey, string $providerId): array
     {
+        $encodedId = rawurlencode($providerId);
         $response = Http::withToken($apiKey)
-            ->delete("https://api.hetzner.cloud/v1/servers/{$providerId}");
+            ->delete("https://api.hetzner.cloud/v1/servers/{$encodedId}");
 
         if ($response->status() === 404) {
             return ['success' => true, 'error' => null];

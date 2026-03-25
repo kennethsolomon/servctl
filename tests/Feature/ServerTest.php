@@ -204,7 +204,7 @@ final class ServerTest extends TestCase
         $deleteServer->shouldReceive('execute')
             ->once()
             ->with(Mockery::on(fn (Server $s) => $s->id === $server->id), Mockery::on(fn (bool $cleanupSsh) => $cleanupSsh === false));
-        $this->app->instance(DeleteServer::class, $deleteServer);
+        $this->instance(DeleteServer::class, $deleteServer); // @phpstan-ignore argument.unresolvableType, method.unresolvableReturnType
 
         $response = $this->actingAs($user)->delete(route('servers.destroy', $server), [
             'confirmed_name' => 'my-server',
@@ -222,7 +222,7 @@ final class ServerTest extends TestCase
         $deleteServer->shouldReceive('execute')
             ->once()
             ->with(Mockery::on(fn (Server $s) => $s->id === $server->id), Mockery::on(fn (bool $cleanupSsh) => $cleanupSsh === true));
-        $this->app->instance(DeleteServer::class, $deleteServer);
+        $this->instance(DeleteServer::class, $deleteServer); // @phpstan-ignore argument.unresolvableType, method.unresolvableReturnType
 
         $response = $this->actingAs($user)->delete(route('servers.destroy', $server), [
             'confirmed_name' => 'my-server',

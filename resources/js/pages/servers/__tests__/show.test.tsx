@@ -179,7 +179,11 @@ describe('ServerShow', () => {
 
     describe('delete button', () => {
         it('keeps remove enabled when BYOV server is offline', () => {
-            render(<ServerShow server={makeServer({ status: 'offline', provider: null })} />);
+            render(
+                <ServerShow
+                    server={makeServer({ status: 'offline', provider: null })}
+                />,
+            );
 
             expect(
                 screen.getByRole('button', { name: /remove/i }),
@@ -187,7 +191,14 @@ describe('ServerShow', () => {
         });
 
         it('shows Destroy for provider servers', () => {
-            render(<ServerShow server={makeServer({ status: 'active', provider: 'digitalocean' })} />);
+            render(
+                <ServerShow
+                    server={makeServer({
+                        status: 'active',
+                        provider: 'digitalocean',
+                    })}
+                />,
+            );
 
             expect(
                 screen.getByRole('button', { name: /destroy/i }),
@@ -195,7 +206,11 @@ describe('ServerShow', () => {
         });
 
         it('shows Remove for BYOV servers', () => {
-            render(<ServerShow server={makeServer({ status: 'active', provider: null })} />);
+            render(
+                <ServerShow
+                    server={makeServer({ status: 'active', provider: null })}
+                />,
+            );
 
             expect(
                 screen.getByRole('button', { name: /remove/i }),
@@ -203,7 +218,14 @@ describe('ServerShow', () => {
         });
 
         it('disables destroy button when server is deleting', () => {
-            render(<ServerShow server={makeServer({ status: 'deleting', provider: 'digitalocean' })} />);
+            render(
+                <ServerShow
+                    server={makeServer({
+                        status: 'deleting',
+                        provider: 'digitalocean',
+                    })}
+                />,
+            );
 
             expect(
                 screen.getByRole('button', { name: /destroy/i }),
@@ -213,7 +235,14 @@ describe('ServerShow', () => {
 
     describe('deleting banner', () => {
         it('shows deleting banner when server status is deleting', () => {
-            render(<ServerShow server={makeServer({ status: 'deleting', provider: 'digitalocean' })} />);
+            render(
+                <ServerShow
+                    server={makeServer({
+                        status: 'deleting',
+                        provider: 'digitalocean',
+                    })}
+                />,
+            );
 
             expect(
                 screen.getByText(/server is being destroyed/i),
@@ -223,7 +252,14 @@ describe('ServerShow', () => {
 
     describe('destroy_failed banner', () => {
         it('shows destroy failed banner with retry button', () => {
-            render(<ServerShow server={makeServer({ status: 'destroy_failed', provider: 'digitalocean' })} />);
+            render(
+                <ServerShow
+                    server={makeServer({
+                        status: 'destroy_failed',
+                        provider: 'digitalocean',
+                    })}
+                />,
+            );
 
             expect(
                 screen.getByText(/server destruction failed/i),
