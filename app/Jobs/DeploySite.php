@@ -322,8 +322,8 @@ final class DeploySite implements ShouldQueue
                         $dbUserRecord = $linkedDb->databaseUsers()->first();
 
                         if ($dbUserRecord !== null) {
-                            $dbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '', $linkedDb->name);
-                            $dbUser = (string) preg_replace('/[^a-zA-Z0-9_]/', '', $dbUserRecord->username);
+                            $dbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $linkedDb->name);
+                            $dbUser = (string) preg_replace('/[^a-zA-Z0-9_]/', '', (string) $dbUserRecord->username);
                             $dbPassword = Crypt::decryptString($dbUserRecord->password_encrypted);
 
                             $this->logDeploy($log, '$ [verifying MySQL grants]', 'running');
@@ -582,7 +582,7 @@ final class DeploySite implements ShouldQueue
 
             // Auto-set REDIS_PREFIX for multi-site isolation
             if (in_array($type, ['laravel', 'laravel-echo'], true)) {
-                $redisPrefix = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', $domain).'_';
+                $redisPrefix = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $domain).'_';
                 $site->environmentVariables()->updateOrCreate(
                     ['key' => 'REDIS_PREFIX'],
                     ['value_encrypted' => Crypt::encryptString($redisPrefix)],

@@ -1,4 +1,12 @@
-import { GitBranch, Cpu, Package, Zap, Database, Server, HeartPulse } from 'lucide-react';
+import {
+    GitBranch,
+    Cpu,
+    Package,
+    Zap,
+    Database,
+    Server,
+    HeartPulse,
+} from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 

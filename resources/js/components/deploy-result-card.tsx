@@ -1,6 +1,6 @@
 import { CheckCircle2, XCircle } from 'lucide-react';
 
-import { cn } from '@/lib/utils';
+import { cn, isSafeUrl } from '@/lib/utils';
 
 interface DeployResultCardProps {
     status: 'success' | 'failed';
@@ -53,7 +53,7 @@ export function DeployResultCard({
                             <span>{healthStatus}</span>
                         )}
                     </div>
-                    {isSuccess && (
+                    {isSuccess && isSafeUrl(siteUrl) && (
                         <p className="text-xs text-muted-foreground">
                             <a
                                 href={siteUrl}

@@ -6,37 +6,51 @@ import { DeployPhaseProgress } from '../deploy-phase-progress';
 describe('DeployPhaseProgress', () => {
     describe('rendering all 7 phases', () => {
         it('renders the Clone phase label', () => {
-            render(<DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />);
+            render(
+                <DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />,
+            );
             expect(screen.getByText(/clone/i)).toBeInTheDocument();
         });
 
         it('renders the Runtimes phase label', () => {
-            render(<DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />);
+            render(
+                <DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />,
+            );
             expect(screen.getByText(/runtime/i)).toBeInTheDocument();
         });
 
         it('renders the Build phase label', () => {
-            render(<DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />);
+            render(
+                <DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />,
+            );
             expect(screen.getByText(/build/i)).toBeInTheDocument();
         });
 
         it('renders the Activate phase label', () => {
-            render(<DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />);
+            render(
+                <DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />,
+            );
             expect(screen.getByText(/activat/i)).toBeInTheDocument();
         });
 
         it('renders the Migrate phase label', () => {
-            render(<DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />);
+            render(
+                <DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />,
+            );
             expect(screen.getByText(/migrat/i)).toBeInTheDocument();
         });
 
         it('renders the Services phase label', () => {
-            render(<DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />);
+            render(
+                <DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />,
+            );
             expect(screen.getByText(/service/i)).toBeInTheDocument();
         });
 
         it('renders the Health Check phase label', () => {
-            render(<DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />);
+            render(
+                <DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />,
+            );
             expect(screen.getByText(/health/i)).toBeInTheDocument();
         });
     });
@@ -46,7 +60,9 @@ describe('DeployPhaseProgress', () => {
             const { container } = render(
                 <DeployPhaseProgress currentPhase={null} phaseStatuses={{}} />,
             );
-            const waitingEls = container.querySelectorAll('[data-status="waiting"]');
+            const waitingEls = container.querySelectorAll(
+                '[data-status="waiting"]',
+            );
             expect(waitingEls.length).toBe(7);
         });
 
@@ -54,7 +70,9 @@ describe('DeployPhaseProgress', () => {
             const { container } = render(
                 <DeployPhaseProgress currentPhase="build" phaseStatuses={{}} />,
             );
-            const runningEl = container.querySelector('[data-status="running"]');
+            const runningEl = container.querySelector(
+                '[data-status="running"]',
+            );
             expect(runningEl).toBeInTheDocument();
         });
 
@@ -87,7 +105,9 @@ describe('DeployPhaseProgress', () => {
                     phaseStatuses={{ clone: 'failed' }}
                 />,
             );
-            const waitingEls = container.querySelectorAll('[data-status="waiting"]');
+            const waitingEls = container.querySelectorAll(
+                '[data-status="waiting"]',
+            );
             expect(waitingEls.length).toBe(6);
         });
     });
@@ -95,7 +115,10 @@ describe('DeployPhaseProgress', () => {
     describe('animation', () => {
         it('applies animation class to the running phase icon', () => {
             const { container } = render(
-                <DeployPhaseProgress currentPhase="migrate" phaseStatuses={{}} />,
+                <DeployPhaseProgress
+                    currentPhase="migrate"
+                    phaseStatuses={{}}
+                />,
             );
             const animatedEl = container.querySelector('[class*="animate"]');
             expect(animatedEl).toBeInTheDocument();
@@ -117,7 +140,8 @@ describe('DeployPhaseProgress', () => {
                 />,
             );
             // Only the current phase (build) should animate — done phases should not
-            const animatedEls = container.querySelectorAll('[class*="animate"]');
+            const animatedEls =
+                container.querySelectorAll('[class*="animate"]');
             expect(animatedEls.length).toBe(1);
         });
     });

@@ -49,17 +49,21 @@ final class DeploySitePhaseBroadcastTest extends TestCase
 
         $sshService = Mockery::mock(SshService::class);
         $sshService->shouldReceive('connectToServer')->andReturn($ssh);
-        $this->instance(SshService::class, $sshService);
+        $this->instance(SshService::class, $sshService); // @phpstan-ignore argument.unresolvableType, method.unresolvableReturnType
     }
 
+    /** @return array<int, string> */
     private function dispatchedPhases(): array
     {
-        return collect(Event::dispatched(DeployLogUpdated::class))
+        /** @var array<int, array<int, DeployLogUpdated>> $dispatched */
+        $dispatched = Event::dispatched(DeployLogUpdated::class);
+
+        return collect($dispatched)
             ->map(fn (array $args): ?string => $args[0]->phase)
             ->filter()
             ->unique()
             ->values()
-            ->toArray();
+            ->all();
     }
 
     public function test_deploy_broadcasts_clone_phase(): void
