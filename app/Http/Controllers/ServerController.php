@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\CheckServiceStatus;
 use App\Actions\DeleteServer;
 use App\Actions\GenerateSshKeyPair;
+use App\Actions\GetSslCertificates;
 use App\Actions\LogActivity;
 use App\Actions\RebootServer as RebootServerAction;
 use App\Actions\TestServerConnection;
@@ -226,6 +227,19 @@ final class ServerController extends Controller
 
         return to_route('servers.index')
             ->with('flash', ['message' => 'Server removed from servctl.']);
+    }
+
+    public function sslCertificates(Server $server, GetSslCertificates $getSslCertificates): JsonResponse
+    {
+        $this->authorize('view', $server);
+
+        $result = $getSslCertificates->handle($server);
+
+        if ($result === null) {
+            return response()->json(['error' => 'Could not connect to server.'], 502);
+        }
+
+        return response()->json(['certificates' => $result]);
     }
 
     public function retryDestroy(Server $server): RedirectResponse

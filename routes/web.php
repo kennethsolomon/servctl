@@ -93,6 +93,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('projects/{project}/sites/{site}/domains', [DomainController::class, 'store'])->name('projects.sites.domains.store');
     Route::put('projects/{project}/sites/{site}/domains/{siteDomain}', [DomainController::class, 'update'])->name('projects.sites.domains.update');
     Route::delete('projects/{project}/sites/{site}/domains/{siteDomain}', [DomainController::class, 'destroy'])->name('projects.sites.domains.destroy');
+    Route::post('projects/{project}/sites/{site}/domains/{siteDomain}/request-ssl', [DomainController::class, 'requestSsl'])->name('projects.sites.domains.request-ssl');
 
     Route::get('projects/{project}/sites/{site}/logs', [SiteController::class, 'logs'])->name('projects.sites.logs');
     Route::get('projects/{project}/sites/{site}/logs/tail', [SiteController::class, 'tailLog'])->name('projects.sites.logs.tail');
@@ -153,6 +154,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::delete('servers/{server}', [ServerController::class, 'destroy'])->name('servers.destroy');
     Route::post('servers/{server}/retry-destroy', [ServerController::class, 'retryDestroy'])->middleware('throttle:5,1')->name('servers.retry-destroy');
     Route::get('servers/{server}/metrics', [ServerController::class, 'metrics'])->name('servers.metrics');
+    Route::get('servers/{server}/ssl-certificates', [ServerController::class, 'sslCertificates'])->name('servers.ssl-certificates');
 
     // ── Infrastructure (Providers) ──────────────────────────────
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');

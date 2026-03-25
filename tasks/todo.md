@@ -6,6 +6,46 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Phase 28: SSL Certificate Management (2026-03-25)
+
+### Goal
+
+Complete the SSL story: per-domain cert requests, cert expiry monitoring via `certbot certificates`, and an SSL overview card on the server show page.
+
+### Wave 1 — Backend: GetSslCertificates Action + Per-Domain SSL Job (no dependencies)
+- [ ] 1.1 Create `app/Actions/GetSslCertificates.php` — SSH exec `sudo certbot certificates 2>&1`, parse output into `[{domain, expiry, days_remaining, status}]`. Handle no certs, SSH failure. Return null on connection failure.
+- [ ] 1.2 Create `app/Jobs/RequestDomainSslCertificate.php` — queued job for a SiteDomain. SSH exec `certbot --nginx -d {domain} --non-interactive --agree-tos --email admin@{domain} --redirect`. Updates `site_domains.ssl_status` to `active` or `failed`. Pattern matches existing `RequestSslCertificate` job.
+
+### Wave 2 — Backend: Controller Endpoints + Routes (depends on Wave 1)
+- [ ] 2.1 Add `sslCertificates(Server)` to `ServerController` — calls `GetSslCertificates`, returns JSON. Route: `GET /servers/{server}/ssl-certificates`.
+- [ ] 2.2 Add `requestDomainSsl(Project, Site, SiteDomain)` to `DomainController` — validates DNS verified + custom domain, sets `ssl_status = 'pending'`, dispatches `RequestDomainSslCertificate`. Route: `POST /projects/{project}/sites/{site}/domains/{siteDomain}/request-ssl`.
+
+### Wave 3 — Frontend: SSL Overview Card + Per-Domain Button (depends on Wave 2)
+- [ ] 3.1 Add SSL certificates card to server show page — fetches `GET /servers/{id}/ssl-certificates` on mount. Shows table: domain, expiry date, days remaining with color badge (green >14d, amber 7-14d, red <7d/expired), status. Refresh button. Disabled when server offline.
+- [ ] 3.2 Add per-domain "Request SSL" button on domains page(s) — visible when `ssl_status !== 'active'` and DNS is verified. Posts to the new endpoint. Shows pending/failed states.
+
+### Wave 4 — Tests (alongside implementation)
+- [ ] 4.1 Tests for `GetSslCertificates`: parses certbot output with multiple certs, handles no certs, handles SSH failure
+- [ ] 4.2 Tests for `RequestDomainSslCertificate`: success sets active, failure sets failed, SSH failure sets failed
+- [ ] 4.3 Tests for controller endpoints: ssl-certificates returns JSON, request-domain-ssl dispatches job, authorization checks
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `npm run test` — all frontend tests pass
+- `vendor/bin/phpstan analyse --memory-limit=512M` — 0 errors
+- `npm run lint:check` — clean
+
+### Acceptance Criteria
+- [ ] Server show page displays SSL certificates card with expiry dates and status
+- [ ] Certs expiring within 14 days show amber warning, within 7 days show red
+- [ ] Per-domain SSL request button works on domains page
+- [ ] Domain SSL status updates to pending → active/failed after job runs
+- [ ] SSH failures handled gracefully
+- [ ] Authorization enforced on all endpoints
+- [ ] All new code has tests
+
+---
+
 ## Phase 26: Provider Server Destroy (2026-03-25)
 
 ### Goal

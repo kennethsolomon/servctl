@@ -7,6 +7,7 @@ import {
     Cpu,
     HardDrive,
     Loader2,
+    Lock,
     MemoryStick,
     RefreshCw,
     RotateCw,
@@ -79,6 +80,13 @@ type Server = {
     ssh_key: SshKey | null;
 };
 
+type SslCertificate = {
+    domain: string;
+    expiry: string;
+    days_remaining: number;
+    status: string;
+};
+
 type BootstrapLogEvent = {
     server_id: number;
     log_line: string;
@@ -137,8 +145,35 @@ export default function ServerShow({ server }: { server: Server }) {
         }
     }, [server.id]);
 
+    const [sslCerts, setSslCerts] = useState<SslCertificate[]>([]);
+    const [sslLoading, setSslLoading] = useState(false);
+
+    const fetchSslCerts = useCallback(async () => {
+        setSslLoading(true);
+
+        try {
+            const res = await fetch(`/servers/${server.id}/ssl-certificates`, {
+                headers: {
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                setSslCerts(data.certificates ?? []);
+            }
+        } catch {
+            // silent
+        } finally {
+            setSslLoading(false);
+        }
+    }, [server.id]);
+
     useEffect(() => {
         fetchMetrics();
+        fetchSslCerts();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     async function manageService(serviceName: string, action: string) {
@@ -886,6 +921,92 @@ export default function ServerShow({ server }: { server: Server }) {
                                         </div>
                                     );
                                 })}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                {/* SSL Certificates Card */}
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                            <Lock className="h-4 w-4" />
+                            SSL Certificates
+                        </CardTitle>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={fetchSslCerts}
+                            disabled={sslLoading}
+                        >
+                            <RefreshCw
+                                className={`h-3.5 w-3.5 ${sslLoading ? 'animate-spin' : ''}`}
+                            />
+                        </Button>
+                    </CardHeader>
+                    <CardContent>
+                        {sslLoading && sslCerts.length === 0 && (
+                            <div className="flex items-center justify-center gap-2 py-4">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span className="text-sm text-muted-foreground">
+                                    Loading certificates...
+                                </span>
+                            </div>
+                        )}
+                        {!sslLoading && sslCerts.length === 0 && (
+                            <p className="text-sm text-muted-foreground">
+                                No SSL certificates found on this server.
+                            </p>
+                        )}
+                        {sslCerts.length > 0 && (
+                            <div className="rounded-md border border-border">
+                                <table className="w-full text-sm">
+                                    <thead>
+                                        <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                                            <th className="px-3 py-2">
+                                                Domain
+                                            </th>
+                                            <th className="px-3 py-2">
+                                                Expires
+                                            </th>
+                                            <th className="px-3 py-2">
+                                                Status
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {sslCerts.map((cert) => (
+                                            <tr
+                                                key={cert.domain}
+                                                className="border-b border-border last:border-0"
+                                            >
+                                                <td className="px-3 py-2 font-mono text-xs">
+                                                    {cert.domain}
+                                                </td>
+                                                <td className="px-3 py-2 text-xs">
+                                                    {cert.expiry} ({cert.days_remaining}d)
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    <Badge
+                                                        variant={
+                                                            cert.status === 'active'
+                                                                ? 'active'
+                                                                : cert.status === 'warning'
+                                                                  ? 'outline'
+                                                                  : 'failed'
+                                                        }
+                                                    >
+                                                        {cert.status === 'active'
+                                                            ? `${cert.days_remaining}d`
+                                                            : cert.status === 'warning'
+                                                              ? `${cert.days_remaining}d`
+                                                              : cert.status}
+                                                    </Badge>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             </div>
                         )}
                     </CardContent>
