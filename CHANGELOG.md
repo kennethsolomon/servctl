@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Server firewall management** — manage UFW rules from the server dashboard; view current rules, add allow/deny rules with port/protocol/source IP, delete rules with confirmation, toggle UFW on/off; preset buttons for HTTP (80), HTTPS (443), SSH (22), MySQL (3306), PostgreSQL (5432), and Redis (6379)
 - **Provider server destroy** — destroy DigitalOcean droplets, Vultr instances, and Hetzner servers directly from the dashboard via provider APIs; background job with retry on failure; `deleting` and `destroy_failed` status banners with retry button
 - **BYOV server detach** — remove BYOV servers from servctl without touching the VPS; optional "clean up server files via SSH" checkbox for full cleanup before removal
 - **Type-to-confirm server deletion** — both provider destroy and BYOV removal require typing the server name to confirm; provider modal includes billing stop warning
