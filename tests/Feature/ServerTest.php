@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Actions\DeleteServer;
 use App\Actions\TestServerConnection;
 use App\Jobs\BootstrapServer;
+use App\Jobs\DestroyProviderServer;
+use App\Models\ProviderCredential;
 use App\Models\Server;
 use App\Models\ServerMetric;
 use App\Models\ServerSshKey;
@@ -192,15 +195,125 @@ final class ServerTest extends TestCase
         );
     }
 
-    public function test_it_can_delete_a_server(): void
+    public function test_it_can_delete_a_byov_server(): void
     {
         $user = User::factory()->create();
-        $server = Server::factory()->create(['user_id' => $user->id]);
+        $server = Server::factory()->create(['user_id' => $user->id, 'name' => 'my-server']);
+
+        $deleteServer = Mockery::mock(DeleteServer::class);
+        $deleteServer->shouldReceive('execute')
+            ->once()
+            ->with(Mockery::on(fn (Server $s) => $s->id === $server->id), Mockery::on(fn (bool $cleanupSsh) => $cleanupSsh === false));
+        $this->app->instance(DeleteServer::class, $deleteServer);
+
+        $response = $this->actingAs($user)->delete(route('servers.destroy', $server), [
+            'confirmed_name' => 'my-server',
+        ]);
+
+        $response->assertRedirect(route('servers.index'));
+    }
+
+    public function test_it_deletes_byov_server_with_ssh_cleanup(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'name' => 'my-server']);
+
+        $deleteServer = Mockery::mock(DeleteServer::class);
+        $deleteServer->shouldReceive('execute')
+            ->once()
+            ->with(Mockery::on(fn (Server $s) => $s->id === $server->id), Mockery::on(fn (bool $cleanupSsh) => $cleanupSsh === true));
+        $this->app->instance(DeleteServer::class, $deleteServer);
+
+        $response = $this->actingAs($user)->delete(route('servers.destroy', $server), [
+            'confirmed_name' => 'my-server',
+            'cleanup_ssh' => true,
+        ]);
+
+        $response->assertRedirect(route('servers.index'));
+    }
+
+    public function test_it_dispatches_job_for_provider_server_destroy(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->digitalocean()->create(['user_id' => $user->id, 'name' => 'do-server']);
+
+        $response = $this->actingAs($user)->delete(route('servers.destroy', $server), [
+            'confirmed_name' => 'do-server',
+        ]);
+
+        $response->assertRedirect(route('servers.index'));
+        Queue::assertPushed(DestroyProviderServer::class, fn ($job) => $job->server->id === $server->id);
+
+        $server->refresh();
+        $this->assertEquals('deleting', $server->status);
+    }
+
+    public function test_it_rejects_wrong_confirmed_name_on_destroy(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'name' => 'my-server']);
+
+        $response = $this->actingAs($user)->delete(route('servers.destroy', $server), [
+            'confirmed_name' => 'wrong-name',
+        ]);
+
+        $response->assertSessionHasErrors('confirmed_name');
+        $this->assertDatabaseHas('servers', ['id' => $server->id]);
+    }
+
+    public function test_it_rejects_missing_confirmed_name_on_destroy(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'name' => 'my-server']);
 
         $response = $this->actingAs($user)->delete(route('servers.destroy', $server));
 
-        $response->assertRedirect(route('servers.index'));
-        $this->assertDatabaseMissing('servers', ['id' => $server->id]);
+        $response->assertSessionHasErrors('confirmed_name');
+        $this->assertDatabaseHas('servers', ['id' => $server->id]);
+    }
+
+    public function test_retry_destroy_dispatches_job_for_destroy_failed_server(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->digitalocean()->create([
+            'user_id' => $user->id,
+            'status' => 'destroy_failed',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('servers.retry-destroy', $server));
+
+        $response->assertRedirect();
+        Queue::assertPushed(DestroyProviderServer::class);
+
+        $server->refresh();
+        $this->assertEquals('deleting', $server->status);
+    }
+
+    public function test_retry_destroy_rejects_non_destroy_failed_server(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $response = $this->actingAs($user)->post(route('servers.retry-destroy', $server));
+
+        $response->assertRedirect();
+        Queue::assertNotPushed(DestroyProviderServer::class);
+    }
+
+    public function test_retry_destroy_forbids_other_users(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create(['status' => 'destroy_failed']);
+
+        $response = $this->actingAs($user)->post(route('servers.retry-destroy', $otherServer));
+
+        $response->assertForbidden();
     }
 
     public function test_it_prevents_unauthenticated_access_to_server_routes(): void

@@ -151,6 +151,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('servers/{server}/terminal', [ServerController::class, 'terminal'])->name('servers.terminal');
     Route::post('servers/{server}/terminal', [ServerController::class, 'executeCommand'])->middleware('throttle:60,1')->name('servers.execute-command');
     Route::delete('servers/{server}', [ServerController::class, 'destroy'])->name('servers.destroy');
+    Route::post('servers/{server}/retry-destroy', [ServerController::class, 'retryDestroy'])->middleware('throttle:5,1')->name('servers.retry-destroy');
     Route::get('servers/{server}/metrics', [ServerController::class, 'metrics'])->name('servers.metrics');
 
     // ── Infrastructure (Providers) ──────────────────────────────

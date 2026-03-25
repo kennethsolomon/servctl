@@ -7,7 +7,9 @@ type Status =
     | 'online'
     | 'pending'
     | 'provisioning'
+    | 'deleting'
     | 'failed'
+    | 'destroy_failed'
     | 'offline'
     | 'inactive';
 
@@ -16,7 +18,9 @@ const colorMap: Record<Status, string> = {
     online: 'bg-[var(--success)]',
     pending: 'bg-[var(--warning)]',
     provisioning: 'bg-[var(--warning)]',
+    deleting: 'bg-[var(--warning)]',
     failed: 'bg-[var(--destructive)]',
+    destroy_failed: 'bg-[var(--destructive)]',
     offline: 'bg-[var(--destructive)]',
     inactive: 'bg-muted-foreground',
 };

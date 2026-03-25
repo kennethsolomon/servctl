@@ -6,6 +6,67 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Phase 26: Provider Server Destroy (2026-03-25)
+
+### Goal
+
+Add proper server destruction with provider API integration. Provider-managed servers (DO/Vultr/Hetzner) are destroyed via API. BYOV servers can be "removed from servctl" without touching the VPS. Both paths use type-to-confirm and handle cascade cleanup of child resources.
+
+### Wave 1 — Backend: DeleteServer Action + Form Request (no dependencies)
+- [x] 1.1 Add `deleting` and `destroy_failed` to server status handling — update any status checks/enums that gate on server status (check `CheckAllServices` query, server show page guards, etc.)
+- [x] 1.2 Create `app/Http/Requests/DeleteServerRequest.php` — validates `confirmed_name` (required, must match `$server->name`), `cleanup_ssh` (nullable, boolean, for BYOV), authorizes via `ServerPolicy::delete`
+- [x] 1.3 Create `app/Actions/DeleteServer.php` — extracts existing inline logic from `ServerController::destroy()`: iterates `$server->sites` calling `DeleteSite::execute()` with `deleteDatabase: true`, explicitly deletes `$server->mailDomains` (with SSH cleanup via `RemoveMailDomain` if reachable), deletes `$server->databases` not linked to sites, then deletes the server record. Accepts `bool $cleanupSsh = true` param — when false, skips SSH cleanup and just cascade-deletes DB records.
+- [x] 1.4 Add `digitalocean()`, `vultr()`, `hetzner()` factory states to `ServerFactory` — sets `provider` and `provider_id` fields with realistic values
+
+### Wave 2 — Backend: DestroyProviderServer Job (depends on Wave 1)
+- [x] 2.1 Create `app/Jobs/DestroyProviderServer.php` — queued job that: (a) resolves the `ProviderCredential` for the server's provider, (b) calls the provider API (`DELETE` endpoint per provider), (c) on success: calls `DeleteServer::execute()` for local cleanup, (d) on failure: sets `server->status = 'destroy_failed'`, logs error. Uses `Http::withToken()` pattern from `ProvisionServer`. Max 3 attempts with backoff.
+- [x] 2.2 Implement provider-specific destroy methods in the job: `destroyDigitalOceanDroplet(apiKey, providerId)` → `DELETE https://api.digitalocean.com/v2/droplets/{id}`, `destroyVultrInstance(apiKey, providerId)` → `DELETE https://api.vultr.com/v2/instances/{id}`, `destroyHetznerServer(apiKey, providerId)` → `DELETE https://api.hetzner.cloud/v1/servers/{id}`
+
+### Wave 3 — Backend: Controller Update (depends on Wave 1 + 2)
+- [x] 3.1 Refactor `ServerController::destroy()` — use `DeleteServerRequest` for validation. If server has `provider` + `provider_id`: set `status = 'deleting'`, dispatch `DestroyProviderServer` job, redirect with flash "Server destruction initiated". If BYOV (no provider): call `DeleteServer::execute(cleanupSsh: $request->cleanup_ssh)` synchronously, redirect with flash "Server removed".
+- [x] 3.2 Add `ServerController::retryDestroy(Server $server)` — for `destroy_failed` servers: re-dispatches `DestroyProviderServer` job, resets status to `deleting`. Route: `POST /servers/{server}/retry-destroy`.
+
+### Wave 4 — Frontend: Server Destroy UI (depends on Wave 3)
+- [x] 4.1 Update server show page(s) — add danger zone section at bottom with delete/destroy button. Two variants based on `server.provider`:
+  - **Provider server:** "Destroy Server" button (destructive). ConfirmModal with `confirmText={server.name}`, description warns: "This will permanently destroy the server on {provider}, stop billing, and delete all sites, databases, and mail domains. This cannot be undone."
+  - **BYOV server:** "Remove from servctl" button (destructive). ConfirmModal with `confirmText={server.name}`, description: "This removes the server from servctl. Your VPS will continue running." Checkbox: "Also clean up server files via SSH" (default unchecked).
+- [x] 4.2 Add `deleting` status banner on server show page — amber banner "Server is being destroyed..." with spinner. Disable all action buttons when status is `deleting`.
+- [x] 4.3 Add `destroy_failed` status banner on server show page — red banner "Server destruction failed" with "Retry" button that POSTs to retry-destroy endpoint.
+- [x] 4.4 Update servers index page — show `deleting` and `destroy_failed` status badges. Hide or disable actions for servers in these states.
+
+### Wave 5 — Tests (written alongside each wave per lesson constraint)
+- [x] 5.1 Tests for `DeleteServer` action: server with sites cascades through DeleteSite, server with mail domains deletes them, server with unlinked databases deletes them, `cleanupSsh=false` skips SSH, server with no children deletes cleanly
+- [x] 5.2 Tests for `DestroyProviderServer` job: mocks HTTP for each provider API, verifies `DeleteServer` called on success, verifies `destroy_failed` status on API failure, verifies retry logic
+- [x] 5.3 Tests for `DeleteServerRequest`: validates `confirmed_name` matches server name, rejects wrong name, validates `cleanup_ssh` is boolean, authorizes via policy
+- [x] 5.4 Tests for `ServerController::destroy()`: provider server dispatches job + sets deleting status, BYOV server calls DeleteServer synchronously, BYOV with cleanup_ssh=true does SSH cleanup, BYOV with cleanup_ssh=false skips SSH, authorization prevents other users
+- [x] 5.5 Tests for `ServerController::retryDestroy()`: re-dispatches job for destroy_failed server, rejects retry for non-destroy_failed server, authorization check
+- [x] 5.6 Frontend tests: ConfirmModal renders correctly for provider vs BYOV, delete button triggers correct request, deleting/destroy_failed banners render
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `npm run test` — all frontend tests pass
+- `vendor/bin/pint --dirty` — no formatting issues
+- `vendor/bin/phpstan analyse --memory-limit=512M` — 0 errors
+- `npm run lint:check && npm run types:check` — clean
+
+### Acceptance Criteria
+- [ ] Provider server: clicking "Destroy Server" + typing name → server marked `deleting` → provider API called → VPS destroyed → server record removed
+- [ ] Provider server: API failure → status `destroy_failed` → retry button works
+- [ ] BYOV server: clicking "Remove from servctl" + typing name → server record removed, VPS untouched
+- [ ] BYOV server: "cleanup SSH" checkbox → runs DeleteSite SSH cleanup before removal
+- [ ] All child resources (sites, databases, mail domains, deployments) cleaned up on both paths
+- [ ] `deleting` status shows banner + disables actions on server pages
+- [ ] `destroy_failed` status shows error banner with retry
+- [ ] Type-to-confirm required for both provider and BYOV deletion
+- [ ] Authorization: only server owner can destroy
+- [ ] All new code has tests (action, job, controller, form request, frontend)
+
+### Risks / Unknowns
+- **Provider API key deleted before server:** If user deletes their ProviderCredential first, the destroy job can't authenticate. Handle gracefully — fall back to local-only cleanup with warning.
+- **Server already deleted on provider side:** API may return 404. Treat as success (VPS already gone).
+
+---
+
 ## Phase 25: Guided Deploy UI (2026-03-25)
 
 ### Goal
