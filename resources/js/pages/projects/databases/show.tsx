@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
     Check,
@@ -210,7 +210,6 @@ export default function DatabaseShow({
     connectionInfo: ConnectionInfo | null;
     sites: Site[];
 }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [resetUserId, setResetUserId] = useState<number | null>(null);
     const [linkSiteOpen, setLinkSiteOpen] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -662,12 +661,6 @@ export default function DatabaseShow({
                         />
                     </div>
                 </div>
-
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
 
                 {/* Import Progress Bar */}
                 {importProgress && importProgress.status === 'running' && (

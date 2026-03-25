@@ -6,6 +6,44 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Phase 29: Production Hardening (2026-03-26)
+
+### Goal
+
+Consolidate flash messages into a global toast system, make the layout mobile-responsive with sidebar toggle, and add security headers middleware.
+
+### Wave 1 — Global Toast System (no dependencies)
+- [ ] 1.1 Create `resources/js/components/toast.tsx` — toast notification component with success/error/warning/info variants, auto-dismiss (5s), close button, slide-in animation. Uses Inertia shared `flash` data.
+- [ ] 1.2 Add toast to AppLayout — render `<Toaster>` component that reads `usePage().props.flash` and shows toast on every page. Share flash data from Laravel via `HandleInertiaRequests` middleware.
+- [ ] 1.3 Remove per-page flash rendering — remove inline `{flash?.message && ...}` blocks from all pages that have them. Flash is now handled globally.
+
+### Wave 2 — Mobile Responsive Layout (parallel with Wave 1)
+- [ ] 2.1 Add mobile sidebar toggle to AppLayout — hamburger button visible on `md:` and below. Sidebar slides in as overlay on mobile with backdrop. Close on navigation or backdrop click.
+- [ ] 2.2 Add responsive classes to key pages — projects/index, servers/show, servers/index, sites/show, databases/index, sites/index. Use `overflow-x-auto` on tables.
+
+### Wave 3 — Security Headers Middleware (parallel)
+- [ ] 3.1 Create `app/Http/Middleware/SecurityHeaders.php` — adds X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy. Register globally.
+
+### Wave 4 — Tests
+- [ ] 4.1 Tests for security headers middleware
+- [ ] 4.2 Frontend tests for toast component
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `npm run test` — all frontend tests pass
+- `vendor/bin/phpstan analyse --memory-limit=512M` — 0 errors
+- `npm run lint:check` — clean
+
+### Acceptance Criteria
+- [ ] Flash messages appear as toast on all pages
+- [ ] Toast supports success/error/warning with auto-dismiss
+- [ ] Sidebar collapses on mobile with hamburger toggle
+- [ ] Key pages are responsive
+- [ ] Security headers present on all responses
+- [ ] All new code has tests
+
+---
+
 ## Phase 28: SSL Certificate Management (2026-03-25)
 
 ### Goal

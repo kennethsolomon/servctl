@@ -2,6 +2,25 @@
 
 ---
 
+## Phase 29: Production Hardening (2026-03-26)
+
+### Problem
+
+Project is ~70% hardened. Three high-impact gaps: (1) flash messages are copy-pasted across 10+ pages with no global system, (2) mobile layout is broken — no sidebar toggle, 77% of pages lack responsive classes, (3) no security headers middleware (CSP, X-Frame-Options).
+
+### Key Decisions
+
+- **Global toast component** — create `<Toaster>` in AppLayout that reads Inertia shared `flash` data. Supports success/error/warning variants. Auto-dismiss after 5s. Replace all per-page flash rendering.
+- **Mobile responsive layout** — add hamburger toggle to sidebar in AppLayout. Make sidebar a slide-over on mobile. Add responsive grid classes to top 6 pages: projects/index, servers/show, sites/show, databases/index, servers/index, sites/index.
+- **Security headers middleware** — add Laravel middleware for CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy. Applied globally.
+- **Scope limit** — NOT touching all 49 pages for responsive. Focus on layout + 6 key pages. Other pages can be hardened incrementally.
+
+### Open Questions
+
+- None
+
+---
+
 ## Phase 28: SSL Certificate Management (2026-03-25)
 
 ### Problem

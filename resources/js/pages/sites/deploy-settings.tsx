@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -46,7 +46,6 @@ export default function DeploySettings({
     webhookUrl: string;
     webhookSecret: string | null;
 }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [newDir, setNewDir] = useState('');
     const [newFile, setNewFile] = useState('');
     const [showSecret, setShowSecret] = useState(false);
@@ -119,12 +118,6 @@ export default function DeploySettings({
                         </p>
                     </div>
                 </div>
-
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <Card>

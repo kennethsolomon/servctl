@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { Lock, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -58,7 +58,6 @@ export default function ProjectSiteDomains({
     site: Site;
     domains: SiteDomain[];
 }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const p = `/projects/${project.id}/sites/${site.id}`;
     const [showAddForm, setShowAddForm] = useState(false);
 
@@ -141,12 +140,6 @@ export default function ProjectSiteDomains({
                         </Button>
                     </div>
                 </div>
-
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
 
                 {showAddForm && (
                     <Card>
@@ -296,7 +289,8 @@ export default function ProjectSiteDomains({
                                                 >
                                                     {siteDomain.ssl_status}
                                                 </Badge>
-                                                {siteDomain.ssl_status !== 'active' && (
+                                                {siteDomain.ssl_status !==
+                                                    'active' && (
                                                     <Button
                                                         variant="ghost"
                                                         size="sm"

@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
     Check,
@@ -213,7 +213,6 @@ export default function SiteShow({
     linkedDatabase: LinkedDatabase | null;
     connectionInfo: ConnectionInfo | null;
 }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const p = `/projects/${project.id}/sites/${site.id}`;
     const [addDbOpen, setAddDbOpen] = useState(false);
     const [isDeploying, setIsDeploying] = useState(false);
@@ -410,12 +409,6 @@ export default function SiteShow({
                         </div>
                     </div>
                 </div>
-
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
 
                 {activeDeployment && (
                     <div className="flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-400">
