@@ -246,13 +246,14 @@ final class ServerController extends Controller
 
     public function addFirewallRule(StoreFirewallRuleRequest $request, Server $server, ManageFirewallRule $manageFirewallRule): JsonResponse
     {
+        /** @var array{port: int, protocol: string, action: string, source_ip?: string|null} $validated */
         $validated = $request->validated();
 
         $result = $manageFirewallRule->addRule(
             $server,
-            (int) $validated['port'],
-            (string) $validated['protocol'],
-            (string) $validated['action'],
+            $validated['port'],
+            $validated['protocol'],
+            $validated['action'],
             $validated['source_ip'] ?? null,
         );
 
