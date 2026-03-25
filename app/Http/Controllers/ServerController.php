@@ -7,10 +7,13 @@ namespace App\Http\Controllers;
 use App\Actions\CheckServiceStatus;
 use App\Actions\DeleteServer;
 use App\Actions\GenerateSshKeyPair;
+use App\Actions\GetFirewallRules;
 use App\Actions\LogActivity;
+use App\Actions\ManageFirewallRule;
 use App\Actions\RebootServer as RebootServerAction;
 use App\Actions\TestServerConnection;
 use App\Http\Requests\DeleteServerRequest;
+use App\Http\Requests\StoreFirewallRuleRequest;
 use App\Http\Requests\StoreServerRequest;
 use App\Jobs\BootstrapServer;
 use App\Jobs\DestroyProviderServer;
@@ -226,6 +229,74 @@ final class ServerController extends Controller
 
         return to_route('servers.index')
             ->with('flash', ['message' => 'Server removed from servctl.']);
+    }
+
+    public function firewallRules(Server $server, GetFirewallRules $getFirewallRules): JsonResponse
+    {
+        $this->authorize('view', $server);
+
+        $result = $getFirewallRules->handle($server);
+
+        if ($result === null) {
+            return response()->json(['error' => 'Could not connect to server.'], 502);
+        }
+
+        return response()->json($result);
+    }
+
+    public function addFirewallRule(StoreFirewallRuleRequest $request, Server $server, ManageFirewallRule $manageFirewallRule): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $result = $manageFirewallRule->addRule(
+            $server,
+            (int) $validated['port'],
+            (string) $validated['protocol'],
+            (string) $validated['action'],
+            $validated['source_ip'] ?? null,
+        );
+
+        if (! $result['success']) {
+            return response()->json(['error' => $result['output']], 422);
+        }
+
+        return response()->json(['message' => 'Rule added.', 'output' => $result['output']]);
+    }
+
+    public function deleteFirewallRule(Request $request, Server $server, ManageFirewallRule $manageFirewallRule): JsonResponse
+    {
+        $this->authorize('update', $server);
+
+        $validated = $request->validate([
+            'number' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $result = $manageFirewallRule->deleteRule($server, (int) $validated['number']);
+
+        if (! $result['success']) {
+            return response()->json(['error' => $result['output']], 422);
+        }
+
+        return response()->json(['message' => 'Rule deleted.', 'output' => $result['output']]);
+    }
+
+    public function toggleFirewall(Request $request, Server $server, ManageFirewallRule $manageFirewallRule): JsonResponse
+    {
+        $this->authorize('update', $server);
+
+        $validated = $request->validate([
+            'enable' => ['required', 'boolean'],
+        ]);
+
+        $result = $manageFirewallRule->toggle($server, (bool) $validated['enable']);
+
+        if (! $result['success']) {
+            return response()->json(['error' => $result['output']], 422);
+        }
+
+        $state = $validated['enable'] ? 'enabled' : 'disabled';
+
+        return response()->json(['message' => "Firewall {$state}.", 'output' => $result['output']]);
     }
 
     public function retryDestroy(Server $server): RedirectResponse

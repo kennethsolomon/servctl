@@ -8,13 +8,16 @@ import {
     HardDrive,
     Loader2,
     MemoryStick,
+    Plus,
     RefreshCw,
     RotateCw,
+    Shield,
     Terminal,
     Trash2,
     Wifi,
     WifiOff,
     Play,
+    X,
 } from 'lucide-react';
 import Pusher from 'pusher-js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -25,8 +28,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { getCsrfToken } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
@@ -79,6 +90,27 @@ type Server = {
     ssh_key: SshKey | null;
 };
 
+type FirewallRule = {
+    number: number;
+    to: string;
+    action: string;
+    from: string;
+};
+
+type FirewallData = {
+    status: string;
+    rules: FirewallRule[];
+};
+
+const FIREWALL_PRESETS = [
+    { label: 'HTTP', port: 80, protocol: 'tcp' },
+    { label: 'HTTPS', port: 443, protocol: 'tcp' },
+    { label: 'SSH', port: 22, protocol: 'tcp' },
+    { label: 'MySQL', port: 3306, protocol: 'tcp' },
+    { label: 'PostgreSQL', port: 5432, protocol: 'tcp' },
+    { label: 'Redis', port: 6379, protocol: 'tcp' },
+] as const;
+
 type BootstrapLogEvent = {
     server_id: number;
     log_line: string;
@@ -113,7 +145,40 @@ export default function ServerShow({ server }: { server: Server }) {
         }[]
     >([]);
     const [metricsLoading, setMetricsLoading] = useState(false);
+    const [firewallData, setFirewallData] = useState<FirewallData | null>(null);
+    const [firewallLoading, setFirewallLoading] = useState(false);
+    const [firewallError, setFirewallError] = useState<string | null>(null);
+    const [fwPort, setFwPort] = useState('');
+    const [fwProtocol, setFwProtocol] = useState('tcp');
+    const [fwAction, setFwAction] = useState('allow');
+    const [fwSourceIp, setFwSourceIp] = useState('');
+    const [fwSubmitting, setFwSubmitting] = useState(false);
     const bootstrapTerminalRef = useRef<HTMLDivElement>(null);
+
+    const fetchFirewallRules = useCallback(async () => {
+        setFirewallLoading(true);
+        setFirewallError(null);
+
+        try {
+            const res = await fetch(`/servers/${server.id}/firewall`, {
+                headers: {
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+            });
+
+            if (res.ok) {
+                setFirewallData(await res.json());
+            } else {
+                setFirewallError('Could not load firewall rules.');
+            }
+        } catch {
+            setFirewallError('Could not connect to server.');
+        } finally {
+            setFirewallLoading(false);
+        }
+    }, [server.id]);
 
     const fetchMetrics = useCallback(async () => {
         setMetricsLoading(true);
@@ -139,7 +204,71 @@ export default function ServerShow({ server }: { server: Server }) {
 
     useEffect(() => {
         fetchMetrics();
+        fetchFirewallRules();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    async function firewallAction(
+        url: string,
+        method: string,
+        body?: Record<string, unknown>,
+    ) {
+        setFwSubmitting(true);
+
+        try {
+            const res = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                    Accept: 'application/json',
+                },
+                credentials: 'same-origin',
+                body: body ? JSON.stringify(body) : undefined,
+            });
+
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                setFirewallError(
+                    data.error || 'Operation failed.',
+                );
+            }
+
+            await fetchFirewallRules();
+        } catch {
+            setFirewallError('Request failed.');
+        } finally {
+            setFwSubmitting(false);
+        }
+    }
+
+    function handleAddFirewallRule(
+        port: number,
+        protocol: string,
+        action: string,
+        sourceIp?: string,
+    ) {
+        firewallAction(
+            `/servers/${server.id}/firewall`,
+            'POST',
+            { port, protocol, action, source_ip: sourceIp || null },
+        );
+    }
+
+    function handleDeleteFirewallRule(number: number) {
+        firewallAction(
+            `/servers/${server.id}/firewall`,
+            'DELETE',
+            { number },
+        );
+    }
+
+    function handleToggleFirewall(enable: boolean) {
+        firewallAction(
+            `/servers/${server.id}/firewall/toggle`,
+            'POST',
+            { enable },
+        );
+    }
 
     async function manageService(serviceName: string, action: string) {
         try {
@@ -888,6 +1017,346 @@ export default function ServerShow({ server }: { server: Server }) {
                                 })}
                             </div>
                         )}
+                    </CardContent>
+                </Card>
+
+                {/* Firewall Card */}
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                            <Shield className="h-4 w-4" />
+                            Firewall
+                        </CardTitle>
+                        <div className="flex items-center gap-2">
+                            {firewallData && (
+                                <Badge
+                                    variant={
+                                        firewallData.status === 'active'
+                                            ? 'active'
+                                            : 'failed'
+                                    }
+                                >
+                                    {firewallData.status}
+                                </Badge>
+                            )}
+                            {firewallData && (
+                                <ConfirmModal
+                                    title={
+                                        firewallData.status === 'active'
+                                            ? 'Disable firewall'
+                                            : 'Enable firewall'
+                                    }
+                                    description={
+                                        firewallData.status === 'active'
+                                            ? 'Disabling the firewall removes all protection. All ports will be exposed.'
+                                            : 'Enable the firewall to protect your server.'
+                                    }
+                                    confirmLabel={
+                                        firewallData.status === 'active'
+                                            ? 'Disable'
+                                            : 'Enable'
+                                    }
+                                    variant={
+                                        firewallData.status === 'active'
+                                            ? 'destructive'
+                                            : 'default'
+                                    }
+                                    trigger={
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={
+                                                isServerOffline ||
+                                                isDeleting ||
+                                                fwSubmitting
+                                            }
+                                        >
+                                            {firewallData.status === 'active'
+                                                ? 'Disable'
+                                                : 'Enable'}
+                                        </Button>
+                                    }
+                                    onConfirm={() =>
+                                        handleToggleFirewall(
+                                            firewallData.status !== 'active',
+                                        )
+                                    }
+                                />
+                            )}
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={fetchFirewallRules}
+                                disabled={firewallLoading}
+                            >
+                                <RefreshCw
+                                    className={`h-3.5 w-3.5 ${firewallLoading ? 'animate-spin' : ''}`}
+                                />
+                            </Button>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {firewallLoading && !firewallData && (
+                            <div className="flex items-center justify-center gap-2 py-4">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span className="text-sm text-muted-foreground">
+                                    Loading firewall rules...
+                                </span>
+                            </div>
+                        )}
+
+                        {firewallError && (
+                            <div className="flex items-center justify-between rounded-md border border-red-500/30 bg-red-500/10 p-2 text-sm text-red-700 dark:text-red-400">
+                                <span>{firewallError}</span>
+                                <button
+                                    onClick={() => setFirewallError(null)}
+                                    className="text-red-400 hover:text-red-300"
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </button>
+                            </div>
+                        )}
+
+                        {firewallData &&
+                            firewallData.status === 'active' && (
+                                <>
+                                    {/* Preset Buttons */}
+                                    <div className="flex flex-wrap gap-2">
+                                        {FIREWALL_PRESETS.map((preset) => (
+                                            <Button
+                                                key={preset.label}
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={
+                                                    isServerOffline ||
+                                                    isDeleting ||
+                                                    fwSubmitting
+                                                }
+                                                onClick={() =>
+                                                    handleAddFirewallRule(
+                                                        preset.port,
+                                                        preset.protocol,
+                                                        'allow',
+                                                    )
+                                                }
+                                            >
+                                                <Plus className="mr-1 h-3 w-3" />
+                                                {preset.label} ({preset.port})
+                                            </Button>
+                                        ))}
+                                    </div>
+
+                                    {/* Add Rule Form */}
+                                    <div className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
+                                        <div className="flex-1 min-w-[80px]">
+                                            <Label className="mb-1 text-xs">
+                                                Port
+                                            </Label>
+                                            <Input
+                                                type="number"
+                                                min={1}
+                                                max={65535}
+                                                placeholder="8080"
+                                                value={fwPort}
+                                                onChange={(e) =>
+                                                    setFwPort(e.target.value)
+                                                }
+                                                disabled={
+                                                    isServerOffline ||
+                                                    isDeleting
+                                                }
+                                            />
+                                        </div>
+                                        <div className="w-[100px]">
+                                            <Label className="mb-1 text-xs">
+                                                Protocol
+                                            </Label>
+                                            <Select
+                                                value={fwProtocol}
+                                                onValueChange={setFwProtocol}
+                                            >
+                                                <SelectTrigger>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="tcp">
+                                                        TCP
+                                                    </SelectItem>
+                                                    <SelectItem value="udp">
+                                                        UDP
+                                                    </SelectItem>
+                                                    <SelectItem value="both">
+                                                        Both
+                                                    </SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="w-[100px]">
+                                            <Label className="mb-1 text-xs">
+                                                Action
+                                            </Label>
+                                            <Select
+                                                value={fwAction}
+                                                onValueChange={setFwAction}
+                                            >
+                                                <SelectTrigger>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="allow">
+                                                        Allow
+                                                    </SelectItem>
+                                                    <SelectItem value="deny">
+                                                        Deny
+                                                    </SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="flex-1 min-w-[120px]">
+                                            <Label className="mb-1 text-xs">
+                                                Source IP (optional)
+                                            </Label>
+                                            <Input
+                                                placeholder="0.0.0.0/0"
+                                                value={fwSourceIp}
+                                                onChange={(e) =>
+                                                    setFwSourceIp(e.target.value)
+                                                }
+                                                disabled={
+                                                    isServerOffline ||
+                                                    isDeleting
+                                                }
+                                            />
+                                        </div>
+                                        <Button
+                                            size="sm"
+                                            disabled={
+                                                !fwPort ||
+                                                isServerOffline ||
+                                                isDeleting ||
+                                                fwSubmitting
+                                            }
+                                            onClick={() => {
+                                                handleAddFirewallRule(
+                                                    parseInt(fwPort, 10),
+                                                    fwProtocol,
+                                                    fwAction,
+                                                    fwSourceIp,
+                                                );
+                                                setFwPort('');
+                                                setFwSourceIp('');
+                                            }}
+                                        >
+                                            {fwSubmitting ? (
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                            ) : (
+                                                <Plus className="h-4 w-4" />
+                                            )}
+                                        </Button>
+                                    </div>
+
+                                    {/* Rules Table */}
+                                    {firewallData.rules.length === 0 ? (
+                                        <p className="text-sm text-muted-foreground">
+                                            No firewall rules configured.
+                                        </p>
+                                    ) : (
+                                        <div className="rounded-md border border-border">
+                                            <table className="w-full text-sm">
+                                                <thead>
+                                                    <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                                                        <th className="px-3 py-2">
+                                                            #
+                                                        </th>
+                                                        <th className="px-3 py-2">
+                                                            To
+                                                        </th>
+                                                        <th className="px-3 py-2">
+                                                            Action
+                                                        </th>
+                                                        <th className="px-3 py-2">
+                                                            From
+                                                        </th>
+                                                        <th className="px-3 py-2" />
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {firewallData.rules.map(
+                                                        (rule) => (
+                                                            <tr
+                                                                key={
+                                                                    rule.number
+                                                                }
+                                                                className="border-b border-border last:border-0"
+                                                            >
+                                                                <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
+                                                                    {
+                                                                        rule.number
+                                                                    }
+                                                                </td>
+                                                                <td className="px-3 py-2 font-mono">
+                                                                    {rule.to}
+                                                                </td>
+                                                                <td className="px-3 py-2">
+                                                                    <Badge
+                                                                        variant={
+                                                                            rule.action.includes(
+                                                                                'ALLOW',
+                                                                            )
+                                                                                ? 'active'
+                                                                                : 'failed'
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            rule.action
+                                                                        }
+                                                                    </Badge>
+                                                                </td>
+                                                                <td className="px-3 py-2 font-mono text-xs">
+                                                                    {rule.from}
+                                                                </td>
+                                                                <td className="px-3 py-2 text-right">
+                                                                    <ConfirmModal
+                                                                        title="Delete firewall rule"
+                                                                        description={`Delete rule ${rule.number}: ${rule.action} ${rule.to} from ${rule.from}`}
+                                                                        confirmLabel="Delete rule"
+                                                                        variant="destructive"
+                                                                        trigger={
+                                                                            <button
+                                                                                className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                                                                disabled={
+                                                                                    isServerOffline ||
+                                                                                    isDeleting ||
+                                                                                    fwSubmitting
+                                                                                }
+                                                                            >
+                                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                                            </button>
+                                                                        }
+                                                                        onConfirm={() =>
+                                                                            handleDeleteFirewallRule(
+                                                                                rule.number,
+                                                                            )
+                                                                        }
+                                                                    />
+                                                                </td>
+                                                            </tr>
+                                                        ),
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+                                </>
+                            )}
+
+                        {firewallData &&
+                            firewallData.status === 'inactive' && (
+                                <p className="text-sm text-muted-foreground">
+                                    Firewall is disabled. Enable it to manage
+                                    rules.
+                                </p>
+                            )}
                     </CardContent>
                 </Card>
 
