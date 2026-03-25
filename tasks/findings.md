@@ -34,6 +34,46 @@ Site-level SSL works (certbot + nginx, status tracking, request button), but per
 
 ---
 
+## Phase 27: Server Firewall Management (2026-03-25)
+
+### Problem
+
+No firewall management UI exists. Users can only manage UFW rules via the server terminal. UFW is installed during bootstrap (ports 22, 80, 443) and mail provisioning opens additional ports, but there's no visibility or control from the dashboard.
+
+### Key Decisions
+
+- **Approach B — Action + Controller + Dedicated Card:** Create `GetFirewallRules` action (parses `ufw status numbered`), `ManageFirewallRule` action (add/delete/toggle). Extend `ServerController` with firewall endpoints. Add "Firewall" card to server show page.
+- **No new model:** Firewall rules are read directly from UFW via SSH — no database persistence needed. Rules are the source of truth on the server itself.
+- **Presets:** Quick-add buttons for common ports (HTTP 80, HTTPS 443, SSH 22, MySQL 3306, PostgreSQL 5432, Redis 6379).
+- **Validation:** Port (1-65535), protocol (tcp/udp/both), action (allow/deny), optional source IP (valid IPv4/IPv6 or CIDR).
+- **Offline handling:** Disable all firewall actions when server is offline (existing `isServerOffline` pattern).
+- **SSH safety:** All user inputs escaped via `escapeshellarg()`. Port validated as integer. Protocol from allowlist. Source IP validated via Laravel's `ip` rule.
+- **Toggle UFW:** Enable/disable UFW with confirmation modal (disabling removes all firewall protection).
+- **Rule deletion:** By rule number from `ufw status numbered` output. Requires confirmation.
+
+### Chosen Approach: B — Action + Controller + Firewall Card
+
+**Backend:**
+- `GetFirewallRules` action: SSH exec `ufw status numbered`, parse output into structured array `[{number, to, action, from, protocol}]` + UFW status (active/inactive)
+- `ManageFirewallRule` action: `addRule(port, protocol, action, sourceIp?)`, `deleteRule(number)`, `toggleUfw(enable)`
+- Controller endpoints on ServerController: `GET .../firewall` (JSON), `POST .../firewall` (add), `DELETE .../firewall/{number}` (delete), `POST .../firewall/toggle` (enable/disable)
+- Form request for add rule validation
+
+**Frontend:**
+- Firewall card on server show page (below services card)
+- Rules table: number, to (port/protocol), action (allow/deny badge), from (IP or "Anywhere")
+- Delete button per rule
+- "Add Rule" form: port input, protocol select, action select, optional source IP
+- Preset buttons row (HTTP, HTTPS, SSH, MySQL, PostgreSQL, Redis)
+- UFW toggle with confirmation modal
+- All disabled when server is offline or deleting
+
+### Open Questions
+
+- None
+
+---
+
 ## Phase 26: Provider Server Destroy (2026-03-25)
 
 ### Problem

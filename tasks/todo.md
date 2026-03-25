@@ -46,6 +46,57 @@ Complete the SSL story: per-domain cert requests, cert expiry monitoring via `ce
 
 ---
 
+## Phase 27: Server Firewall Management (2026-03-25)
+
+### Goal
+
+Add UFW firewall management to the server dashboard. Users can view rules, add/delete rules with presets, and toggle UFW on/off — all via SSH with no database persistence.
+
+### Wave 1 — Backend: Actions (no dependencies)
+- [ ] 1.1 Create `app/Actions/GetFirewallRules.php` — SSH exec `sudo ufw status numbered`, parse output into structured array. Returns `['status' => 'active'|'inactive', 'rules' => [{number, to, action, from}]]`. Handle inactive UFW (returns status only, empty rules). Handle SSH failure gracefully (return null).
+- [ ] 1.2 Create `app/Actions/ManageFirewallRule.php` — three methods: `addRule(Server, port, protocol, action, ?sourceIp)` builds and executes `sudo ufw {allow|deny} [from {ip} to any] port {port} proto {protocol}`. `deleteRule(Server, number)` executes `sudo ufw --force delete {number}`. `toggle(Server, enable)` executes `echo "y" | sudo ufw enable` or `sudo ufw disable`. All use `escapeshellarg()` on user input. Returns `['success' => bool, 'output' => string]`.
+- [ ] 1.3 Create `app/Http/Requests/StoreFirewallRuleRequest.php` — validates: `port` (required, integer, min:1, max:65535), `protocol` (required, in:tcp,udp,both), `action` (required, in:allow,deny), `source_ip` (nullable, ip). Authorizes via `ServerPolicy::update`.
+
+### Wave 2 — Backend: Controller + Routes (depends on Wave 1)
+- [ ] 2.1 Add firewall methods to `ServerController`: `firewallRules(Server)` → calls `GetFirewallRules`, returns JSON. `addFirewallRule(StoreFirewallRuleRequest, Server)` → calls `ManageFirewallRule::addRule()`, returns JSON. `deleteFirewallRule(Request, Server)` → validates `number` (required, integer, min:1), calls `ManageFirewallRule::deleteRule()`, returns JSON. `toggleFirewall(Request, Server)` → validates `enable` (required, boolean), calls `ManageFirewallRule::toggle()`, returns JSON.
+- [ ] 2.2 Add routes: `GET /servers/{server}/firewall` → `firewallRules`, `POST /servers/{server}/firewall` → `addFirewallRule` (throttle:10,1), `DELETE /servers/{server}/firewall` → `deleteFirewallRule` (throttle:10,1), `POST /servers/{server}/firewall/toggle` → `toggleFirewall` (throttle:5,1).
+
+### Wave 3 — Frontend: Firewall Card (depends on Wave 2)
+- [ ] 3.1 Add firewall card to `resources/js/pages/servers/show.tsx` — new `<Card>` section below services. Fetches rules via `GET /servers/{id}/firewall` on mount. Shows: UFW status badge (active/inactive), rules table (number, to, action badge, from), delete button per rule with ConfirmModal, "Add Rule" inline form (port, protocol select, action select, optional source IP), preset buttons row (HTTP 80, HTTPS 443, SSH 22, MySQL 3306, PostgreSQL 5432, Redis 6379), UFW enable/disable toggle with ConfirmModal for disable. All actions disabled when `isServerOffline || isDeleting`.
+- [ ] 3.2 Add loading and error states — spinner during fetch, error message on SSH failure, empty state when no rules exist.
+
+### Wave 4 — Tests (written alongside each wave)
+- [ ] 4.1 Tests for `GetFirewallRules`: parses active UFW output correctly, parses inactive UFW, handles SSH connection failure, handles empty rule set
+- [ ] 4.2 Tests for `ManageFirewallRule`: add rule builds correct SSH command (tcp/udp/both, with/without source IP, allow/deny), delete rule uses --force flag, toggle enable/disable, SSH failure returns success=false
+- [ ] 4.3 Tests for `StoreFirewallRuleRequest`: validates port range, rejects invalid protocol, validates source IP format, authorization check
+- [ ] 4.4 Tests for controller endpoints: firewallRules returns JSON, addFirewallRule calls action, deleteFirewallRule calls action, toggleFirewall calls action, authorization on all endpoints, server offline returns error
+- [ ] 4.5 Frontend tests: firewall card renders rules, preset buttons add rules, delete button triggers confirmation, toggle shows confirmation modal, disabled state when offline
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `npm run test` — all frontend tests pass
+- `vendor/bin/pint --dirty` — no formatting issues
+- `vendor/bin/phpstan analyse --memory-limit=512M` — 0 errors
+- `npm run lint:check && npm run types:check` — clean
+
+### Acceptance Criteria
+- [ ] Server show page displays firewall card with current UFW rules
+- [ ] Users can add rules with port, protocol, action, and optional source IP
+- [ ] Preset buttons add common rules (HTTP, HTTPS, SSH, MySQL, PostgreSQL, Redis) in one click
+- [ ] Users can delete individual rules by number with confirmation
+- [ ] Users can toggle UFW on/off with confirmation for disable
+- [ ] All firewall actions disabled when server is offline or deleting
+- [ ] SSH failures handled gracefully with user-visible error messages
+- [ ] All user input escaped via `escapeshellarg()` before SSH execution
+- [ ] Authorization enforced on all endpoints via ServerPolicy
+- [ ] All new code has tests
+
+### Risks / Unknowns
+- **UFW output format variance:** Different Ubuntu versions may format `ufw status numbered` slightly differently. Parser should be resilient to whitespace variations.
+- **Rule number shift after delete:** Deleting rule N shifts all rules above N down by 1. Frontend should re-fetch rules after every delete to avoid stale numbers.
+
+---
+
 ## Phase 26: Provider Server Destroy (2026-03-25)
 
 ### Goal

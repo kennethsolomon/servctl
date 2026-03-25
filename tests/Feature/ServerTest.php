@@ -871,4 +871,155 @@ final class ServerTest extends TestCase
 
         $this->actingAs($user)->getJson(route('servers.ssl-certificates', $otherServer))->assertForbidden();
     }
+
+    // ── Firewall Management ──────────────────────────────────────
+
+    public function test_firewall_rules_returns_json(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->once()->andReturn("Status: active\n\n     To                         Action      From\n     --                         ------      ----\n[ 1] 22/tcp                     ALLOW IN    Anywhere\n");
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh): void {
+            $mock->shouldReceive('connectToServer')->andReturn($mockSsh);
+        });
+
+        $response = $this->actingAs($user)->getJson(route('servers.firewall', $server));
+
+        $response->assertOk();
+        $response->assertJsonPath('status', 'active');
+        $response->assertJsonCount(1, 'rules');
+    }
+
+    public function test_firewall_rules_returns_502_on_ssh_failure(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $this->mock(SshService::class, function ($mock): void {
+            $mock->shouldReceive('connectToServer')->andReturn(null);
+        });
+
+        $response = $this->actingAs($user)->getJson(route('servers.firewall', $server));
+
+        $response->assertStatus(502);
+    }
+
+    public function test_add_firewall_rule_calls_action(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->once()->andReturn('Rule added');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh): void {
+            $mock->shouldReceive('connectToServer')->andReturn($mockSsh);
+        });
+
+        $response = $this->actingAs($user)->postJson(route('servers.firewall.add', $server), [
+            'port' => 8080,
+            'protocol' => 'tcp',
+            'action' => 'allow',
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('message', 'Rule added.');
+    }
+
+    public function test_add_firewall_rule_validates_port_range(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->postJson(route('servers.firewall.add', $server), [
+            'port' => 99999,
+            'protocol' => 'tcp',
+            'action' => 'allow',
+        ]);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('port');
+    }
+
+    public function test_add_firewall_rule_validates_protocol(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->postJson(route('servers.firewall.add', $server), [
+            'port' => 80,
+            'protocol' => 'icmp',
+            'action' => 'allow',
+        ]);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('protocol');
+    }
+
+    public function test_delete_firewall_rule_calls_action(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->once()->andReturn('Rule deleted');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh): void {
+            $mock->shouldReceive('connectToServer')->andReturn($mockSsh);
+        });
+
+        $response = $this->actingAs($user)->deleteJson(route('servers.firewall.delete', $server), [
+            'number' => 1,
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('message', 'Rule deleted.');
+    }
+
+    public function test_toggle_firewall_calls_action(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->once()->andReturn('Firewall is active');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh): void {
+            $mock->shouldReceive('connectToServer')->andReturn($mockSsh);
+        });
+
+        $response = $this->actingAs($user)->postJson(route('servers.firewall.toggle', $server), [
+            'enable' => true,
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('message', 'Firewall enabled.');
+    }
+
+    public function test_firewall_endpoints_require_authorization(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $this->actingAs($user)->getJson(route('servers.firewall', $otherServer))->assertForbidden();
+        $this->actingAs($user)->postJson(route('servers.firewall.add', $otherServer), [
+            'port' => 80, 'protocol' => 'tcp', 'action' => 'allow',
+        ])->assertForbidden();
+        $this->actingAs($user)->deleteJson(route('servers.firewall.delete', $otherServer), [
+            'number' => 1,
+        ])->assertForbidden();
+        $this->actingAs($user)->postJson(route('servers.firewall.toggle', $otherServer), [
+            'enable' => true,
+        ])->assertForbidden();
+    }
 }

@@ -155,6 +155,10 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('servers/{server}/retry-destroy', [ServerController::class, 'retryDestroy'])->middleware('throttle:5,1')->name('servers.retry-destroy');
     Route::get('servers/{server}/metrics', [ServerController::class, 'metrics'])->name('servers.metrics');
     Route::get('servers/{server}/ssl-certificates', [ServerController::class, 'sslCertificates'])->name('servers.ssl-certificates');
+    Route::get('servers/{server}/firewall', [ServerController::class, 'firewallRules'])->name('servers.firewall');
+    Route::post('servers/{server}/firewall', [ServerController::class, 'addFirewallRule'])->middleware('throttle:10,1')->name('servers.firewall.add');
+    Route::delete('servers/{server}/firewall', [ServerController::class, 'deleteFirewallRule'])->middleware('throttle:10,1')->name('servers.firewall.delete');
+    Route::post('servers/{server}/firewall/toggle', [ServerController::class, 'toggleFirewall'])->middleware('throttle:5,1')->name('servers.firewall.toggle');
 
     // ── Infrastructure (Providers) ──────────────────────────────
     Route::get('providers', [ProviderController::class, 'index'])->name('providers.index');
