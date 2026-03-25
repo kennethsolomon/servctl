@@ -31,4 +31,34 @@ final class ServerFactory extends Factory
             'type' => 'app',
         ];
     }
+
+    public function digitalocean(): static
+    {
+        return $this->state(fn (): array => [
+            'provider' => 'digitalocean',
+            'provider_id' => (string) fake()->randomNumber(9),
+            'region' => 'nyc3',
+            'status' => 'active',
+        ]);
+    }
+
+    public function vultr(): static
+    {
+        return $this->state(fn (): array => [
+            'provider' => 'vultr',
+            'provider_id' => fake()->uuid(),
+            'region' => 'ewr',
+            'status' => 'active',
+        ]);
+    }
+
+    public function hetzner(): static
+    {
+        return $this->state(fn (): array => [
+            'provider' => 'hetzner',
+            'provider_id' => (string) fake()->randomNumber(8),
+            'region' => 'fsn1',
+            'status' => 'active',
+        ]);
+    }
 }

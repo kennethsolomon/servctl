@@ -178,12 +178,95 @@ describe('ServerShow', () => {
     });
 
     describe('delete button', () => {
-        it('keeps delete enabled when server is offline', () => {
-            render(<ServerShow server={makeServer({ status: 'offline' })} />);
+        it('keeps remove enabled when BYOV server is offline', () => {
+            render(
+                <ServerShow
+                    server={makeServer({ status: 'offline', provider: null })}
+                />,
+            );
 
             expect(
-                screen.getByRole('button', { name: /delete/i }),
+                screen.getByRole('button', { name: /remove/i }),
             ).not.toBeDisabled();
+        });
+
+        it('shows Destroy for provider servers', () => {
+            render(
+                <ServerShow
+                    server={makeServer({
+                        status: 'active',
+                        provider: 'digitalocean',
+                    })}
+                />,
+            );
+
+            expect(
+                screen.getByRole('button', { name: /destroy/i }),
+            ).toBeInTheDocument();
+        });
+
+        it('shows Remove for BYOV servers', () => {
+            render(
+                <ServerShow
+                    server={makeServer({ status: 'active', provider: null })}
+                />,
+            );
+
+            expect(
+                screen.getByRole('button', { name: /remove/i }),
+            ).toBeInTheDocument();
+        });
+
+        it('disables destroy button when server is deleting', () => {
+            render(
+                <ServerShow
+                    server={makeServer({
+                        status: 'deleting',
+                        provider: 'digitalocean',
+                    })}
+                />,
+            );
+
+            expect(
+                screen.getByRole('button', { name: /destroy/i }),
+            ).toBeDisabled();
+        });
+    });
+
+    describe('deleting banner', () => {
+        it('shows deleting banner when server status is deleting', () => {
+            render(
+                <ServerShow
+                    server={makeServer({
+                        status: 'deleting',
+                        provider: 'digitalocean',
+                    })}
+                />,
+            );
+
+            expect(
+                screen.getByText(/server is being destroyed/i),
+            ).toBeInTheDocument();
+        });
+    });
+
+    describe('destroy_failed banner', () => {
+        it('shows destroy failed banner with retry button', () => {
+            render(
+                <ServerShow
+                    server={makeServer({
+                        status: 'destroy_failed',
+                        provider: 'digitalocean',
+                    })}
+                />,
+            );
+
+            expect(
+                screen.getByText(/server destruction failed/i),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /retry/i }),
+            ).toBeInTheDocument();
         });
     });
 });

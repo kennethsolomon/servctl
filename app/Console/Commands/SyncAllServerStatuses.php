@@ -18,7 +18,7 @@ final class SyncAllServerStatuses extends Command
     {
         $servers = Server::whereNotNull('provider')
             ->whereNotNull('provider_id')
-            ->whereNotIn('status', ['provisioning', 'failed'])
+            ->whereNotIn('status', ['provisioning', 'failed', 'deleting', 'destroy_failed'])
             ->get();
 
         $synced = 0;

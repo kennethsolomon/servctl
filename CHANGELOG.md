@@ -16,6 +16,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Server reboot** — functional reboot button with confirmation modal sends `sudo reboot` via SSH and immediately marks server offline; throttled at 5 requests/minute with activity logging
 - **Offline status propagation** — when a server is offline, all child resource pages (sites, databases, mail domains, deployments) display a red "Server offline" banner and disable SSH-dependent action buttons; site status dots on the server page computed as offline; delete buttons remain enabled (local DB operations); auto-recovery when server comes back online via scheduled `services:check`
 
+### Added
+
+- **Provider server destroy** — destroy DigitalOcean droplets, Vultr instances, and Hetzner servers directly from the dashboard via provider APIs; background job with retry on failure; `deleting` and `destroy_failed` status banners with retry button
+- **BYOV server detach** — remove BYOV servers from servctl without touching the VPS; optional "clean up server files via SSH" checkbox for full cleanup before removal
+- **Type-to-confirm server deletion** — both provider destroy and BYOV removal require typing the server name to confirm; provider modal includes billing stop warning
+
 ### Fixed
 
 - **Settings delete dialog broken** — replaced broken raw `<Dialog>` on site settings pages with the shared `ConfirmModal` component; delete now correctly sends `confirmed_name` for server-side validation and offers an optional "also delete linked database" checkbox

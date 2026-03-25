@@ -2,6 +2,48 @@
 
 ---
 
+## Phase 26: Provider Server Destroy (2026-03-25)
+
+### Problem
+
+Server deletion exists (`ServerController::destroy()`) but never calls provider APIs to destroy the actual VPS. Provider-managed servers (DO/Vultr/Hetzner) keep running and billing after removal from servctl. BYOV servers have no "just unlink" option — deletion runs SSH cleanup even when the user may want to keep the VPS running.
+
+### Key Decisions
+
+- **Two-phase deletion with detach option (Approach C):** Provider servers get "Destroy server" (API delete + local cleanup). BYOV servers get "Remove from servctl" (DB cleanup only, VPS untouched). Both use type-to-confirm.
+- **Background job for provider API calls:** `DestroyProviderServer` job handles the async API call. Server marked as `deleting` status immediately. Handles timeouts/retries.
+- **Cascade chain:** DeleteSite for each site (existing pattern), delete mail domains (not just nullify), delete databases, then delete server record.
+- **Billing warning:** Provider destroy modal shows explicit warning about VPS destruction and billing stop.
+- **Mail domain handling:** Mail domains currently use `nullOnDelete` — Phase 26 will explicitly delete them during server destroy (with SSH cleanup for mail configs if server is reachable).
+- **No DeleteServer action exists yet** — logic is inline in controller. Extract to `DeleteServer` action.
+- **Server factory needs provider states** — add `digitalocean()`, `vultr()`, `hetzner()` states for testing.
+
+### Chosen Approach: C — Two-Phase with Detach Option
+
+**Provider servers (has provider + provider_id):**
+1. User clicks "Destroy Server" → ConfirmModal (type server name, billing warning)
+2. Controller dispatches `DestroyProviderServer` job, sets status = `deleting`
+3. Job: calls provider API (`DELETE /v2/droplets/{id}`, etc.), then runs `DeleteServer` action for local cleanup
+4. On success: server record deleted. On failure: status = `destroy_failed`, user can retry.
+
+**BYOV servers (no provider):**
+1. User clicks "Remove from servctl" → ConfirmModal (type server name, warning that VPS keeps running)
+2. Option checkbox: "Also clean up server files via SSH" (default unchecked)
+3. If checked: runs DeleteSite for each site (SSH cleanup), then deletes record
+4. If unchecked: just deletes DB records (cascade handles child resources)
+
+**Frontend:**
+- Server show page: delete button in danger zone or settings area
+- Different modal content based on whether server is provider-managed
+- `deleting` status shows spinner/banner on server pages
+- `destroy_failed` shows error with retry button
+
+### Open Questions
+
+- None
+
+---
+
 ## Hotfix: Server Status Not Syncing (2026-03-22)
 
 ### Problem

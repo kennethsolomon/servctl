@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\CheckServiceStatus;
-use App\Actions\DeleteSite;
+use App\Actions\DeleteServer;
 use App\Actions\GenerateSshKeyPair;
 use App\Actions\LogActivity;
 use App\Actions\RebootServer as RebootServerAction;
 use App\Actions\TestServerConnection;
+use App\Http\Requests\DeleteServerRequest;
 use App\Http\Requests\StoreServerRequest;
 use App\Jobs\BootstrapServer;
+use App\Jobs\DestroyProviderServer;
 use App\Models\Server;
 use App\Services\SshService;
 use Illuminate\Http\JsonResponse;
@@ -208,19 +210,36 @@ final class ServerController extends Controller
         ]);
     }
 
-    public function destroy(Server $server): RedirectResponse
+    public function destroy(DeleteServerRequest $request, Server $server, DeleteServer $deleteServer): RedirectResponse
+    {
+        if ($server->provider !== null && $server->provider_id !== null) {
+            $server->update(['status' => 'deleting']);
+
+            DestroyProviderServer::dispatch($server);
+
+            return to_route('servers.index')
+                ->with('flash', ['message' => 'Server destruction initiated. The VPS will be destroyed shortly.']);
+        }
+
+        $cleanupSsh = (bool) $request->validated('cleanup_ssh', false);
+        $deleteServer->execute($server, cleanupSsh: $cleanupSsh);
+
+        return to_route('servers.index')
+            ->with('flash', ['message' => 'Server removed from servctl.']);
+    }
+
+    public function retryDestroy(Server $server): RedirectResponse
     {
         $this->authorize('delete', $server);
 
-        // Clean up all sites on this server via DeleteSite (handles SSH cleanup)
-        $deleteSite = app(DeleteSite::class);
-
-        foreach ($server->sites as $site) {
-            $deleteSite->execute($site, deleteDatabase: true);
+        if ($server->status !== 'destroy_failed') {
+            return back()->with('flash', ['message' => 'Server is not in a failed destruction state.']);
         }
 
-        $server->delete();
+        $server->update(['status' => 'deleting']);
 
-        return to_route('servers.index');
+        DestroyProviderServer::dispatch($server);
+
+        return back()->with('flash', ['message' => 'Retrying server destruction.']);
     }
 }
