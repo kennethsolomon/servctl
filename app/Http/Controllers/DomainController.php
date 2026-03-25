@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Jobs\RequestDomainSslCertificate;
 use App\Models\Project;
 use App\Models\Site;
 use App\Models\SiteDomain;
@@ -58,6 +59,23 @@ final class DomainController extends Controller
         $siteDomain->update($validated);
 
         return back()->with('flash', ['message' => 'Domain updated.']);
+    }
+
+    public function requestSsl(Project $project, Site $site, SiteDomain $siteDomain): RedirectResponse
+    {
+        $this->authorize('update', $site);
+
+        abort_unless($siteDomain->site_id === $site->id, 404);
+
+        if (filter_var($siteDomain->domain, FILTER_VALIDATE_IP) !== false) {
+            return back()->with('flash', ['message' => 'SSL certificates cannot be requested for IP addresses.']);
+        }
+
+        $siteDomain->update(['ssl_status' => 'pending']);
+
+        RequestDomainSslCertificate::dispatch($siteDomain);
+
+        return back()->with('flash', ['message' => 'SSL certificate request initiated.']);
     }
 
     public function destroy(Project $project, Site $site, SiteDomain $siteDomain): RedirectResponse

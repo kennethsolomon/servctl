@@ -8,7 +8,6 @@ use App\Actions\DeleteServer;
 use App\Actions\TestServerConnection;
 use App\Jobs\BootstrapServer;
 use App\Jobs\DestroyProviderServer;
-use App\Models\ProviderCredential;
 use App\Models\Server;
 use App\Models\ServerMetric;
 use App\Models\ServerSshKey;
@@ -827,6 +826,50 @@ final class ServerTest extends TestCase
         ]);
 
         Queue::assertNotPushed(BootstrapServer::class);
+    }
+
+    // ── SSL Certificates ─────────────────────────────────────────
+
+    public function test_ssl_certificates_returns_json(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $mockSsh = Mockery::mock(SSH2::class);
+        $mockSsh->shouldReceive('exec')->once()->andReturn("Found the following certs:\n  Certificate Name: test.com\n    Domains: test.com\n    Expiry Date: 2026-06-25 12:00:00+00:00 (VALID: 89 days)\n");
+        $mockSsh->shouldReceive('disconnect');
+
+        $this->mock(SshService::class, function ($mock) use ($mockSsh): void {
+            $mock->shouldReceive('connectToServer')->andReturn($mockSsh);
+        });
+
+        $response = $this->actingAs($user)->getJson(route('servers.ssl-certificates', $server));
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'certificates');
+        $response->assertJsonPath('certificates.0.domain', 'test.com');
+    }
+
+    public function test_ssl_certificates_returns_502_on_ssh_failure(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+
+        $this->mock(SshService::class, function ($mock): void {
+            $mock->shouldReceive('connectToServer')->andReturn(null);
+        });
+
+        $response = $this->actingAs($user)->getJson(route('servers.ssl-certificates', $server));
+
+        $response->assertStatus(502);
+    }
+
+    public function test_ssl_certificates_requires_authorization(): void
+    {
+        $user = User::factory()->create();
+        $otherServer = Server::factory()->create();
+
+        $this->actingAs($user)->getJson(route('servers.ssl-certificates', $otherServer))->assertForbidden();
     }
 
     // ── Firewall Management ──────────────────────────────────────

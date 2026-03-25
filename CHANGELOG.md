@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **SSL certificate monitoring** — server show page displays all Let's Encrypt certificates with expiry dates and color-coded status badges (green >14 days, amber 7-14 days, red <7 days); data parsed live from `certbot certificates` via SSH
+- **Per-domain SSL requests** — "Request SSL" button on the domains page for individual SiteDomains; dispatches certbot job and tracks status (pending/active/failed) per domain
 - **Server firewall management** — manage UFW rules from the server dashboard; view current rules, add allow/deny rules with port/protocol/source IP, delete rules with confirmation, toggle UFW on/off; preset buttons for HTTP (80), HTTPS (443), SSH (22), MySQL (3306), PostgreSQL (5432), and Redis (6379)
 - **Provider server destroy** — destroy DigitalOcean droplets, Vultr instances, and Hetzner servers directly from the dashboard via provider APIs; background job with retry on failure; `deleting` and `destroy_failed` status banners with retry button
 - **BYOV server detach** — remove BYOV servers from servctl without touching the VPS; optional "clean up server files via SSH" checkbox for full cleanup before removal

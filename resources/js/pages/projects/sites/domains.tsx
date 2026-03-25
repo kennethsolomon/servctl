@@ -1,5 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Lock, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
@@ -288,13 +288,30 @@ export default function ProjectSiteDomains({
                                             </Button>
                                         </TableCell>
                                         <TableCell>
-                                            <Badge
-                                                variant={toSslBadgeVariant(
-                                                    siteDomain.ssl_status,
+                                            <div className="flex items-center gap-2">
+                                                <Badge
+                                                    variant={toSslBadgeVariant(
+                                                        siteDomain.ssl_status,
+                                                    )}
+                                                >
+                                                    {siteDomain.ssl_status}
+                                                </Badge>
+                                                {siteDomain.ssl_status !== 'active' && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="h-6 px-2 text-xs"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                `/projects/${project.id}/sites/${site.id}/domains/${siteDomain.id}/request-ssl`,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Lock className="mr-1 h-3 w-3" />
+                                                        Request SSL
+                                                    </Button>
                                                 )}
-                                            >
-                                                {siteDomain.ssl_status}
-                                            </Badge>
+                                            </div>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <ConfirmModal

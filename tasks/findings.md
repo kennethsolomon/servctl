@@ -2,6 +2,38 @@
 
 ---
 
+## Phase 28: SSL Certificate Management (2026-03-25)
+
+### Problem
+
+Site-level SSL works (certbot + nginx, status tracking, request button), but per-domain SSL has no endpoint, there's no cert expiry visibility, and the server page has no SSL overview.
+
+### Key Decisions
+
+- **Per-domain SSL request endpoint** — extend DomainController with `requestSsl(SiteDomain)` that dispatches a job similar to `RequestSslCertificate` but for a specific SiteDomain. Updates `site_domains.ssl_status`.
+- **Cert expiry monitoring** — new `GetSslCertificates` action that SSH execs `certbot certificates` and parses domain + expiry date. Display on server show page and site pages.
+- **SSL overview card on server show page** — shows all sites with their SSL status, expiry dates, and quick "Request SSL" / "Renew" actions.
+- **No new model** — cert data is transient (parsed from certbot on server), site_domains already has `ssl_status`.
+- **Expiry warning threshold** — amber badge when cert expires within 14 days, red when within 7 days or expired.
+
+### Chosen Approach: Focused gap-fill
+
+**Backend:**
+- `GetSslCertificates` action: SSH exec `certbot certificates`, parse into `[{domain, expiry, days_remaining}]`
+- `RequestDomainSslCertificate` job: like `RequestSslCertificate` but for a SiteDomain record
+- Controller endpoints: `GET /servers/{server}/ssl-certificates` (JSON), `POST /projects/{project}/sites/{site}/domains/{siteDomain}/request-ssl`
+
+**Frontend:**
+- SSL certificates card on server show page with expiry dates and status
+- Per-domain "Request SSL" button on domains page
+- Expiry warning badges (green >14d, amber 7-14d, red <7d)
+
+### Open Questions
+
+- None
+
+---
+
 ## Phase 27: Server Firewall Management (2026-03-25)
 
 ### Problem
