@@ -6,6 +6,43 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Phase 30: Automated Backups Hardening (2026-03-26)
+
+### Goal
+
+Fix three critical backup bugs (orphaned files, restore status, error logging) and add manual backup deletion + download.
+
+### Wave 1 — Fix: File Cleanup + Restore Status + Error Logging (parallel)
+- [ ] 1.1 Fix `RunScheduledBackups::cleanupExpiredBackups()` — before deleting DB records, SSH into the server and `rm` each expired backup file at `/home/backups/{filename}`. Log warning if file not found.
+- [ ] 1.2 Fix `RestoreDatabase` job — update backup status to `completed` on success (add `restored_at` timestamp to track restore). On failure, keep existing `failed` behavior but ensure it's set.
+- [ ] 1.3 Add `error_message` column to `database_backups` — migration. Populate in `BackupDatabase` and `RestoreDatabase` jobs on failure. Display in backup history UI.
+
+### Wave 2 — Manual Backup Deletion + Download (depends on Wave 1)
+- [ ] 2.1 Add `DatabaseController::deleteBackup()` — authorizes via policy, SSHes to server to `rm /home/backups/{filename}`, deletes DB record. Route: `DELETE /projects/{project}/databases/{database}/backups/{backup}`.
+- [ ] 2.2 Add `DatabaseController::downloadBackup()` — authorizes via policy, uses SshService SFTP to stream the `.sql.gz` file as a download response. Route: `GET /projects/{project}/databases/{database}/backups/{backup}/download`.
+- [ ] 2.3 Update backup history UI — add delete button (ConfirmModal) and download button per completed backup. Show error_message for failed backups.
+
+### Wave 3 — Tests
+- [ ] 3.1 Test cleanup deletes files via SSH before DB records
+- [ ] 3.2 Test restore job sets restored_at on success and failed on error
+- [ ] 3.3 Test deleteBackup removes file and DB record, authorization check
+- [ ] 3.4 Test downloadBackup streams file, authorization check
+
+### Verification
+- `./vendor/bin/pest --compact` — all tests pass
+- `vendor/bin/phpstan analyse --memory-limit=512M` — 0 errors
+- `npm run lint:check` — clean
+
+### Acceptance Criteria
+- [ ] Expired backup files deleted from server during scheduled cleanup
+- [ ] Restore job updates status so user knows outcome
+- [ ] Failed backups show error message in UI
+- [ ] Users can delete individual backups (file + record)
+- [ ] Users can download backup .sql.gz files
+- [ ] All new code has tests
+
+---
+
 ## Phase 29: Production Hardening (2026-03-26)
 
 ### Goal

@@ -30,7 +30,7 @@ final class BackupDatabase implements ShouldQueue
         $ssh = $sshService->connectToServer($server, 300);
 
         if (! $ssh) {
-            $this->backup->update(['status' => 'failed']);
+            $this->backup->update(['status' => 'failed', 'error_message' => 'SSH connection failed.']);
 
             return;
         }
@@ -63,8 +63,8 @@ final class BackupDatabase implements ShouldQueue
 
             $user = $database->user;
             $user?->notify(new BackupCompleted($this->backup));
-        } catch (Throwable) {
-            $this->backup->update(['status' => 'failed']);
+        } catch (Throwable $e) {
+            $this->backup->update(['status' => 'failed', 'error_message' => mb_substr($e->getMessage(), 0, 500)]);
         }
     }
 }

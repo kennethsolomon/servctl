@@ -17,12 +17,15 @@ final class DatabaseBackup extends Model
         'filename',
         'size_bytes',
         'status',
+        'error_message',
+        'restored_at',
     ];
 
     protected function casts(): array
     {
         return [
             'size_bytes' => 'integer',
+            'restored_at' => 'datetime',
         ];
     }
 

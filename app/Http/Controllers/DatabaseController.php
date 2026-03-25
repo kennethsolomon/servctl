@@ -230,6 +230,65 @@ final class DatabaseController extends Controller
         return back()->with('flash', ['message' => 'Restore has been queued.']);
     }
 
+    public function deleteBackup(Project $project, Database $database, DatabaseBackup $databaseBackup): RedirectResponse
+    {
+        $this->authorize('update', $database);
+
+        abort_unless($databaseBackup->database_id === $database->id, 404);
+
+        /** @var \App\Models\Server|null $server */
+        $server = $database->server;
+
+        if ($databaseBackup->filename !== null && $server) {
+            $ssh = app(SshService::class)->connectToServer($server, 15);
+
+            if ($ssh) {
+                $safeFilename = escapeshellarg($databaseBackup->filename);
+                $ssh->exec("rm -f /home/backups/{$safeFilename}");
+                $ssh->disconnect();
+            }
+        }
+
+        $databaseBackup->delete();
+
+        return back()->with('flash', ['message' => 'Backup deleted.']);
+    }
+
+    public function downloadBackup(Project $project, Database $database, DatabaseBackup $databaseBackup): \Symfony\Component\HttpFoundation\StreamedResponse|RedirectResponse
+    {
+        $this->authorize('view', $database);
+
+        abort_unless($databaseBackup->database_id === $database->id, 404);
+
+        if ($databaseBackup->status !== 'completed' || $databaseBackup->filename === null) {
+            return back()->with('flash', ['message' => 'Backup is not available for download.']);
+        }
+
+        /** @var \App\Models\Server $dbServer */
+        $dbServer = $database->server;
+        $sftp = app(SshService::class)->connectSftp($dbServer);
+
+        if (! $sftp) {
+            return back()->with('flash', ['message' => 'Could not connect to server.']);
+        }
+
+        $remotePath = "/home/backups/{$databaseBackup->filename}";
+        $content = $sftp->get($remotePath);
+        $sftp->disconnect();
+
+        if ($content === false || $content === '') {
+            return back()->with('flash', ['message' => 'Backup file not found on server.']);
+        }
+
+        $filename = $databaseBackup->filename;
+
+        return response()->streamDownload(function () use ($content): void {
+            echo $content;
+        }, $filename, [
+            'Content-Type' => 'application/gzip',
+        ]);
+    }
+
     public function import(ImportDatabaseRequest $request, Project $project, Database $database): JsonResponse|RedirectResponse
     {
         $this->authorize('update', $database);

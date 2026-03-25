@@ -30,7 +30,7 @@ final class RestoreDatabase implements ShouldQueue
         $ssh = $sshService->connectToServer($server, 300);
 
         if (! $ssh) {
-            $this->backup->update(['status' => 'failed']);
+            $this->backup->update(['status' => 'failed', 'error_message' => 'SSH connection failed.']);
 
             return;
         }
@@ -49,15 +49,25 @@ final class RestoreDatabase implements ShouldQueue
             $safeFilename = escapeshellarg($filename);
 
             if ($database->type === 'mysql') {
-                $ssh->exec("gunzip -c /home/backups/{$safeFilename} | mysql {$safeName}");
+                $output = (string) $ssh->exec("gunzip -c /home/backups/{$safeFilename} | mysql {$safeName} 2>&1");
             } else {
-                $ssh->exec("gunzip -c /home/backups/{$safeFilename} | sudo -u postgres psql {$safeName}");
+                $output = (string) $ssh->exec("gunzip -c /home/backups/{$safeFilename} | sudo -u postgres psql {$safeName} 2>&1");
             }
 
+            $exitCode = $ssh->getExitStatus();
             $ssh->disconnect();
+
+            if ($exitCode !== 0 && $exitCode !== false) {
+                Log::error('Database restore command failed', ['backup_id' => $this->backup->id, 'output' => $output]);
+                $this->backup->update(['status' => 'failed', 'error_message' => mb_substr($output, 0, 500)]);
+
+                return;
+            }
+
+            $this->backup->update(['restored_at' => now()]);
         } catch (Throwable $e) {
             Log::error('Database restore failed', ['backup_id' => $this->backup->id, 'error' => $e->getMessage()]);
-            $this->backup->update(['status' => 'failed']);
+            $this->backup->update(['status' => 'failed', 'error_message' => mb_substr($e->getMessage(), 0, 500)]);
         }
     }
 }
