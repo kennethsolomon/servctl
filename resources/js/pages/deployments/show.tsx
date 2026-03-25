@@ -1,13 +1,16 @@
 import { Head, router, usePoll } from '@inertiajs/react';
-import { Loader2, RotateCcw } from 'lucide-react';
+import { Loader2, RotateCcw, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
+import { DeployPhaseProgress } from '@/components/deploy-phase-progress';
+import { DeployResultCard } from '@/components/deploy-result-card';
 import { DiagnosticCard } from '@/components/diagnostic-card';
 import type { DiagnosticResult } from '@/components/diagnostic-card';
 import { HealthCheckBanner } from '@/components/health-check-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WsDisconnectBanner } from '@/components/ws-disconnect-banner';
 import { useEcho } from '@/hooks/use-echo';
 import AppLayout from '@/layouts/app-layout';
@@ -42,6 +45,7 @@ type DeployLogEvent = {
     deployment_id: number;
     log_line: string;
     status: string;
+    phase?: string | null;
 };
 
 const statusVariantMap: Record<string, 'active' | 'failed' | 'pending'> = {
@@ -77,7 +81,12 @@ export default function DeploymentShow({
     const [streamedLines, setStreamedLines] = useState<string[]>([]);
     const [currentStatus, setCurrentStatus] = useState(deployment.status);
     const [elapsed, setElapsed] = useState(0);
+    const [currentPhase, setCurrentPhase] = useState<string | null>(null);
+    const [phaseStatuses, setPhaseStatuses] = useState<
+        Partial<Record<string, 'done' | 'failed'>>
+    >({});
     const terminalRef = useRef<HTMLDivElement>(null);
+    const currentPhaseRef = useRef<string | null>(null);
     const isServerOffline = site.server.status === 'offline';
 
     // Sync deployment prop changes (from usePoll / router.reload) into local state
@@ -126,6 +135,31 @@ export default function DeploymentShow({
         channel.listen(
             '.App\\Events\\DeployLogUpdated',
             (event: DeployLogEvent) => {
+                // Track phase transitions
+                if (event.phase) {
+                    if (currentPhaseRef.current) {
+                        setPhaseStatuses((prev) => ({
+                            ...prev,
+                            [currentPhaseRef.current!]: 'done',
+                        }));
+                    }
+
+                    currentPhaseRef.current = event.phase;
+                    setCurrentPhase(event.phase);
+                }
+
+                if (event.status === 'success' || event.status === 'failed') {
+                    if (currentPhaseRef.current) {
+                        setPhaseStatuses((prev) => ({
+                            ...prev,
+                            [currentPhaseRef.current!]:
+                                event.status === 'success' ? 'done' : 'failed',
+                        }));
+                        currentPhaseRef.current = null;
+                        setCurrentPhase(null);
+                    }
+                }
+
                 if (event.log_line) {
                     setStreamedLines((prev) => [...prev, event.log_line]);
                 }
@@ -248,103 +282,144 @@ export default function DeploymentShow({
                     </div>
                 </div>
 
-                {isStreaming ? (
-                    <div
-                        ref={terminalRef}
-                        className="max-h-[600px] overflow-y-auto rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed"
-                    >
-                        {streamedLines.length === 0 ? (
-                            <div className="flex items-center justify-center gap-3 py-4">
-                                <Loader2 className="h-5 w-5 animate-spin text-yellow-500" />
-                                <span className="text-muted-foreground">
-                                    Waiting for deploy output...
-                                </span>
-                            </div>
-                        ) : (
-                            streamedLines.map((line, index) => (
-                                <div key={index}>
-                                    {line.startsWith('$ ') ? (
-                                        <span className="text-[#22c55e]">
-                                            {line}
-                                        </span>
-                                    ) : (
-                                        <span className="text-muted-foreground">
-                                            {line}
-                                        </span>
-                                    )}
+                <Tabs defaultValue="overview">
+                    <TabsList>
+                        <TabsTrigger value="overview">Overview</TabsTrigger>
+                        <TabsTrigger value="logs">Logs</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="overview" className="space-y-4">
+                        {isStreaming && (
+                            <DeployPhaseProgress
+                                currentPhase={currentPhase}
+                                phaseStatuses={phaseStatuses}
+                            />
+                        )}
+
+                        {!isStreaming &&
+                            (currentStatus === 'success' ||
+                                currentStatus === 'failed') && (
+                                <DeployResultCard
+                                    status={
+                                        currentStatus as 'success' | 'failed'
+                                    }
+                                    siteUrl={site.url}
+                                    commitHash={deployment.commit_hash}
+                                    duration={deployment.duration ?? 0}
+                                    healthStatus={null}
+                                />
+                            )}
+
+                        {/* Health check banner */}
+                        {(currentStatus === 'success' ||
+                            currentStatus === 'failed') &&
+                            deployment.diagnostics &&
+                            deployment.diagnostics.length > 0 && (
+                                <div className="space-y-3">
+                                    <HealthCheckBanner
+                                        healthy={false}
+                                        diagnostic={deployment.diagnostics[0]}
+                                        siteUrl={site.url}
+                                    />
                                 </div>
-                            ))
-                        )}
-                        {currentStatus === 'running' && (
-                            <div className="mt-2 flex items-center gap-2">
-                                <Loader2 className="h-3 w-3 animate-spin text-blue-400" />
-                                <span className="text-xs text-blue-400">
-                                    Deploying...
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                ) : (
-                    <div className="rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed">
-                        {logLines.map((line, index) => (
-                            <div key={index}>
-                                {line.startsWith('$ ') ? (
-                                    <span className="text-[#22c55e]">
-                                        {line}
-                                    </span>
+                            )}
+
+                        {currentStatus === 'success' &&
+                            (!deployment.diagnostics ||
+                                deployment.diagnostics.length === 0) && (
+                                <HealthCheckBanner
+                                    healthy={true}
+                                    url={site.url}
+                                />
+                            )}
+
+                        {/* Diagnostic cards */}
+                        {deployment.diagnostics &&
+                            deployment.diagnostics.length > 0 && (
+                                <div className="space-y-3">
+                                    <h3 className="text-sm font-medium">
+                                        Diagnostics
+                                    </h3>
+                                    {deployment.diagnostics.map((d) => (
+                                        <DiagnosticCard
+                                            key={d.title}
+                                            diagnostic={d}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                    </TabsContent>
+
+                    <TabsContent value="logs">
+                        {isStreaming ? (
+                            <div
+                                ref={terminalRef}
+                                className="max-h-[600px] overflow-y-auto rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed"
+                            >
+                                {streamedLines.length === 0 ? (
+                                    <div className="flex items-center justify-center gap-3 py-4">
+                                        <Loader2 className="h-5 w-5 animate-spin text-yellow-500" />
+                                        <span className="text-muted-foreground">
+                                            Waiting for deploy output...
+                                        </span>
+                                    </div>
                                 ) : (
-                                    <span className="text-muted-foreground">
-                                        {line}
-                                    </span>
+                                    streamedLines.map((line, index) => (
+                                        <div key={index}>
+                                            {line.startsWith('$ ') ? (
+                                                <span className="text-[#22c55e]">
+                                                    {line}
+                                                </span>
+                                            ) : (
+                                                <span className="text-muted-foreground">
+                                                    {line}
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))
+                                )}
+                                {currentStatus === 'running' && (
+                                    <div className="mt-2 flex items-center gap-2">
+                                        <Loader2 className="h-3 w-3 animate-spin text-blue-400" />
+                                        <span className="text-xs text-blue-400">
+                                            Deploying...
+                                        </span>
+                                    </div>
                                 )}
                             </div>
-                        ))}
-                        {currentStatus === 'success' && (
-                            <Card className="mt-4 border-0 bg-transparent shadow-none">
-                                <CardContent className="p-0">
-                                    <span className="text-[#22c55e]">
-                                        Deploy complete.
-                                    </span>
-                                </CardContent>
-                            </Card>
-                        )}
-                        {currentStatus === 'failed' && (
-                            <div className="mt-4 text-red-500">
-                                Deploy failed.
+                        ) : (
+                            <div className="rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed">
+                                {logLines.map((line, index) => (
+                                    <div key={index}>
+                                        {line.startsWith('$ ') ? (
+                                            <span className="text-[#22c55e]">
+                                                {line}
+                                            </span>
+                                        ) : (
+                                            <span className="text-muted-foreground">
+                                                {line}
+                                            </span>
+                                        )}
+                                    </div>
+                                ))}
+                                {currentStatus === 'success' && (
+                                    <Card className="mt-4 border-0 bg-transparent shadow-none">
+                                        <CardContent className="p-0">
+                                            <span className="text-[#22c55e]">
+                                                Deploy complete.
+                                            </span>
+                                        </CardContent>
+                                    </Card>
+                                )}
+                                {currentStatus === 'failed' && (
+                                    <div className="mt-4 text-red-500">
+                                        Deploy failed.
+                                    </div>
+                                )}
                             </div>
                         )}
-                    </div>
-                )}
-
-                {/* Health check banner */}
-                {(currentStatus === 'success' || currentStatus === 'failed') &&
-                    deployment.diagnostics &&
-                    deployment.diagnostics.length > 0 && (
-                        <div className="space-y-3">
-                            <HealthCheckBanner
-                                healthy={false}
-                                diagnostic={deployment.diagnostics[0]}
-                                siteUrl={site.url}
-                            />
-                        </div>
-                    )}
-
-                {currentStatus === 'success' &&
-                    (!deployment.diagnostics ||
-                        deployment.diagnostics.length === 0) && (
-                        <HealthCheckBanner healthy={true} url={site.url} />
-                    )}
-
-                {/* Diagnostic cards */}
-                {deployment.diagnostics &&
-                    deployment.diagnostics.length > 0 && (
-                        <div className="space-y-3">
-                            <h3 className="text-sm font-medium">Diagnostics</h3>
-                            {deployment.diagnostics.map((d) => (
-                                <DiagnosticCard key={d.title} diagnostic={d} />
-                            ))}
-                        </div>
-                    )}
+                    </TabsContent>
+                </Tabs>
             </div>
         </AppLayout>
     );

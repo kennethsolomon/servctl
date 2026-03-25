@@ -62,7 +62,9 @@ export default function PlanPage({ project, plan, source }: Props) {
         type: plan.siteType,
         source_type: source.type,
         template_slug: source.template_slug ?? '',
-        source_provider_id: source.source_provider_id ? String(source.source_provider_id) : '',
+        source_provider_id: source.source_provider_id
+            ? String(source.source_provider_id)
+            : '',
         repository: source.repository ?? '',
         branch: source.branch ?? 'main',
         env_vars: {} as Record<string, string>,

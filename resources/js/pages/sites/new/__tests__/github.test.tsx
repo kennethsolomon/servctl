@@ -93,9 +93,7 @@ describe('GithubPage — no provider connected', () => {
             />,
         );
 
-        expect(
-            screen.getByText(/connect.*github/i),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/connect.*github/i)).toBeInTheDocument();
     });
 
     it('does not show repo picker when no providers', () => {
@@ -107,9 +105,7 @@ describe('GithubPage — no provider connected', () => {
             />,
         );
 
-        expect(
-            screen.queryByText(/repository url/i),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByText(/repository url/i)).not.toBeInTheDocument();
     });
 
     it('does not fetch repos when no providers', () => {
@@ -224,7 +220,9 @@ describe('GithubPage — provider connected', () => {
 
     it('submit button is disabled when no repository is selected', () => {
         mockUseForm.mockReturnValue(
-            makeFormState({ data: { ...makeFormState().data, repository: '' } }),
+            makeFormState({
+                data: { ...makeFormState().data, repository: '' },
+            }),
         );
 
         render(
@@ -333,18 +331,12 @@ describe('GithubPage — provider connected', () => {
         const domainInput = screen.getByPlaceholderText('myapp.com');
         await user.type(domainInput, 'test.com');
 
-        expect(mockSetData).toHaveBeenCalledWith(
-            'domain',
-            expect.any(String),
-        );
+        expect(mockSetData).toHaveBeenCalledWith('domain', expect.any(String));
     });
 
     it('shows error state when repository fetch fails', async () => {
         const user = userEvent.setup();
-        vi.stubGlobal(
-            'fetch',
-            vi.fn().mockResolvedValue({ ok: false }),
-        );
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
 
         render(
             <GithubPage
@@ -376,7 +368,8 @@ describe('GithubPage — provider connected', () => {
 
         vi.stubGlobal(
             'fetch',
-            vi.fn()
+            vi
+                .fn()
                 .mockResolvedValueOnce({
                     ok: true,
                     json: async () => [
@@ -443,7 +436,8 @@ describe('GithubPage — provider connected', () => {
 
         vi.stubGlobal(
             'fetch',
-            vi.fn()
+            vi
+                .fn()
                 .mockResolvedValueOnce({
                     ok: true,
                     json: async () => [
@@ -521,7 +515,8 @@ describe('GithubPage — provider connected', () => {
 
         vi.stubGlobal(
             'fetch',
-            vi.fn()
+            vi
+                .fn()
                 .mockResolvedValueOnce({
                     ok: true,
                     json: async () => [

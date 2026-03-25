@@ -422,6 +422,51 @@ Replace `h-2 w-2 rounded-full bg-green-500` pattern with 3-layer structure:
 
 ---
 
+## Phase 25: Guided Deploy UI (2026-03-25)
+
+### Problem
+
+The deployment detail page shows a raw streaming terminal log as the primary experience. Users (especially non-technical ones) have no sense of progress, no clear "it worked" moment, and no contextual help when something fails. Additional friction points: deploy button has no loading state, list/site pages are static while a deploy runs.
+
+### Key Discoveries
+
+**Backend:**
+- `DeploySite` job has 19 sequential steps, cleanly grouped into 7 logical phases
+- `DeployLogUpdated` event broadcasts `{deployment_id, log_line, status}` on private channel `deployment.{id}`
+- Diagnostic pattern matching already exists (`DiagnoseDeployment`) — produces structured `{title, description, suggestion, steps}`
+- Health check (`CheckSiteHealth`) runs post-deploy and stores result in `deployment.diagnostics`
+
+**Frontend (current):**
+- Dual-layer real-time: WebSocket (instant) + 3s polling fallback
+- Detail page has streaming terminal, status badge, duration timer, health check banner, diagnostic cards
+- List/site pages are completely static — no live updates
+- Deploy button has no loading state
+
+### Chosen Approach: Approach C Hybrid
+
+**Overview tab** (new default): 7 phase progress cards + post-deploy result card + diagnostic cards
+**Logs tab** (preserved): existing raw streaming terminal, 100% unchanged
+**Phase detection**: add `phase` field to `DeployLogUpdated` event — minimal backend change
+**Active deploy badge**: derive from existing `deployments` prop on site show pages — no extra backend query
+
+### Key Decisions
+
+| Decision | Choice | Reason |
+|----------|--------|--------|
+| Phase detection | Broadcast `phase` field in event | More reliable than log string parsing |
+| Raw log | Preserved in Logs tab | Power users need it; no functionality lost |
+| Phase timing | Client-side from WebSocket arrival | Sufficient for UX; avoids server clock sync |
+| Active deploy badge | Filter existing deployments prop | No extra N+1 query needed |
+| Pre-deploy checklist | Deferred to later | Out of scope for this phase |
+| Deploy cancellation | Deferred to later | Out of scope for this phase |
+
+### Open Questions
+
+- Confirm shadcn `Tabs` is installed (verify before implementation)
+- Confirm `/deployments/{id}` legacy route is still in active use (if not, skip updating it)
+
+---
+
 ## Phase 17: Delete Site + Reusable Confirm Modal (2026-03-16)
 
 ### Problem

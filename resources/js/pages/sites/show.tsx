@@ -6,6 +6,7 @@ import {
     Clock,
     GitBranch,
     Globe,
+    Loader2,
     Lock,
     Play,
     Rocket,
@@ -20,6 +21,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
+import LoadingButton from '@/components/loading-button';
 import type { Status as DotStatus } from '@/components/status-dot';
 import { StatusDot } from '@/components/status-dot';
 import { Badge } from '@/components/ui/badge';
@@ -155,10 +157,14 @@ export default function SiteShow({
     });
 
     const [deleteDatabase, setDeleteDatabase] = useState(false);
+    const [isDeploying, setIsDeploying] = useState(false);
 
     const hasCustomDomain = site.domain && !isIpAddress(site.domain);
     const siteLabel = hasCustomDomain ? site.domain : `${site.server.ip} (IP)`;
     const isServerOffline = site.server.status === 'offline';
+    const activeDeployment = site.deployments.find(
+        (d) => d.status === 'pending' || d.status === 'running',
+    );
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Sites', href: '/sites' },
@@ -166,7 +172,10 @@ export default function SiteShow({
     ];
 
     function handleDeploy() {
-        router.post(`/sites/${site.id}/deploy`);
+        setIsDeploying(true);
+        router.post(`/sites/${site.id}/deploy`, {}, {
+            onFinish: () => setIsDeploying(false),
+        });
     }
 
     function handleRepoSubmit(e: FormEvent) {
@@ -267,15 +276,17 @@ export default function SiteShow({
                                     Provision
                                 </Button>
                             )}
-                            <Button
+                            <LoadingButton
                                 variant="outline"
                                 size="sm"
+                                loading={isDeploying}
+                                loadingText="Deploying..."
                                 disabled={isServerOffline}
                                 onClick={handleDeploy}
                             >
                                 <Rocket className="mr-2 h-4 w-4" />
                                 Deploy Now
-                            </Button>
+                            </LoadingButton>
                         </div>
                     </div>
                 </div>
@@ -286,10 +297,32 @@ export default function SiteShow({
                     </div>
                 )}
 
+                {activeDeployment && (
+                    <div className="flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-400">
+                        <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin" />
+                        <span>
+                            Deploy in progress
+                            {activeDeployment.branch
+                                ? ` — ${activeDeployment.branch}`
+                                : ''}
+                            {activeDeployment.commit_hash
+                                ? ` (${activeDeployment.commit_hash.slice(0, 7)})`
+                                : ''}
+                        </span>
+                        <a
+                            href={`/sites/${site.id}/deployments/${activeDeployment.id}`}
+                            className="ml-auto text-amber-300 underline hover:text-amber-200"
+                        >
+                            View →
+                        </a>
+                    </div>
+                )}
+
                 {isServerOffline && (
                     <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
                         <WifiOff className="h-4 w-4 shrink-0" />
-                        Server is offline — actions that require SSH are disabled.
+                        Server is offline — actions that require SSH are
+                        disabled.
                     </div>
                 )}
 
@@ -491,10 +524,15 @@ export default function SiteShow({
                             </div>
                             {site.repository && (
                                 <div className="pt-2">
-                                    <Button size="sm" onClick={handleDeploy}>
+                                    <LoadingButton
+                                        size="sm"
+                                        loading={isDeploying}
+                                        loadingText="Deploying..."
+                                        onClick={handleDeploy}
+                                    >
                                         <Rocket className="mr-2 h-4 w-4" />
                                         Deploy Now
-                                    </Button>
+                                    </LoadingButton>
                                 </div>
                             )}
                         </CardContent>

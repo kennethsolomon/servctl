@@ -77,7 +77,9 @@ function resolveResourceStatus(
     serverStatus: string | undefined,
     resourceStatus: string,
 ): Status {
-    if (serverStatus === 'offline') return 'offline';
+    if (serverStatus === 'offline') {
+        return 'offline';
+    }
 
     return (
         validStatuses.has(resourceStatus) ? resourceStatus : 'inactive'
@@ -244,19 +246,19 @@ export default function ProjectShow({
                                                 )}
                                             />
                                         </TableCell>
-                                            <TableCell className="font-medium">
-                                                {site.url}
-                                            </TableCell>
-                                            <TableCell className="font-mono text-muted-foreground">
-                                                {site.server.name}
-                                            </TableCell>
-                                            <TableCell className="text-muted-foreground">
-                                                {site.type}
-                                            </TableCell>
-                                            <TableCell className="font-mono text-muted-foreground">
-                                                {site.branch ?? '-'}
-                                            </TableCell>
-                                        </TableRow>
+                                        <TableCell className="font-medium">
+                                            {site.url}
+                                        </TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">
+                                            {site.server.name}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {site.type}
+                                        </TableCell>
+                                        <TableCell className="font-mono text-muted-foreground">
+                                            {site.branch ?? '-'}
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
@@ -375,29 +377,27 @@ export default function ProjectShow({
                                                 db.status,
                                             )}
                                         />
-                                            <div className="min-w-0 flex-1">
-                                                <p className="font-mono text-sm font-medium">
-                                                    {db.name}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {db.type} on{' '}
-                                                    {db.server.name}
-                                                    {db.linked_site && (
-                                                        <>
-                                                            {' '}
-                                                            &middot; linked to{' '}
-                                                            <span className="text-blue-400">
-                                                                {
-                                                                    db
-                                                                        .linked_site
-                                                                        .domain
-                                                                }
-                                                            </span>
-                                                        </>
-                                                    )}
-                                                </p>
-                                            </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-mono text-sm font-medium">
+                                                {db.name}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {db.type} on {db.server.name}
+                                                {db.linked_site && (
+                                                    <>
+                                                        {' '}
+                                                        &middot; linked to{' '}
+                                                        <span className="text-blue-400">
+                                                            {
+                                                                db.linked_site
+                                                                    .domain
+                                                            }
+                                                        </span>
+                                                    </>
+                                                )}
+                                            </p>
                                         </div>
+                                    </div>
                                 ))
                             )}
                         </CardContent>

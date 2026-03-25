@@ -104,9 +104,7 @@ describe('ServerShow', () => {
             const user = userEvent.setup();
             render(<ServerShow server={makeServer({ status: 'active' })} />);
 
-            await user.click(
-                screen.getByRole('button', { name: /reboot/i }),
-            );
+            await user.click(screen.getByRole('button', { name: /reboot/i }));
 
             expect(
                 screen.getByText(/this will immediately reboot the server/i),
@@ -136,20 +134,14 @@ describe('ServerShow', () => {
         it('shows offline banner when server is offline', () => {
             render(<ServerShow server={makeServer({ status: 'offline' })} />);
 
-            expect(
-                screen.getByText(
-                    /server is offline/i,
-                ),
-            ).toBeInTheDocument();
+            expect(screen.getByText(/server is offline/i)).toBeInTheDocument();
         });
 
         it('does not show offline banner when server is active', () => {
             render(<ServerShow server={makeServer({ status: 'active' })} />);
 
             expect(
-                screen.queryByText(
-                    /server is offline/i,
-                ),
+                screen.queryByText(/server is offline/i),
             ).not.toBeInTheDocument();
         });
     });

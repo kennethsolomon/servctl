@@ -2,9 +2,12 @@ import { Head, router, usePoll } from '@inertiajs/react';
 import { Loader2, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
+import { DeployPhaseProgress } from '@/components/deploy-phase-progress';
+import { DeployResultCard } from '@/components/deploy-result-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WsDisconnectBanner } from '@/components/ws-disconnect-banner';
 import { useEcho } from '@/hooks/use-echo';
 import AppLayout from '@/layouts/app-layout';
@@ -18,6 +21,7 @@ type Project = {
 type Site = {
     id: number;
     domain: string;
+    url: string;
     server: {
         id: number;
         name: string;
@@ -39,6 +43,7 @@ type DeployLogEvent = {
     deployment_id: number;
     log_line: string;
     status: string;
+    phase?: string | null;
 };
 
 const statusVariantMap: Record<string, 'active' | 'failed' | 'pending'> = {
@@ -76,7 +81,12 @@ export default function DeploymentShow({
     const [streamedLines, setStreamedLines] = useState<string[]>([]);
     const [currentStatus, setCurrentStatus] = useState(deployment.status);
     const [elapsed, setElapsed] = useState(0);
+    const [currentPhase, setCurrentPhase] = useState<string | null>(null);
+    const [phaseStatuses, setPhaseStatuses] = useState<
+        Partial<Record<string, 'done' | 'failed'>>
+    >({});
     const terminalRef = useRef<HTMLDivElement>(null);
+    const currentPhaseRef = useRef<string | null>(null);
 
     // Sync deployment prop changes (from usePoll / router.reload) into local state
     /* eslint-disable react-hooks/set-state-in-effect -- syncing Inertia props to local state is intentional */
@@ -128,6 +138,31 @@ export default function DeploymentShow({
         channel.listen(
             '.App\\Events\\DeployLogUpdated',
             (event: DeployLogEvent) => {
+                // Track phase transitions
+                if (event.phase) {
+                    if (currentPhaseRef.current) {
+                        setPhaseStatuses((prev) => ({
+                            ...prev,
+                            [currentPhaseRef.current!]: 'done',
+                        }));
+                    }
+
+                    currentPhaseRef.current = event.phase;
+                    setCurrentPhase(event.phase);
+                }
+
+                if (event.status === 'success' || event.status === 'failed') {
+                    if (currentPhaseRef.current) {
+                        setPhaseStatuses((prev) => ({
+                            ...prev,
+                            [currentPhaseRef.current!]:
+                                event.status === 'success' ? 'done' : 'failed',
+                        }));
+                        currentPhaseRef.current = null;
+                        setCurrentPhase(null);
+                    }
+                }
+
                 if (event.log_line) {
                     setStreamedLines((prev) => [...prev, event.log_line]);
                 }
@@ -239,73 +274,106 @@ export default function DeploymentShow({
                     </div>
                 </div>
 
-                {isStreaming ? (
-                    <div
-                        ref={terminalRef}
-                        className="max-h-[600px] overflow-y-auto rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed"
+                <Tabs defaultValue="overview" className="flex-1">
+                    <TabsList className="mb-4">
+                        <TabsTrigger value="overview">Overview</TabsTrigger>
+                        <TabsTrigger value="logs">Logs</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent
+                        value="overview"
+                        className="flex flex-col gap-4"
                     >
-                        {streamedLines.length === 0 ? (
-                            <div className="flex items-center justify-center gap-3 py-4">
-                                <Loader2 className="h-5 w-5 animate-spin text-yellow-500" />
-                                <span className="text-muted-foreground">
-                                    Waiting for deploy output...
-                                </span>
-                            </div>
-                        ) : (
-                            streamedLines.map((line, index) => (
-                                <div key={index}>
-                                    {line.startsWith('$ ') ? (
-                                        <span className="text-[#22c55e]">
-                                            {line}
-                                        </span>
-                                    ) : (
+                        {(currentStatus === 'pending' ||
+                            currentStatus === 'running') && (
+                            <DeployPhaseProgress
+                                currentPhase={currentPhase}
+                                phaseStatuses={phaseStatuses}
+                            />
+                        )}
+
+                        {(currentStatus === 'success' ||
+                            currentStatus === 'failed') && (
+                            <DeployResultCard
+                                status={currentStatus as 'success' | 'failed'}
+                                siteUrl={site.url}
+                                commitHash={deployment.commit_hash}
+                                duration={deployment.duration ?? 0}
+                                healthStatus={null}
+                            />
+                        )}
+                    </TabsContent>
+
+                    <TabsContent value="logs">
+                        {isStreaming ? (
+                            <div
+                                ref={terminalRef}
+                                className="max-h-[600px] overflow-y-auto rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed"
+                            >
+                                {streamedLines.length === 0 ? (
+                                    <div className="flex items-center justify-center gap-3 py-4">
+                                        <Loader2 className="h-5 w-5 animate-spin text-yellow-500" />
                                         <span className="text-muted-foreground">
-                                            {line}
+                                            Waiting for deploy output...
                                         </span>
-                                    )}
-                                </div>
-                            ))
-                        )}
-                        {currentStatus === 'running' && (
-                            <div className="mt-2 flex items-center gap-2">
-                                <Loader2 className="h-3 w-3 animate-spin text-blue-400" />
-                                <span className="text-xs text-blue-400">
-                                    Deploying...
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                ) : (
-                    <div className="rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed">
-                        {logLines.map((line, index) => (
-                            <div key={index}>
-                                {line.startsWith('$ ') ? (
-                                    <span className="text-[#22c55e]">
-                                        {line}
-                                    </span>
+                                    </div>
                                 ) : (
-                                    <span className="text-muted-foreground">
-                                        {line}
-                                    </span>
+                                    streamedLines.map((line, index) => (
+                                        <div key={index}>
+                                            {line.startsWith('$ ') ? (
+                                                <span className="text-[#22c55e]">
+                                                    {line}
+                                                </span>
+                                            ) : (
+                                                <span className="text-muted-foreground">
+                                                    {line}
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))
+                                )}
+                                {currentStatus === 'running' && (
+                                    <div className="mt-2 flex items-center gap-2">
+                                        <Loader2 className="h-3 w-3 animate-spin text-blue-400" />
+                                        <span className="text-xs text-blue-400">
+                                            Deploying...
+                                        </span>
+                                    </div>
                                 )}
                             </div>
-                        ))}
-                        {currentStatus === 'success' && (
-                            <Card className="mt-4 border-0 bg-transparent shadow-none">
-                                <CardContent className="p-0">
-                                    <span className="text-[#22c55e]">
-                                        Deploy complete.
-                                    </span>
-                                </CardContent>
-                            </Card>
-                        )}
-                        {currentStatus === 'failed' && (
-                            <div className="mt-4 text-red-500">
-                                Deploy failed.
+                        ) : (
+                            <div className="rounded-lg bg-[#000] p-5 font-mono text-xs leading-relaxed">
+                                {logLines.map((line, index) => (
+                                    <div key={index}>
+                                        {line.startsWith('$ ') ? (
+                                            <span className="text-[#22c55e]">
+                                                {line}
+                                            </span>
+                                        ) : (
+                                            <span className="text-muted-foreground">
+                                                {line}
+                                            </span>
+                                        )}
+                                    </div>
+                                ))}
+                                {currentStatus === 'success' && (
+                                    <Card className="mt-4 border-0 bg-transparent shadow-none">
+                                        <CardContent className="p-0">
+                                            <span className="text-[#22c55e]">
+                                                Deploy complete.
+                                            </span>
+                                        </CardContent>
+                                    </Card>
+                                )}
+                                {currentStatus === 'failed' && (
+                                    <div className="mt-4 text-red-500">
+                                        Deploy failed.
+                                    </div>
+                                )}
                             </div>
                         )}
-                    </div>
-                )}
+                    </TabsContent>
+                </Tabs>
             </div>
         </AppLayout>
     );

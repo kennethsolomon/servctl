@@ -6,6 +6,86 @@ Build the v1 control plane for servctl: a self-managed SaaS platform where users
 
 ---
 
+## Phase 25: Guided Deploy UI (2026-03-25)
+
+### Goal
+Transform the deployment detail page from a raw log terminal into a guided, phase-progress experience. Users see clear visual progress through 7 deploy phases on an Overview tab, with the raw streaming log preserved in a Logs tab. Also fixes deploy button responsiveness and adds an in-progress indicator on site pages.
+
+### Requirements (from brainstorm — Approach C hybrid)
+- Deploy button: loading state + spinner while POST is in-flight before redirect
+- Deployment detail: two tabs — Overview (new) and Logs (existing, unchanged)
+- Overview tab: phase progress cards (7 phases), post-deploy summary card, diagnostic cards
+- Logs tab: raw streaming terminal (current experience, 100% preserved)
+- Site show page: "deploy in progress" badge linking to active deployment
+- Phase detection via `phase` field on `DeployLogUpdated` broadcast event (minimal backend change)
+
+### Phase Map (7 phases broadcast from DeploySite)
+1. `clone` — git clone, commit hash capture
+2. `runtimes` — PHP/Node detection + installation
+3. `build` — composer install, npm ci/install, npm run build
+4. `activate` — symlink swap, permissions fix
+5. `migrate` — artisan migrate, seed, storage:link, config:cache, APP_KEY
+6. `services` — queue worker, scheduler, Reverb, Redis auto-detection
+7. `health` — HTTP health check, final success/fail
+
+### Wave 1 — Backend: Phase Broadcasting (no frontend dependencies)
+- [x] 1.1 Add nullable `phase` string property to `app/Events/DeployLogUpdated.php` — include it in `broadcastWith()` array
+- [x] 1.2 Update `broadcastLog(string $line, string $status, ?string $phase = null)` signature in `app/Jobs/DeploySite.php`
+- [x] 1.3 Add phase broadcast calls at each of the 7 phase boundaries in `DeploySite::handle()` — broadcast a blank/header log line with the phase name at phase start (e.g., `$this->broadcastLog('', 'running', 'clone')`)
+
+### Wave 2 — Frontend: New Components (parallel with Wave 1)
+- [x] 2.1 Create `resources/js/components/deploy-phase-progress.tsx` — accepts `phases: DeployPhase[]` and `currentPhase: string | null`. Renders 7 phase cards in a vertical list. Each card: Lucide icon, phase label, status badge (waiting/running/done/failed), elapsed time for active/done phases. Running phase has a pulsing ring on its icon. Uses existing design tokens.
+- [x] 2.2 Create `resources/js/components/deploy-result-card.tsx` — shown post-deploy. Success variant: green checkmark, "Deploy successful", site URL (clickable), commit hash (7 chars), duration, health status. Failed variant: red X, "Deploy failed", diagnostic summary, link to full diagnostics below.
+
+### Wave 3 — Frontend: Deployment Detail Pages (depends on Wave 1 + 2)
+- [x] 3.1 Update `resources/js/pages/projects/deployments/show.tsx`:
+  - Add `Tabs` / `TabsList` / `TabsContent` (shadcn) wrapping the existing content
+  - **Overview tab** (default): `<DeployPhaseProgress>` + post-deploy `<DeployResultCard>` + existing `<DiagnosticCard>` + existing `<HealthCheckBanner>`
+  - **Logs tab**: existing streaming terminal block, 100% unchanged
+  - Wire `phase` from incoming WebSocket events to `DeployPhaseProgress` — track `currentPhase` and `phaseTimings` (Record<phase, {startedAt, completedAt}>) in state
+  - Auto-switch to Logs tab if user manually clicked it — do not force-switch on phase change
+- [x] 3.2 Update `resources/js/pages/deployments/show.tsx` (legacy path) — identical tabs treatment as 3.1
+- [x] 3.3 Update deploy buttons on `resources/js/pages/projects/sites/show.tsx` and `resources/js/pages/sites/show.tsx`:
+  - Wrap deploy `router.post()` call in local `isDeploying` state
+  - Disable button + show `<Loader2 className="animate-spin" />` while `isDeploying` is true
+  - Reset on navigation away (Inertia handles this)
+
+### Wave 4 — Frontend: Active Deploy Badge on Site Pages (depends on Wave 3 deploy button changes)
+- [x] 4.1 In `resources/js/pages/projects/sites/show.tsx`: filter existing `deployments` prop for one with `status === 'pending' || status === 'running'`. If found, show a yellow/amber banner above the page content: "Deploy in progress — [branch] [commit]" with a link to that deployment's detail page and a `<Loader2>` spinner.
+- [x] 4.2 In `resources/js/pages/sites/show.tsx`: same badge treatment.
+
+### Verification
+- `./vendor/bin/pest --compact` — all Pest tests pass
+- `npm run test` — all Vitest tests pass
+- `npm run types:check` — zero TypeScript errors
+- Manual: trigger a deploy → Overview tab shows phase cards advancing in real-time
+- Manual: click Logs tab during deploy → raw terminal streams normally
+- Manual: deploy completes → result card shows URL + commit + duration
+- Manual: deploy fails → result card shows failure + diagnostic card below
+- Manual: click Deploy Now on site page → button spins until redirect
+- Manual: navigate to site page while deploy runs → amber "deploy in progress" badge visible
+
+### Acceptance Criteria
+- [x] Deployment detail page has two tabs: Overview and Logs
+- [x] Overview tab shows 7 phase cards with live status (waiting/running/done/failed)
+- [x] Running phase card has animation indicator
+- [x] Phase timings show elapsed seconds for active phase and total for completed phases
+- [x] Post-deploy result card shows: site URL, commit hash, duration, health status
+- [x] Logs tab is 100% identical to current raw terminal experience
+- [x] Raw log still streams in real-time on the Logs tab
+- [x] Deploy button shows loading state after click (no frozen button)
+- [x] Site show page shows amber "deploy in progress" badge when a deploy is active
+- [x] Badge links to the active deployment detail page
+- [x] TypeScript strict — no `any` types in new components
+- [x] All new components follow existing design token conventions (OKLCH palette, shadcn patterns)
+
+### Risks / Unknowns
+- Tabs component: verify shadcn `Tabs` is already installed in this project (likely yes — used elsewhere)
+- Phase timing accuracy: client-side timing (from when WebSocket event arrives) vs server-side (from deploy job). Client-side is fine for UX purposes.
+- Legacy `/deployments/{id}` route: confirm whether it's still in active use or purely legacy — if unused, can skip 3.2
+
+---
+
 ## Phase 24: Seamless Deployment Platform (2026-03-24)
 
 ### Goal
