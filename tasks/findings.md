@@ -2,6 +2,26 @@
 
 ---
 
+## Phase 30: Automated Backups Hardening (2026-03-26)
+
+### Problem
+
+Backup infrastructure is 90% built. Three critical bugs: (1) cleanup deletes DB records but not files, (2) restore never updates status to completed, (3) failures are silent with no error details. Also missing manual backup deletion and download.
+
+### Key Decisions
+
+- Fix file cleanup — SSH `rm` expired files before deleting DB records
+- Fix restore status — update to `completed`/`failed` after restore job
+- Fix error logging — store error message on backup record
+- Manual backup deletion — endpoint + UI delete button, removes file + DB record
+- Backup download — SFTP download, stream response
+
+### Open Questions
+
+- None
+
+---
+
 ## Phase 29: Production Hardening (2026-03-26)
 
 ### Problem

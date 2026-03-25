@@ -6,8 +6,10 @@ namespace App\Console\Commands;
 
 use App\Jobs\BackupDatabase;
 use App\Models\Database;
+use App\Services\SshService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 final class RunScheduledBackups extends Command
 {
@@ -67,8 +69,11 @@ final class RunScheduledBackups extends Command
 
     private function cleanupExpiredBackups(): void
     {
+        $sshService = app(SshService::class);
+
         $databases = Database::where('backup_frequency', '!=', 'none')
             ->where('backup_retention_days', '>', 0)
+            ->with('server')
             ->get();
 
         foreach ($databases as $database) {
@@ -79,12 +84,35 @@ final class RunScheduledBackups extends Command
                 ->where('created_at', '<', $cutoff)
                 ->get();
 
+            if ($expired->isEmpty()) {
+                continue;
+            }
+
+            /** @var \App\Models\Server|null $server */
+            $server = $database->server;
+            $ssh = $server ? $sshService->connectToServer($server, 15) : null;
+
+            /** @var \App\Models\DatabaseBackup $backup */
             foreach ($expired as $backup) {
+                if ($ssh !== null && $backup->filename !== null) {
+                    $safeFilename = escapeshellarg($backup->filename);
+                    $ssh->exec("rm -f /home/backups/{$safeFilename}");
+                }
+
                 $backup->delete();
             }
 
-            if ($expired->count() > 0) {
-                $this->info("Cleaned up {$expired->count()} expired backups for: {$database->name}");
+            if ($ssh !== null) {
+                $ssh->disconnect();
+            }
+
+            $this->info("Cleaned up {$expired->count()} expired backups for: {$database->name}");
+
+            if ($ssh === null) {
+                Log::warning('RunScheduledBackups: could not SSH to delete backup files', [
+                    'database_id' => $database->id,
+                    'count' => $expired->count(),
+                ]);
             }
         }
     }

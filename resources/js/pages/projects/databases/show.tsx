@@ -1167,27 +1167,68 @@ export default function DatabaseShow({
                                             {formatDate(backup.created_at)}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {backup.status === 'completed' && (
+                                            <div className="flex items-center justify-end gap-1">
+                                                {backup.status === 'completed' && (
+                                                    <>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            asChild
+                                                        >
+                                                            <a
+                                                                href={`${p}/backups/${backup.id}/download`}
+                                                            >
+                                                                <Download className="mr-1 h-4 w-4" />
+                                                                Download
+                                                            </a>
+                                                        </Button>
+                                                        <ConfirmModal
+                                                            title="Restore backup"
+                                                            description="This will overwrite the current database with this backup. This action cannot be undone."
+                                                            confirmLabel="Restore backup"
+                                                            onConfirm={() =>
+                                                                router.post(
+                                                                    `${p}/backups/${backup.id}/restore`,
+                                                                )
+                                                            }
+                                                            trigger={
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                >
+                                                                    <RotateCcw className="mr-1 h-4 w-4" />
+                                                                    Restore
+                                                                </Button>
+                                                            }
+                                                        />
+                                                    </>
+                                                )}
+                                                {backup.status === 'failed' && backup.error_message && (
+                                                    <span className="text-xs text-red-500" title={backup.error_message}>
+                                                        {backup.error_message.substring(0, 50)}...
+                                                    </span>
+                                                )}
                                                 <ConfirmModal
-                                                    title="Restore backup"
-                                                    description="This will overwrite the current database with this backup. This action cannot be undone."
-                                                    confirmLabel="Restore backup"
+                                                    title="Delete backup"
+                                                    description="This will permanently delete this backup file from the server."
+                                                    confirmLabel="Delete"
+                                                    variant="destructive"
                                                     onConfirm={() =>
-                                                        router.post(
-                                                            `${p}/backups/${backup.id}/restore`,
+                                                        router.delete(
+                                                            `${p}/backups/${backup.id}`,
                                                         )
                                                     }
                                                     trigger={
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
+                                                            className="text-muted-foreground hover:text-destructive"
                                                         >
-                                                            <RotateCcw className="mr-1 h-4 w-4" />
-                                                            Restore
+                                                            <Trash2 className="h-4 w-4" />
                                                         </Button>
                                                     }
                                                 />
-                                            )}
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))}

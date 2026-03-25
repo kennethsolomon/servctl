@@ -58,6 +58,7 @@ final class RestoreDatabaseHandleTest extends TestCase
             ->with(Mockery::pattern('/^gunzip.*\| mysql/'))
             ->once()
             ->andReturn('');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -67,6 +68,7 @@ final class RestoreDatabaseHandleTest extends TestCase
 
         $backup->refresh();
         $this->assertSame('completed', $backup->status);
+        $this->assertNotNull($backup->restored_at);
     }
 
     public function test_postgresql_restore_succeeds(): void
@@ -89,6 +91,7 @@ final class RestoreDatabaseHandleTest extends TestCase
             ->with(Mockery::pattern('/^gunzip.*\| sudo -u postgres psql/'))
             ->once()
             ->andReturn('');
+        $mockSsh->shouldReceive('getExitStatus')->andReturn(0);
         $mockSsh->shouldReceive('disconnect')->once();
 
         $this->mockSshService($mockSsh);
@@ -98,6 +101,7 @@ final class RestoreDatabaseHandleTest extends TestCase
 
         $backup->refresh();
         $this->assertSame('completed', $backup->status);
+        $this->assertNotNull($backup->restored_at);
     }
 
     public function test_restore_fails_when_ssh_returns_null(): void
