@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Global toast notifications** — replaced 16 per-page inline flash message blocks with a single Toaster component in AppLayout; supports success/error/warning/info variants with auto-dismiss (5s) and close button
+- **Security headers middleware** — adds X-Frame-Options (DENY), X-Content-Type-Options (nosniff), Referrer-Policy, and Permissions-Policy headers to all responses
 - **SSL certificate monitoring** — server show page displays all Let's Encrypt certificates with expiry dates and color-coded status badges (green >14 days, amber 7-14 days, red <7 days); data parsed live from `certbot certificates` via SSH
 - **Per-domain SSL requests** — "Request SSL" button on the domains page for individual SiteDomains; dispatches certbot job and tracks status (pending/active/failed) per domain
 - **Server firewall management** — manage UFW rules from the server dashboard; view current rules, add allow/deny rules with port/protocol/source IP, delete rules with confirmation, toggle UFW on/off; preset buttons for HTTP (80), HTTPS (443), SSH (22), MySQL (3306), PostgreSQL (5432), and Redis (6379)
