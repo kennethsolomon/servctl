@@ -708,6 +708,25 @@ final class SiteTest extends TestCase
             ->component('projects/sites/settings')
             ->has('project')
             ->has('site')
+            ->has('linkedDatabase')
+        );
+    }
+
+    public function test_settings_passes_linked_database_to_page(): void
+    {
+        $user = User::factory()->create();
+        $server = Server::factory()->create(['user_id' => $user->id]);
+        $project = Project::factory()->create(['user_id' => $user->id]);
+        $site = Site::factory()->create(['user_id' => $user->id, 'server_id' => $server->id, 'project_id' => $project->id]);
+        $database = Database::factory()->create(['server_id' => $server->id, 'user_id' => $user->id, 'linked_site_id' => $site->id]);
+
+        $response = $this->actingAs($user)->get(route('projects.sites.settings', [$project, $site]));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('projects/sites/settings')
+            ->where('linkedDatabase.id', $database->id)
+            ->where('linkedDatabase.name', $database->name)
         );
     }
 
