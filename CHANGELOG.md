@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Settings delete dialog broken** — replaced broken raw `<Dialog>` on site settings pages with the shared `ConfirmModal` component; delete now correctly sends `confirmed_name` for server-side validation and offers an optional "also delete linked database" checkbox
 - **Project status ignoring server offline** — projects index and show pages now propagate server offline status to site/database status dots; projects index shows offline indicator when any underlying server is down instead of only reflecting deployment status
 
 ### Added
