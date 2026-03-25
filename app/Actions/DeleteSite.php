@@ -45,6 +45,10 @@ final readonly class DeleteSite
                         $ssh->exec("rm -f /etc/supervisor/conf.d/worker-{$safeDomain}.conf /etc/supervisor/conf.d/reverb-{$safeDomain}.conf 2>/dev/null || true");
                         $ssh->exec('supervisorctl reread && supervisorctl update 2>/dev/null || true');
 
+                        // Remove scheduler cron entry
+                        $safeGrepPattern = escapeshellarg("{$site->domain}.*schedule:run");
+                        $ssh->exec("crontab -l 2>/dev/null | grep -v {$safeGrepPattern} | crontab - 2>/dev/null || true");
+
                         // Remove nginx config
                         $ssh->exec("sudo rm -f /etc/nginx/sites-enabled/{$safeDomain} /etc/nginx/sites-available/{$safeDomain}");
                         $ssh->exec('sudo nginx -t 2>/dev/null && sudo systemctl reload nginx');

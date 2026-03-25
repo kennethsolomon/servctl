@@ -147,6 +147,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('servers/{server}/bootstrap', [ServerController::class, 'bootstrap'])->middleware('throttle:5,1')->name('servers.bootstrap');
     Route::post('servers/{server}/reboot', [ServerController::class, 'reboot'])->middleware('throttle:5,1')->name('servers.reboot');
     Route::post('servers/{server}/refresh-services', [ServerController::class, 'refreshServices'])->name('servers.refresh-services');
+    Route::post('servers/{server}/services/manage', [ServerController::class, 'manageService'])->middleware('throttle:10,1')->name('servers.services.manage');
     Route::get('servers/{server}/terminal', [ServerController::class, 'terminal'])->name('servers.terminal');
     Route::post('servers/{server}/terminal', [ServerController::class, 'executeCommand'])->middleware('throttle:60,1')->name('servers.execute-command');
     Route::delete('servers/{server}', [ServerController::class, 'destroy'])->name('servers.destroy');

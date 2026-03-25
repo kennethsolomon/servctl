@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\CheckServiceStatus;
+use App\Actions\DeleteSite;
 use App\Actions\GenerateSshKeyPair;
 use App\Actions\LogActivity;
 use App\Actions\RebootServer as RebootServerAction;
@@ -144,6 +145,33 @@ final class ServerController extends Controller
         return back()->with('flash', ['message' => 'Service statuses refreshed.']);
     }
 
+    public function manageService(Request $request, Server $server, SshService $sshService): JsonResponse
+    {
+        $this->authorize('update', $server);
+
+        $validated = $request->validate([
+            'service' => ['required', 'string', 'in:nginx,mysql,postgresql,redis-server,redis'],
+            'action' => ['required', 'string', 'in:start,stop,restart'],
+        ]);
+
+        $ssh = $sshService->connectToServer($server, 15);
+
+        if ($ssh === null) {
+            return response()->json(['error' => 'Could not connect to server.'], 502);
+        }
+
+        $safeService = escapeshellarg($validated['service']);
+        $safeAction = escapeshellarg($validated['action']);
+
+        $output = trim((string) $ssh->exec("sudo systemctl {$safeAction} {$safeService} 2>&1"));
+        $ssh->disconnect();
+
+        return response()->json([
+            'message' => ucfirst($validated['service']).' '.$validated['action'].'ed.',
+            'output' => $output,
+        ]);
+    }
+
     public function terminal(Server $server): Response
     {
         $this->authorize('view', $server);
@@ -183,6 +211,13 @@ final class ServerController extends Controller
     public function destroy(Server $server): RedirectResponse
     {
         $this->authorize('delete', $server);
+
+        // Clean up all sites on this server via DeleteSite (handles SSH cleanup)
+        $deleteSite = app(DeleteSite::class);
+
+        foreach ($server->sites as $site) {
+            $deleteSite->execute($site, deleteDatabase: true);
+        }
 
         $server->delete();
 

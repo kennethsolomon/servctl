@@ -90,6 +90,11 @@ final class BootstrapServer implements ShouldQueue
             $ssh->exec('systemctl enable mysql 2>&1');
             $ssh->exec('systemctl start mysql 2>&1');
 
+            // 9b. Redis
+            $this->runStep($ssh, 'Installing Redis...', 'DEBIAN_FRONTEND=noninteractive apt-get install -y redis-server 2>&1');
+            $ssh->exec('systemctl enable redis-server 2>&1 || systemctl enable redis 2>&1');
+            $ssh->exec('systemctl start redis-server 2>&1 || systemctl start redis 2>&1');
+
             // 10. Security
             $this->logLine('Configuring firewall (UFW)...');
             $ssh->exec('DEBIAN_FRONTEND=noninteractive apt-get install -y fail2ban ufw 2>&1');
