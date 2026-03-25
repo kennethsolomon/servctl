@@ -66,18 +66,18 @@ Transform the deployment detail page from a raw log terminal into a guided, phas
 - Manual: navigate to site page while deploy runs → amber "deploy in progress" badge visible
 
 ### Acceptance Criteria
-- [ ] Deployment detail page has two tabs: Overview and Logs
-- [ ] Overview tab shows 7 phase cards with live status (waiting/running/done/failed)
-- [ ] Running phase card has animation indicator
-- [ ] Phase timings show elapsed seconds for active phase and total for completed phases
-- [ ] Post-deploy result card shows: site URL, commit hash, duration, health status
-- [ ] Logs tab is 100% identical to current raw terminal experience
-- [ ] Raw log still streams in real-time on the Logs tab
-- [ ] Deploy button shows loading state after click (no frozen button)
-- [ ] Site show page shows amber "deploy in progress" badge when a deploy is active
-- [ ] Badge links to the active deployment detail page
-- [ ] TypeScript strict — no `any` types in new components
-- [ ] All new components follow existing design token conventions (OKLCH palette, shadcn patterns)
+- [x] Deployment detail page has two tabs: Overview and Logs
+- [x] Overview tab shows 7 phase cards with live status (waiting/running/done/failed)
+- [x] Running phase card has animation indicator
+- [x] Phase timings show elapsed seconds for active phase and total for completed phases
+- [x] Post-deploy result card shows: site URL, commit hash, duration, health status
+- [x] Logs tab is 100% identical to current raw terminal experience
+- [x] Raw log still streams in real-time on the Logs tab
+- [x] Deploy button shows loading state after click (no frozen button)
+- [x] Site show page shows amber "deploy in progress" badge when a deploy is active
+- [x] Badge links to the active deployment detail page
+- [x] TypeScript strict — no `any` types in new components
+- [x] All new components follow existing design token conventions (OKLCH palette, shadcn patterns)
 
 ### Risks / Unknowns
 - Tabs component: verify shadcn `Tabs` is already installed in this project (likely yes — used elsewhere)

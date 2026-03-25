@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Guided deploy UI** — deployment detail page redesigned with Overview and Logs tabs; Overview tab shows 7 phase progress cards (clone, runtimes, build, activate, migrate, services, health) with live status (waiting/running/done/failed) and animated indicator for the active phase; post-deploy result card shows site URL, commit hash, duration, and health status; Logs tab preserves the full raw streaming terminal experience unchanged
+- **Deploy button loading state** — Deploy Now button on site pages shows a loading spinner while the POST request is in-flight, preventing double-clicks and giving immediate feedback
+- **Active deploy badge on site pages** — amber "Deploy in progress" banner with spinner appears on site show pages when a deployment is pending or running, linking directly to the active deployment's detail page
+- **Phase broadcasting** — `DeployLogUpdated` event now includes a `phase` field broadcast at each of 7 phase boundaries in `DeploySite` job, enabling real-time phase progress on the frontend
+
 - **Server reboot** — functional reboot button with confirmation modal sends `sudo reboot` via SSH and immediately marks server offline; throttled at 5 requests/minute with activity logging
 - **Offline status propagation** — when a server is offline, all child resource pages (sites, databases, mail domains, deployments) display a red "Server offline" banner and disable SSH-dependent action buttons; site status dots on the server page computed as offline; delete buttons remain enabled (local DB operations); auto-recovery when server comes back online via scheduled `services:check`
 
