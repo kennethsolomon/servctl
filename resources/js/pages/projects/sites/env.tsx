@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, FileText, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -43,7 +43,6 @@ export default function ProjectSiteEnv({
     site: Site;
     envVars: EnvVar[];
 }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const p = `/projects/${project.id}/sites/${site.id}`;
     const [showValues, setShowValues] = useState<Record<number, boolean>>({});
     const [editingId, setEditingId] = useState<number | null>(null);
@@ -166,12 +165,6 @@ export default function ProjectSiteEnv({
                         </Button>
                     </div>
                 </div>
-
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
 
                 {envVars.length > 0 &&
                     envVars.some(

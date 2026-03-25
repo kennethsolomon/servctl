@@ -1,4 +1,4 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -23,8 +23,6 @@ type Project = {
 };
 
 export default function EditProject({ project }: { project: Project }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
-
     const { data, setData, put, processing, errors } = useForm({
         name: project.name,
         description: project.description ?? '',
@@ -55,12 +53,6 @@ export default function EditProject({ project }: { project: Project }) {
                         </p>
                     </div>
                 </div>
-
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
 
                 <Card className="max-w-xl">
                     <CardHeader>

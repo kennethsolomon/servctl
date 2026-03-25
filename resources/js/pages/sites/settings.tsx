@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
@@ -54,7 +54,6 @@ export default function SiteSettings({
     site: Site;
     linkedDatabase: LinkedDatabase;
 }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [deleteDatabase, setDeleteDatabase] = useState(false);
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -126,12 +125,6 @@ export default function SiteSettings({
                         </span>
                     </div>
                 </div>
-
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
 
                 <Card className="max-w-xl">
                     <CardHeader>

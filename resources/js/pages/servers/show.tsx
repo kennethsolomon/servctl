@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import Echo from 'laravel-echo';
 import {
     AlertTriangle,
@@ -131,7 +131,6 @@ type ServiceStatusEvent = {
 };
 
 export default function ServerShow({ server }: { server: Server }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const [copied, setCopied] = useState(false);
     const [testingConnection, setTestingConnection] = useState(false);
     const [connectionResult, setConnectionResult] = useState<{
@@ -695,12 +694,6 @@ export default function ServerShow({ server }: { server: Server }) {
                     </div>
                 )}
 
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
-
                 {cpuUsage > 80 && (
                     <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
                         CPU usage is critically high at {cpuUsage}%.
@@ -1106,21 +1099,26 @@ export default function ServerShow({ server }: { server: Server }) {
                                                     {cert.domain}
                                                 </td>
                                                 <td className="px-3 py-2 text-xs">
-                                                    {cert.expiry} ({cert.days_remaining}d)
+                                                    {cert.expiry} (
+                                                    {cert.days_remaining}d)
                                                 </td>
                                                 <td className="px-3 py-2">
                                                     <Badge
                                                         variant={
-                                                            cert.status === 'active'
+                                                            cert.status ===
+                                                            'active'
                                                                 ? 'active'
-                                                                : cert.status === 'warning'
+                                                                : cert.status ===
+                                                                    'warning'
                                                                   ? 'outline'
                                                                   : 'failed'
                                                         }
                                                     >
-                                                        {cert.status === 'active'
+                                                        {cert.status ===
+                                                        'active'
                                                             ? `${cert.days_remaining}d`
-                                                            : cert.status === 'warning'
+                                                            : cert.status ===
+                                                                'warning'
                                                               ? `${cert.days_remaining}d`
                                                               : cert.status}
                                                     </Badge>

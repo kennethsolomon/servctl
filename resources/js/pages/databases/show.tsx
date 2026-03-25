@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     Download,
     KeyRound,
@@ -116,7 +116,6 @@ export default function DatabaseShow({
     database: Database;
     sites: Site[];
 }) {
-    const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const isServerOffline = database.server.status === 'offline';
     const [resetUserId, setResetUserId] = useState<number | null>(null);
     const [linkSiteOpen, setLinkSiteOpen] = useState(false);
@@ -244,12 +243,6 @@ export default function DatabaseShow({
                         />
                     </div>
                 </div>
-
-                {flash?.message && (
-                    <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
-                        {flash.message}
-                    </div>
-                )}
 
                 {isServerOffline && (
                     <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
