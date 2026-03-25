@@ -119,8 +119,8 @@ final class ServerController extends Controller
         $this->authorize('view', $server);
 
         $metrics = $server->metrics()
-            ->latest('recorded_at')
-            ->limit(60)
+            ->where('recorded_at', '>=', now()->subHours(24))
+            ->oldest('recorded_at')
             ->get();
 
         return response()->json($metrics);

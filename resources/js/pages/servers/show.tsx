@@ -16,7 +16,7 @@ import {
     Play,
 } from 'lucide-react';
 import Pusher from 'pusher-js';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
 import type { Status } from '@/components/status-dot';
 import { StatusDot } from '@/components/status-dot';
@@ -101,7 +101,42 @@ export default function ServerShow({ server }: { server: Server }) {
     const [echoServices, setEchoServices] = useState<Service[] | null>(null);
     const [bootstrapLines, setBootstrapLines] = useState<string[]>([]);
     const [currentStatus, setCurrentStatus] = useState(server.status);
+    const [metricsHistory, setMetricsHistory] = useState<
+        {
+            recorded_at: string;
+            cpu_percent: number;
+            ram_percent: number;
+            disk_percent: number;
+        }[]
+    >([]);
+    const [metricsLoading, setMetricsLoading] = useState(false);
     const bootstrapTerminalRef = useRef<HTMLDivElement>(null);
+
+    const fetchMetrics = useCallback(async () => {
+        setMetricsLoading(true);
+
+        try {
+            const res = await fetch(`/servers/${server.id}/metrics`, {
+                headers: {
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+            });
+
+            if (res.ok) {
+                setMetricsHistory(await res.json());
+            }
+        } catch {
+            // silent
+        } finally {
+            setMetricsLoading(false);
+        }
+    }, [server.id]);
+
+    useEffect(() => {
+        fetchMetrics();
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
     const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Consolidated Echo subscription — single WS connection for all channels
@@ -394,7 +429,9 @@ export default function ServerShow({ server }: { server: Server }) {
                 {isServerOffline && (
                     <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
                         <WifiOff className="h-4 w-4 shrink-0" />
-                        Server is offline — actions that require SSH are disabled. The server status will automatically update when connectivity is restored.
+                        Server is offline — actions that require SSH are
+                        disabled. The server status will automatically update
+                        when connectivity is restored.
                     </div>
                 )}
 
@@ -518,6 +555,52 @@ export default function ServerShow({ server }: { server: Server }) {
                     />
                 </div>
 
+                {/* Metrics History Charts */}
+                {metricsHistory.length > 1 && (
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle className="text-base font-semibold">
+                                Resource History (24h)
+                            </CardTitle>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={fetchMetrics}
+                                disabled={metricsLoading}
+                            >
+                                <RefreshCw
+                                    className={`h-3.5 w-3.5 ${metricsLoading ? 'animate-spin' : ''}`}
+                                />
+                            </Button>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid gap-6 md:grid-cols-3">
+                                <MetricsChart
+                                    label="CPU"
+                                    data={metricsHistory.map(
+                                        (m) => m.cpu_percent,
+                                    )}
+                                    color="#3b82f6"
+                                />
+                                <MetricsChart
+                                    label="Memory"
+                                    data={metricsHistory.map(
+                                        (m) => m.ram_percent,
+                                    )}
+                                    color="#22c55e"
+                                />
+                                <MetricsChart
+                                    label="Disk"
+                                    data={metricsHistory.map(
+                                        (m) => m.disk_percent,
+                                    )}
+                                    color="#f59e0b"
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Card>
                         <CardHeader>
@@ -562,9 +645,9 @@ export default function ServerShow({ server }: { server: Server }) {
                             {server.sites.map((site) => {
                                 const siteStatus = isServerOffline
                                     ? 'offline'
-                                    : (validStatuses.has(site.status)
-                                          ? site.status
-                                          : 'inactive');
+                                    : validStatuses.has(site.status)
+                                      ? site.status
+                                      : 'inactive';
 
                                 return (
                                     <div
@@ -703,6 +786,65 @@ export default function ServerShow({ server }: { server: Server }) {
                 )}
             </div>
         </AppLayout>
+    );
+}
+
+function MetricsChart({
+    label,
+    data,
+    color,
+}: {
+    label: string;
+    data: number[];
+    color: string;
+}) {
+    if (data.length < 2) {
+        return null;
+    }
+
+    const max = Math.max(...data, 100);
+    const width = 300;
+    const height = 80;
+    const points = data.map((v, i) => ({
+        x: (i / (data.length - 1)) * width,
+        y: height - (v / max) * height,
+    }));
+    const pathD = points
+        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
+        .join(' ');
+    const areaD = `${pathD} L ${width} ${height} L 0 ${height} Z`;
+    const current = data[data.length - 1];
+    const avg = Math.round(data.reduce((a, b) => a + b, 0) / data.length);
+
+    return (
+        <div>
+            <div className="mb-1 flex items-baseline justify-between">
+                <span className="text-xs font-medium text-muted-foreground">
+                    {label}
+                </span>
+                <span className="font-mono text-xs" style={{ color }}>
+                    {current.toFixed(1)}%
+                </span>
+            </div>
+            <svg
+                viewBox={`0 0 ${width} ${height}`}
+                className="w-full"
+                preserveAspectRatio="none"
+            >
+                <path d={areaD} fill={color} fillOpacity="0.1" />
+                <path
+                    d={pathD}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                />
+            </svg>
+            <div className="mt-1 flex justify-between text-[10px] text-muted-foreground/50">
+                <span>avg: {avg}%</span>
+                <span>{data.length} samples</span>
+            </div>
+        </div>
     );
 }
 
