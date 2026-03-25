@@ -9,6 +9,7 @@ use App\Actions\DetectProjectRuntime;
 use App\Actions\DiagnoseDeployment;
 use App\Actions\InstallRuntime;
 use App\Actions\LogActivity;
+use App\Actions\ManageScheduler;
 use App\Actions\ManageWorker;
 use App\Actions\ProvisionSite;
 use App\Actions\SetupDefaultEnvVars;
@@ -328,6 +329,58 @@ final class DeploySite implements ShouldQueue
                         }
                     }
                 }
+
+                // Also check PostgreSQL
+                if ($site->linkedDatabase === null) {
+                    $pgRunning = str_contains((string) $ssh->exec('systemctl is-active postgresql 2>/dev/null'), 'active');
+
+                    if ($pgRunning && ! $mysqlRunning) {
+                        $dbName = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $domain);
+                        $dbUser = Str::limit((string) preg_replace('/[^a-zA-Z0-9_]/', '_', (string) $domain), 32, '');
+                        $dbPassword = Str::random(24);
+                        $sqlSafePassword = str_replace("'", "''", $dbPassword);
+
+                        $this->logDeploy($log, '$ [auto-provisioning PostgreSQL database]', 'running');
+
+                        $ssh->exec('sudo -u postgres psql -c '.escapeshellarg("CREATE DATABASE \"{$dbName}\"").' 2>&1 || true');
+                        $ssh->exec('sudo -u postgres psql -c '.escapeshellarg("CREATE USER \"{$dbUser}\" WITH PASSWORD '{$sqlSafePassword}'").' 2>&1 || true');
+                        $ssh->exec('sudo -u postgres psql -c '.escapeshellarg("GRANT ALL PRIVILEGES ON DATABASE \"{$dbName}\" TO \"{$dbUser}\"").' 2>&1 || true');
+                        $ssh->exec('sudo -u postgres psql -d '.escapeshellarg($dbName).' -c '.escapeshellarg("GRANT ALL ON SCHEMA public TO \"{$dbUser}\"").' 2>&1 || true');
+
+                        /** @var Database $database */
+                        $database = $server->databases()->create([
+                            'name' => $dbName,
+                            'type' => 'postgresql',
+                            'status' => 'active',
+                            'linked_site_id' => $site->id,
+                            'user_id' => $site->user_id,
+                            'project_id' => $site->project_id,
+                        ]);
+
+                        $database->databaseUsers()->create([
+                            'username' => $dbUser,
+                            'password_encrypted' => Crypt::encryptString($dbPassword),
+                        ]);
+
+                        $dbEnvVars = [
+                            'DB_CONNECTION' => 'pgsql',
+                            'DB_HOST' => 'localhost',
+                            'DB_PORT' => '5432',
+                            'DB_DATABASE' => $dbName,
+                            'DB_USERNAME' => $dbUser,
+                            'DB_PASSWORD' => $dbPassword,
+                        ];
+
+                        foreach ($dbEnvVars as $key => $value) {
+                            $site->environmentVariables()->updateOrCreate(
+                                ['key' => $key],
+                                ['value_encrypted' => Crypt::encryptString((string) $value)],
+                            );
+                        }
+
+                        $this->logDeploy($log, "PostgreSQL database '{$dbName}' created with user '{$dbUser}'.", 'running');
+                    }
+                }
             }
 
             // Phase 2.6: Parse .env.example from repo and backfill missing environment variables
@@ -541,6 +594,36 @@ final class DeploySite implements ShouldQueue
 
                     app(ManageWorker::class)->start($site);
                     $this->logDeploy($log, "Queue worker started (connection: {$queueConfig['connection']}).", 'running');
+                }
+            }
+
+            // Auto-detect scheduler for Laravel sites
+            if (! $site->scheduler_enabled && in_array($type, ['laravel', 'laravel-echo'], true)) {
+                $hasSchedule = str_contains(
+                    (string) $ssh->exec("cat {$safeReleaseDir}/routes/console.php 2>/dev/null"),
+                    'Schedule::'
+                ) || str_contains(
+                    (string) $ssh->exec("grep -r 'schedule(' {$safeReleaseDir}/app/Console/Kernel.php 2>/dev/null"),
+                    'schedule('
+                );
+
+                if ($hasSchedule) {
+                    $this->logDeploy($log, '$ [detected scheduled tasks — enabling scheduler]', 'running');
+                    app(ManageScheduler::class)->enable($site);
+                    $this->logDeploy($log, 'Scheduler cron entry added.', 'running');
+                }
+            }
+
+            // Auto-install Redis if queue worker uses it
+            if ($site->worker_enabled && ($site->worker_connection === 'redis')) {
+                $redisRunning = str_contains((string) $ssh->exec('systemctl is-active redis-server 2>/dev/null || systemctl is-active redis 2>/dev/null'), 'active');
+
+                if (! $redisRunning) {
+                    $this->logDeploy($log, '$ [installing Redis for queue worker]', 'running');
+                    $ssh->exec('DEBIAN_FRONTEND=noninteractive apt-get install -y redis-server 2>&1 || true');
+                    $ssh->exec('systemctl enable redis-server 2>&1 || systemctl enable redis 2>&1 || true');
+                    $ssh->exec('systemctl start redis-server 2>&1 || systemctl start redis 2>&1 || true');
+                    $this->logDeploy($log, 'Redis installed and started.', 'running');
                 }
             }
 
