@@ -275,10 +275,15 @@ export default function SiteSettings({
                                             id="delete-database"
                                             checked={deleteDatabase}
                                             onCheckedChange={(checked) =>
-                                                setDeleteDatabase(checked === true)
+                                                setDeleteDatabase(
+                                                    checked === true,
+                                                )
                                             }
                                         />
-                                        <Label htmlFor="delete-database" className="text-sm">
+                                        <Label
+                                            htmlFor="delete-database"
+                                            className="text-sm"
+                                        >
                                             Also delete linked database{' '}
                                             <span className="font-mono font-semibold">
                                                 {linkedDatabase.name}

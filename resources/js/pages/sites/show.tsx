@@ -173,9 +173,13 @@ export default function SiteShow({
 
     function handleDeploy() {
         setIsDeploying(true);
-        router.post(`/sites/${site.id}/deploy`, {}, {
-            onFinish: () => setIsDeploying(false),
-        });
+        router.post(
+            `/sites/${site.id}/deploy`,
+            {},
+            {
+                onFinish: () => setIsDeploying(false),
+            },
+        );
     }
 
     function handleRepoSubmit(e: FormEvent) {

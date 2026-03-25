@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ConfirmModal } from '../confirm-modal';
 
-function renderModal(props: Partial<React.ComponentProps<typeof ConfirmModal>> = {}) {
+function renderModal(
+    props: Partial<React.ComponentProps<typeof ConfirmModal>> = {},
+) {
     const defaultProps = {
         title: 'Delete item',
         description: 'This action cannot be undone.',
@@ -13,28 +15,40 @@ function renderModal(props: Partial<React.ComponentProps<typeof ConfirmModal>> =
         onConfirm: vi.fn(),
         ...props,
     };
-    return { ...render(<ConfirmModal {...defaultProps} />), onConfirm: defaultProps.onConfirm };
+
+    return {
+        ...render(<ConfirmModal {...defaultProps} />),
+        onConfirm: defaultProps.onConfirm,
+    };
 }
 
 describe('ConfirmModal', () => {
     describe('rendering', () => {
         it('renders the trigger button', () => {
             renderModal();
-            expect(screen.getByRole('button', { name: /open/i })).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /open/i }),
+            ).toBeInTheDocument();
         });
 
         it('shows modal content when trigger is clicked', () => {
             renderModal();
             fireEvent.click(screen.getByRole('button', { name: /open/i }));
             expect(screen.getByText('Delete item')).toBeInTheDocument();
-            expect(screen.getByText('This action cannot be undone.')).toBeInTheDocument();
+            expect(
+                screen.getByText('This action cannot be undone.'),
+            ).toBeInTheDocument();
         });
 
         it('shows confirm and cancel buttons in the modal', () => {
             renderModal();
             fireEvent.click(screen.getByRole('button', { name: /open/i }));
-            expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
-            expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /delete/i }),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /cancel/i }),
+            ).toBeInTheDocument();
         });
     });
 
