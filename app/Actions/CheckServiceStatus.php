@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Events\ServiceStatusUpdated;
 use App\Models\Server;
+use App\Notifications\ServerWentOffline;
 use App\Services\SshService;
 use phpseclib3\Net\SSH2;
 use Throwable;
@@ -26,6 +27,7 @@ final readonly class CheckServiceStatus
         if (! $ssh) {
             if ($server->status === 'active') {
                 $server->update(['status' => 'offline']);
+                $server->user?->notify(new ServerWentOffline($server));
             }
 
             return [];

@@ -12,7 +12,7 @@ Server control plane SaaS — manage VPS instances, sites, deployments, database
 - **PHP**: 8.4
 - **Real-time**: Laravel Reverb + Echo
 - **Auth**: Laravel Fortify (custom shadcn UI)
-- **Testing**: Pest v3 (1205 tests, 3565 assertions), Vitest + React Testing Library
+- **Testing**: Pest v3 (1212 tests, 3580 assertions), Vitest + React Testing Library
 - **Code Quality**: PHPStan level 9, Rector, Pint, ESLint, Prettier
 - **CI**: GitHub Actions — `lint.yml` (Pint + PHPStan), `tests.yml` (Pest on PHP 8.4 + 8.5)
 
@@ -400,12 +400,12 @@ Auth: `Actions/Fortify/` (registration, password reset, profile)
 app/
 ├── Actions/          # Single-action classes (38 actions + Fortify/)
 ├── Concerns/         # Traits (PasswordValidationRules, ProfileValidationRules)
-├── Console/Commands/ # Artisan commands (CheckAllServices, CollectMetrics, SyncAllServerStatuses, WaitlistInvite)
+├── Console/Commands/ # Artisan commands (CheckAllServices, CollectMetrics, RunScheduledBackups, SyncAllServerStatuses, WaitlistInvite)
 ├── DTOs/             # Read-only data transfer objects (DeploymentPlan, DiagnosticResult, DkimKeyPair)
 ├── Enums/            # Backed enums (MailMode)
 ├── Events/           # Broadcast events (BootstrapLogUpdated, DeployLogUpdated, ImportProgressUpdated, ServerMetricsUpdated, ServiceStatusUpdated)
 ├── Http/
-│   ├── Controllers/  # Thin — delegate to Actions (21 controllers + Settings/Profile, Settings/Security)
+│   ├── Controllers/  # Thin — delegate to Actions (22 controllers + Settings/Profile, Settings/Security)
 │   └── Requests/     # Form requests (StoreDatabase, StoreProject, StoreServer, StoreSite, StoreProviderCredential, DeleteSite, DeployFromPlan, ImportDatabase, StoreWaitlist, TwoFactorAuthentication + Settings/)
 ├── Jobs/             # Queued jobs (19 jobs)
 ├── Models/           # Eloquent models (20 models)
