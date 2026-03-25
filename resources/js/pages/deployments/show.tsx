@@ -82,7 +82,9 @@ export default function DeploymentShow({
     const [currentStatus, setCurrentStatus] = useState(deployment.status);
     const [elapsed, setElapsed] = useState(0);
     const [currentPhase, setCurrentPhase] = useState<string | null>(null);
-    const [phaseStatuses, setPhaseStatuses] = useState<Partial<Record<string, 'done' | 'failed'>>>({});
+    const [phaseStatuses, setPhaseStatuses] = useState<
+        Partial<Record<string, 'done' | 'failed'>>
+    >({});
     const terminalRef = useRef<HTMLDivElement>(null);
     const currentPhaseRef = useRef<string | null>(null);
     const isServerOffline = site.server.status === 'offline';
@@ -136,8 +138,12 @@ export default function DeploymentShow({
                 // Track phase transitions
                 if (event.phase) {
                     if (currentPhaseRef.current) {
-                        setPhaseStatuses((prev) => ({ ...prev, [currentPhaseRef.current!]: 'done' }));
+                        setPhaseStatuses((prev) => ({
+                            ...prev,
+                            [currentPhaseRef.current!]: 'done',
+                        }));
                     }
+
                     currentPhaseRef.current = event.phase;
                     setCurrentPhase(event.phase);
                 }
@@ -146,7 +152,8 @@ export default function DeploymentShow({
                     if (currentPhaseRef.current) {
                         setPhaseStatuses((prev) => ({
                             ...prev,
-                            [currentPhaseRef.current!]: event.status === 'success' ? 'done' : 'failed',
+                            [currentPhaseRef.current!]:
+                                event.status === 'success' ? 'done' : 'failed',
                         }));
                         currentPhaseRef.current = null;
                         setCurrentPhase(null);
@@ -289,18 +296,23 @@ export default function DeploymentShow({
                             />
                         )}
 
-                        {!isStreaming && (currentStatus === 'success' || currentStatus === 'failed') && (
-                            <DeployResultCard
-                                status={currentStatus as 'success' | 'failed'}
-                                siteUrl={site.url}
-                                commitHash={deployment.commit_hash}
-                                duration={deployment.duration ?? 0}
-                                healthStatus={null}
-                            />
-                        )}
+                        {!isStreaming &&
+                            (currentStatus === 'success' ||
+                                currentStatus === 'failed') && (
+                                <DeployResultCard
+                                    status={
+                                        currentStatus as 'success' | 'failed'
+                                    }
+                                    siteUrl={site.url}
+                                    commitHash={deployment.commit_hash}
+                                    duration={deployment.duration ?? 0}
+                                    healthStatus={null}
+                                />
+                            )}
 
                         {/* Health check banner */}
-                        {(currentStatus === 'success' || currentStatus === 'failed') &&
+                        {(currentStatus === 'success' ||
+                            currentStatus === 'failed') &&
                             deployment.diagnostics &&
                             deployment.diagnostics.length > 0 && (
                                 <div className="space-y-3">
@@ -315,16 +327,24 @@ export default function DeploymentShow({
                         {currentStatus === 'success' &&
                             (!deployment.diagnostics ||
                                 deployment.diagnostics.length === 0) && (
-                                <HealthCheckBanner healthy={true} url={site.url} />
+                                <HealthCheckBanner
+                                    healthy={true}
+                                    url={site.url}
+                                />
                             )}
 
                         {/* Diagnostic cards */}
                         {deployment.diagnostics &&
                             deployment.diagnostics.length > 0 && (
                                 <div className="space-y-3">
-                                    <h3 className="text-sm font-medium">Diagnostics</h3>
+                                    <h3 className="text-sm font-medium">
+                                        Diagnostics
+                                    </h3>
                                     {deployment.diagnostics.map((d) => (
-                                        <DiagnosticCard key={d.title} diagnostic={d} />
+                                        <DiagnosticCard
+                                            key={d.title}
+                                            diagnostic={d}
+                                        />
                                     ))}
                                 </div>
                             )}

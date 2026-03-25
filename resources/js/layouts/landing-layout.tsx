@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import type {ReactNode} from 'react';
+import type { ReactNode } from 'react';
 
 interface Props {
     children: ReactNode;

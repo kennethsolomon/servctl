@@ -3,7 +3,13 @@ import { Check, ChevronsUpDown, Github } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import {
     Command,
     CommandEmpty,
@@ -14,7 +20,11 @@ import {
 } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import {
     Select,
     SelectContent,
@@ -28,8 +38,18 @@ import * as githubRoutes from '@/routes/projects/sites/github';
 
 type Server = { id: number; name: string; ip: string };
 type Project = { id: number; name: string };
-type SourceProvider = { id: number; provider: string; name: string; nickname: string | null };
-type GitHubRepo = { id: number; full_name: string; default_branch: string; private: boolean };
+type SourceProvider = {
+    id: number;
+    provider: string;
+    name: string;
+    nickname: string | null;
+};
+type GitHubRepo = {
+    id: number;
+    full_name: string;
+    default_branch: string;
+    private: boolean;
+};
 type GitHubBranch = { name: string };
 
 interface Props {
@@ -38,7 +58,11 @@ interface Props {
     sourceProviders: SourceProvider[];
 }
 
-export default function GithubPage({ project, servers, sourceProviders }: Props) {
+export default function GithubPage({
+    project,
+    servers,
+    sourceProviders,
+}: Props) {
     const provider = sourceProviders[0] ?? null;
 
     const { data, setData, post, processing } = useForm({
@@ -74,7 +98,9 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
             setReposError(false);
 
             try {
-                const res = await fetch(`/source-providers/${providerId}/repositories`);
+                const res = await fetch(
+                    `/source-providers/${providerId}/repositories`,
+                );
 
                 if (!res.ok) {
                     throw new Error('Failed to load');
@@ -112,9 +138,12 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
 
         setBranchesLoading(true);
 
-        fetch(`/source-providers/${provider.id}/repos/${owner}/${repoName}/branches`, {
-            signal: controller.signal,
-        })
+        fetch(
+            `/source-providers/${provider.id}/repos/${owner}/${repoName}/branches`,
+            {
+                signal: controller.signal,
+            },
+        )
             .then((res) => {
                 if (!res.ok) {
                     throw new Error('Failed to load');
@@ -131,6 +160,7 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                 if (err instanceof Error && err.name === 'AbortError') {
                     return;
                 }
+
                 setBranchesLoading(false);
                 setBranchesError(true);
             });
@@ -151,7 +181,8 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                             <Github className="mb-2 size-10" />
                             <CardTitle>Deploy from GitHub</CardTitle>
                             <CardDescription>
-                                Connect your account to browse and deploy repositories.
+                                Connect your account to browse and deploy
+                                repositories.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -166,14 +197,22 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                         <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => router.visit(sitesRoutes.newMethod.url(project.id))}
+                            onClick={() =>
+                                router.visit(
+                                    sitesRoutes.newMethod.url(project.id),
+                                )
+                            }
                         >
                             Use a template instead
                         </Button>
                         <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => router.visit(sitesRoutes.newMethod.url(project.id))}
+                            onClick={() =>
+                                router.visit(
+                                    sitesRoutes.newMethod.url(project.id),
+                                )
+                            }
                         >
                             Upload ZIP instead
                         </Button>
@@ -183,14 +222,17 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
         );
     }
 
-    const canSubmit = !!data.server_id && !!data.repository && !!data.branch && !processing;
+    const canSubmit =
+        !!data.server_id && !!data.repository && !!data.branch && !processing;
 
     return (
         <AppLayout>
             <Head title="Deploy from GitHub" />
             <div className="mx-auto max-w-2xl space-y-6 p-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Deploy from GitHub</h1>
+                    <h1 className="text-3xl font-bold tracking-tight">
+                        Deploy from GitHub
+                    </h1>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -206,7 +248,10 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                                 </SelectTrigger>
                                 <SelectContent>
                                     {servers.map((s) => (
-                                        <SelectItem key={s.id} value={String(s.id)}>
+                                        <SelectItem
+                                            key={s.id}
+                                            value={String(s.id)}
+                                        >
                                             {s.name} ({s.ip})
                                         </SelectItem>
                                     ))}
@@ -218,7 +263,9 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                             <Input
                                 placeholder="myapp.com"
                                 value={data.domain}
-                                onChange={(e) => setData('domain', e.target.value)}
+                                onChange={(e) =>
+                                    setData('domain', e.target.value)
+                                }
                             />
                         </div>
                     </div>
@@ -238,48 +285,70 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                                     aria-expanded={repoOpen}
                                     className="w-full justify-between"
                                 >
-                                    {selectedRepo ? selectedRepo.full_name : 'Select a repository...'}
+                                    {selectedRepo
+                                        ? selectedRepo.full_name
+                                        : 'Select a repository...'}
                                     <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
                                 </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-full p-0" align="start">
+                            <PopoverContent
+                                className="w-full p-0"
+                                align="start"
+                            >
                                 <Command>
                                     <CommandInput placeholder="Search repositories..." />
                                     <CommandList>
                                         {reposLoading && (
-                                            <CommandEmpty>Loading repositories...</CommandEmpty>
+                                            <CommandEmpty>
+                                                Loading repositories...
+                                            </CommandEmpty>
                                         )}
                                         {reposError && (
-                                            <CommandEmpty>Failed to load repositories</CommandEmpty>
+                                            <CommandEmpty>
+                                                Failed to load repositories
+                                            </CommandEmpty>
                                         )}
-                                        {!reposLoading && !reposError && repos.length === 0 && (
-                                            <CommandEmpty>No repositories found.</CommandEmpty>
-                                        )}
-                                        {!reposLoading && !reposError && repos.length > 0 && (
-                                            <CommandGroup>
-                                                {repos.map((repo) => (
-                                                    <CommandItem
-                                                        key={repo.id}
-                                                        value={repo.full_name}
-                                                        onSelect={() => handleRepoSelect(repo)}
-                                                    >
-                                                        <Check
-                                                            className={
-                                                                selectedRepo?.id === repo.id
-                                                                    ? 'opacity-100'
-                                                                    : 'opacity-0'
+                                        {!reposLoading &&
+                                            !reposError &&
+                                            repos.length === 0 && (
+                                                <CommandEmpty>
+                                                    No repositories found.
+                                                </CommandEmpty>
+                                            )}
+                                        {!reposLoading &&
+                                            !reposError &&
+                                            repos.length > 0 && (
+                                                <CommandGroup>
+                                                    {repos.map((repo) => (
+                                                        <CommandItem
+                                                            key={repo.id}
+                                                            value={
+                                                                repo.full_name
                                                             }
-                                                        />
-                                                        {repo.full_name}
-                                                        {repo.private && (
-                                                            <span className="ml-auto text-xs text-muted-foreground">
-                                                                Private
-                                                            </span>
-                                                        )}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        )}
+                                                            onSelect={() =>
+                                                                handleRepoSelect(
+                                                                    repo,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Check
+                                                                className={
+                                                                    selectedRepo?.id ===
+                                                                    repo.id
+                                                                        ? 'opacity-100'
+                                                                        : 'opacity-0'
+                                                                }
+                                                            />
+                                                            {repo.full_name}
+                                                            {repo.private && (
+                                                                <span className="ml-auto text-xs text-muted-foreground">
+                                                                    Private
+                                                                </span>
+                                                            )}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            )}
                                     </CommandList>
                                 </Command>
                             </PopoverContent>
@@ -297,7 +366,9 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                                 <SelectTrigger>
                                     <SelectValue
                                         placeholder={
-                                            branchesLoading ? 'Loading...' : 'Select a branch...'
+                                            branchesLoading
+                                                ? 'Loading...'
+                                                : 'Select a branch...'
                                         }
                                     />
                                 </SelectTrigger>
@@ -321,11 +392,19 @@ export default function GithubPage({ project, servers, sourceProviders }: Props)
                         <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => router.visit(sitesRoutes.newMethod.url(project.id))}
+                            onClick={() =>
+                                router.visit(
+                                    sitesRoutes.newMethod.url(project.id),
+                                )
+                            }
                         >
                             Back
                         </Button>
-                        <Button type="submit" name="scan-continue" disabled={!canSubmit}>
+                        <Button
+                            type="submit"
+                            name="scan-continue"
+                            disabled={!canSubmit}
+                        >
                             Scan &amp; Continue
                         </Button>
                     </div>

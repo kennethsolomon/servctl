@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Actions/CheckServiceStatus.php
+
+		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -147,7 +153,7 @@ parameters:
 		-
 			message: '#^Cannot call method activityLogs\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
-			count: 1
+			count: 2
 			path: app/Http/Controllers/ActivityController.php
 
 		-
@@ -577,6 +583,12 @@ parameters:
 			path: app/Http/Controllers/ServerController.php
 
 		-
+			message: '#^Parameter \#1 \$site of method App\\Actions\\DeleteSite\:\:execute\(\) expects App\\Models\\Site, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/ServerController.php
+
+		-
 			message: '#^Cannot access property \$email_verified_at on App\\Models\\User\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -655,6 +667,18 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
+			message: '#^Cannot access offset ''plan'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
+			message: '#^Cannot access offset ''source'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
 			message: '#^Cannot call method databases\(\) on App\\Models\\User\|null\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -685,6 +709,12 @@ parameters:
 			path: app/Http/Controllers/SiteController.php
 
 		-
+			message: '#^Parameter \#1 \$deployment of class App\\Jobs\\DeploySite constructor expects App\\Models\\Deployment, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/SiteController.php
+
+		-
 			message: '#^Parameter \#1 \$deployment of job class App\\Jobs\\DeployWordPress constructor expects App\\Models\\Deployment in App\\Jobs\\DeployWordPress\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
@@ -711,7 +741,7 @@ parameters:
 		-
 			message: '#^Part \$basePath \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 2
+			count: 3
 			path: app/Http/Controllers/SiteController.php
 
 		-
@@ -787,6 +817,12 @@ parameters:
 			path: app/Jobs/BackupDatabase.php
 
 		-
+			message: '#^Cannot access property \$user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/BackupDatabase.php
+
+		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -819,19 +855,25 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$key\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: app/Jobs/DeploySite.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$value_encrypted\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 5
 			path: app/Jobs/DeploySite.php
 
 		-
 			message: '#^Argument of an invalid type array\|string supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 2
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Cannot access property \$user on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
 			path: app/Jobs/DeploySite.php
 
 		-
@@ -847,12 +889,6 @@ parameters:
 			path: app/Jobs/DeploySite.php
 
 		-
-			message: '#^Parameter \#1 \$logLine of method App\\Jobs\\DeploySite\:\:broadcastLog\(\) expects string, bool\|string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Jobs/DeploySite.php
-
-		-
 			message: '#^Parameter \#1 \$string of function trim expects string, bool\|string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -861,7 +897,13 @@ parameters:
 		-
 			message: '#^Part \$basePath \(mixed\) of encapsed string cannot be cast to string\.$#'
 			identifier: encapsedStringPart.nonString
-			count: 13
+			count: 15
+			path: app/Jobs/DeploySite.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
 			path: app/Jobs/DeploySite.php
 
 		-
@@ -1495,6 +1537,24 @@ parameters:
 			path: tests/Feature/Auth/PasswordResetTest.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: tests/Feature/BackupScheduleTest.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: tests/Feature/BackupScheduleTest.php
+
+		-
+			message: '#^Cannot call method assertExitCode\(\) on Illuminate\\Testing\\PendingCommand\|int\.$#'
+			identifier: method.nonObject
+			count: 5
+			path: tests/Feature/BackupScheduleTest.php
+
+		-
 			message: '#^Method Tests\\Feature\\DashboardTest\:\:test_authenticated_users_can_visit_the_dashboard\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -1511,6 +1571,18 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: tests/Feature/DashboardTest.php
+
+		-
+			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: tests/Feature/DatabaseManagementTest.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: tests/Feature/DatabaseManagementTest.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
@@ -1585,6 +1657,60 @@ parameters:
 			path: tests/Feature/ExampleTest.php
 
 		-
+			message: '#^Cannot access offset ''name'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/FileControllerTest.php
+
+		-
+			message: '#^Cannot access offset ''size'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Feature/FileControllerTest.php
+
+		-
+			message: '#^Cannot access offset ''type'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/FileControllerTest.php
+
+		-
+			message: '#^Cannot access offset 0 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: tests/Feature/FileControllerTest.php
+
+		-
+			message: '#^Cannot access offset 1 on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: tests/Feature/FileControllerTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertCount\(\) expects Countable\|iterable, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/FileControllerTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Feature/FileControllerTest.php
+
+		-
+			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: tests/Feature/FileControllerTest.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: tests/Feature/FileControllerTest.php
+
+		-
 			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
@@ -1625,6 +1751,12 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: tests/Feature/MailTest.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 5
+			path: tests/Feature/NotificationTest.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$public_key\.$#'
@@ -1915,6 +2047,18 @@ parameters:
 			path: tests/Unit/Actions/ProvisionMailboxTest.php
 
 		-
+			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: tests/Unit/Actions/ProvisionSiteDynamicPortTest.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: tests/Unit/Actions/ProvisionSiteDynamicPortTest.php
+
+		-
 			message: '#^Cannot access property \$dns_verified on App\\Models\\Site\|null\.$#'
 			identifier: property.nonObject
 			count: 2
@@ -1989,7 +2133,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$payload of static method Illuminate\\Support\\Facades\\Crypt\:\:decryptString\(\) expects string, mixed given\.$#'
 			identifier: argument.type
-			count: 9
+			count: 8
 			path: tests/Unit/Actions/SetupDefaultEnvVarsTest.php
 
 		-
@@ -2117,6 +2261,18 @@ parameters:
 			identifier: method.unresolvableReturnType
 			count: 1
 			path: tests/Unit/Jobs/DeploySiteHandleTest.php
+
+		-
+			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: tests/Unit/Jobs/ImportDatabaseHandleTest.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: tests/Unit/Jobs/ImportDatabaseHandleTest.php
 
 		-
 			message: '#^Parameter \#2 \$instance of method Illuminate\\Foundation\\Testing\\TestCase\:\:instance\(\) contains unresolvable type\.$#'

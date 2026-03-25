@@ -221,7 +221,8 @@ export default function ShowMailDomain({
                 {isServerOffline && (
                     <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
                         <WifiOff className="h-4 w-4 shrink-0" />
-                        Server is offline — actions that require SSH are disabled.
+                        Server is offline — actions that require SSH are
+                        disabled.
                     </div>
                 )}
 
@@ -350,7 +351,11 @@ export default function ShowMailDomain({
                                         confirmLabel="Regenerate"
                                         variant="default"
                                         trigger={
-                                            <Button variant="ghost" size="sm" disabled={isServerOffline}>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                disabled={isServerOffline}
+                                            >
                                                 <Key className="mr-2 h-3 w-3" />
                                                 Regenerate DKIM
                                             </Button>
@@ -623,7 +628,9 @@ export default function ShowMailDomain({
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
-                                                            disabled={isServerOffline}
+                                                            disabled={
+                                                                isServerOffline
+                                                            }
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
@@ -799,7 +806,9 @@ export default function ShowMailDomain({
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
-                                                            disabled={isServerOffline}
+                                                            disabled={
+                                                                isServerOffline
+                                                            }
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>

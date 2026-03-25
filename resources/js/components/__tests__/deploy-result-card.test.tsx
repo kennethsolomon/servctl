@@ -81,6 +81,49 @@ describe('DeployResultCard', () => {
         });
     });
 
+    describe('isSafeUrl guard', () => {
+        it('does not render link when siteUrl is unsafe', () => {
+            render(
+                <DeployResultCard
+                    status="success"
+                    siteUrl="javascript:alert(1)"
+                    commitHash="abc1234"
+                    duration={10}
+                    healthStatus="healthy"
+                />,
+            );
+            expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        });
+
+        it('renders success message even when siteUrl is unsafe', () => {
+            render(
+                <DeployResultCard
+                    status="success"
+                    siteUrl="javascript:alert(1)"
+                    commitHash="abc1234"
+                    duration={10}
+                    healthStatus="healthy"
+                />,
+            );
+            expect(screen.getByText(/successful/i)).toBeInTheDocument();
+        });
+    });
+
+    describe('success with no health status', () => {
+        it('does not render health status when healthStatus is null', () => {
+            render(
+                <DeployResultCard
+                    status="success"
+                    siteUrl="https://myapp.com"
+                    commitHash="abc1234"
+                    duration={10}
+                    healthStatus={null}
+                />,
+            );
+            expect(screen.queryByText(/healthy/i)).not.toBeInTheDocument();
+        });
+    });
+
     describe('edge cases', () => {
         it('handles null commit hash gracefully', () => {
             render(

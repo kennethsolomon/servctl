@@ -1,5 +1,12 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Download, KeyRound, Link2, RotateCcw, Trash2, WifiOff } from 'lucide-react';
+import {
+    Download,
+    KeyRound,
+    Link2,
+    RotateCcw,
+    Trash2,
+    WifiOff,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ConfirmModal } from '@/components/confirm-modal';
@@ -247,7 +254,8 @@ export default function DatabaseShow({
                 {isServerOffline && (
                     <div className="flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
                         <WifiOff className="h-4 w-4 shrink-0" />
-                        Server is offline — actions that require SSH are disabled.
+                        Server is offline — actions that require SSH are
+                        disabled.
                     </div>
                 )}
 
@@ -395,7 +403,9 @@ export default function DatabaseShow({
                                 </div>
                                 <Button
                                     type="submit"
-                                    disabled={userForm.processing || isServerOffline}
+                                    disabled={
+                                        userForm.processing || isServerOffline
+                                    }
                                 >
                                     Create User
                                 </Button>
@@ -484,7 +494,9 @@ export default function DatabaseShow({
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
-                                                            disabled={isServerOffline}
+                                                            disabled={
+                                                                isServerOffline
+                                                            }
                                                         >
                                                             <RotateCcw className="mr-1 h-4 w-4" />
                                                             Restore
@@ -543,7 +555,9 @@ export default function DatabaseShow({
                             </Button>
                             <Button
                                 type="submit"
-                                disabled={resetForm.processing || isServerOffline}
+                                disabled={
+                                    resetForm.processing || isServerOffline
+                                }
                             >
                                 Update Password
                             </Button>

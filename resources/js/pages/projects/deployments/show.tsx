@@ -81,7 +81,9 @@ export default function DeploymentShow({
     const [currentStatus, setCurrentStatus] = useState(deployment.status);
     const [elapsed, setElapsed] = useState(0);
     const [currentPhase, setCurrentPhase] = useState<string | null>(null);
-    const [phaseStatuses, setPhaseStatuses] = useState<Partial<Record<string, 'done' | 'failed'>>>({});
+    const [phaseStatuses, setPhaseStatuses] = useState<
+        Partial<Record<string, 'done' | 'failed'>>
+    >({});
     const terminalRef = useRef<HTMLDivElement>(null);
     const currentPhaseRef = useRef<string | null>(null);
 
@@ -138,8 +140,12 @@ export default function DeploymentShow({
                 // Track phase transitions
                 if (event.phase) {
                     if (currentPhaseRef.current) {
-                        setPhaseStatuses((prev) => ({ ...prev, [currentPhaseRef.current!]: 'done' }));
+                        setPhaseStatuses((prev) => ({
+                            ...prev,
+                            [currentPhaseRef.current!]: 'done',
+                        }));
                     }
+
                     currentPhaseRef.current = event.phase;
                     setCurrentPhase(event.phase);
                 }
@@ -148,7 +154,8 @@ export default function DeploymentShow({
                     if (currentPhaseRef.current) {
                         setPhaseStatuses((prev) => ({
                             ...prev,
-                            [currentPhaseRef.current!]: event.status === 'success' ? 'done' : 'failed',
+                            [currentPhaseRef.current!]:
+                                event.status === 'success' ? 'done' : 'failed',
                         }));
                         currentPhaseRef.current = null;
                         setCurrentPhase(null);
@@ -272,15 +279,20 @@ export default function DeploymentShow({
                         <TabsTrigger value="logs">Logs</TabsTrigger>
                     </TabsList>
 
-                    <TabsContent value="overview" className="flex flex-col gap-4">
-                        {(currentStatus === 'pending' || currentStatus === 'running') && (
+                    <TabsContent
+                        value="overview"
+                        className="flex flex-col gap-4"
+                    >
+                        {(currentStatus === 'pending' ||
+                            currentStatus === 'running') && (
                             <DeployPhaseProgress
                                 currentPhase={currentPhase}
                                 phaseStatuses={phaseStatuses}
                             />
                         )}
 
-                        {(currentStatus === 'success' || currentStatus === 'failed') && (
+                        {(currentStatus === 'success' ||
+                            currentStatus === 'failed') && (
                             <DeployResultCard
                                 status={currentStatus as 'success' | 'failed'}
                                 siteUrl={`https://${site.domain}`}

@@ -1523,7 +1523,9 @@ export default function DatabaseShow({
                                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                                     <span>
                                         {queryResult.row_count} row
-                                        {queryResult.row_count !== 1 ? 's' : ''}{' '}
+                                        {queryResult.row_count !== 1
+                                            ? 's'
+                                            : ''}{' '}
                                         ({queryResult.execution_time}s)
                                     </span>
                                     {queryResult.truncated && (
