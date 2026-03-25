@@ -575,6 +575,15 @@ final class DeploySite implements ShouldQueue
             // Final permission fix — .env and artisan may have created root-owned files
             $ssh->exec('chown -R www-data:www-data '.escapeshellarg("{$basePath}/{$domain}"));
 
+            // Auto-set REDIS_PREFIX for multi-site isolation
+            if (in_array($type, ['laravel', 'laravel-echo'], true)) {
+                $redisPrefix = (string) preg_replace('/[^a-zA-Z0-9_]/', '_', $domain).'_';
+                $site->environmentVariables()->updateOrCreate(
+                    ['key' => 'REDIS_PREFIX'],
+                    ['value_encrypted' => Crypt::encryptString($redisPrefix)],
+                );
+            }
+
             // Auto-detect queue worker for Laravel sites
             if (! $site->worker_enabled) {
                 $queueConfig = self::detectQueueUsage($site);

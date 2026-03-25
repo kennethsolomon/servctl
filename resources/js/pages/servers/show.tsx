@@ -137,6 +137,25 @@ export default function ServerShow({ server }: { server: Server }) {
     useEffect(() => {
         fetchMetrics();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    async function manageService(serviceName: string, action: string) {
+        try {
+            await fetch(`/servers/${server.id}/services/manage`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                    Accept: 'application/json',
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ service: serviceName, action }),
+            });
+            router.reload();
+        } catch {
+            // silent
+        }
+    }
+
     const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Consolidated Echo subscription — single WS connection for all channels
@@ -723,15 +742,63 @@ export default function ServerShow({ server }: { server: Server }) {
                                                     {service.name}
                                                 </span>
                                             </div>
-                                            <Badge
-                                                variant={
-                                                    badgeVariant[
-                                                        service.status
-                                                    ] ?? 'inactive'
-                                                }
-                                            >
-                                                {service.status}
-                                            </Badge>
+                                            <div className="flex items-center gap-2">
+                                                <Badge
+                                                    variant={
+                                                        badgeVariant[
+                                                            service.status
+                                                        ] ?? 'inactive'
+                                                    }
+                                                >
+                                                    {service.status}
+                                                </Badge>
+                                                {service.status !==
+                                                    'not-installed' && (
+                                                    <div className="flex gap-1">
+                                                        {service.status ===
+                                                            'inactive' && (
+                                                            <button
+                                                                onClick={() =>
+                                                                    manageService(
+                                                                        service.name,
+                                                                        'start',
+                                                                    )
+                                                                }
+                                                                className="rounded px-1.5 py-0.5 text-[10px] text-green-400 hover:bg-green-500/10"
+                                                            >
+                                                                Start
+                                                            </button>
+                                                        )}
+                                                        {service.status ===
+                                                            'active' && (
+                                                            <>
+                                                                <button
+                                                                    onClick={() =>
+                                                                        manageService(
+                                                                            service.name,
+                                                                            'restart',
+                                                                        )
+                                                                    }
+                                                                    className="rounded px-1.5 py-0.5 text-[10px] text-blue-400 hover:bg-blue-500/10"
+                                                                >
+                                                                    Restart
+                                                                </button>
+                                                                <button
+                                                                    onClick={() =>
+                                                                        manageService(
+                                                                            service.name,
+                                                                            'stop',
+                                                                        )
+                                                                    }
+                                                                    className="rounded px-1.5 py-0.5 text-[10px] text-red-400 hover:bg-red-500/10"
+                                                                >
+                                                                    Stop
+                                                                </button>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     );
                                 })}

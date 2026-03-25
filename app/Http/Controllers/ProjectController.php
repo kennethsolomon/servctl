@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\DeleteSite;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\Deployment;
 use App\Models\Project;
@@ -25,30 +26,30 @@ final class ProjectController extends Controller
         $offlineServerIds = Server::where('status', 'offline')->pluck('id');
 
         $projects = $projects->map(function (Project $project) use ($offlineServerIds) {
-                $latestDeployment = Deployment::whereIn(
-                    'site_id',
-                    $project->sites()->select('id')
-                )->latest()->first();
+            $latestDeployment = Deployment::whereIn(
+                'site_id',
+                $project->sites()->select('id')
+            )->latest()->first();
 
-                $hasOfflineServer = $offlineServerIds->isNotEmpty()
-                    && $project->sites()->whereIn('server_id', $offlineServerIds)->exists();
+            $hasOfflineServer = $offlineServerIds->isNotEmpty()
+                && $project->sites()->whereIn('server_id', $offlineServerIds)->exists();
 
-                return [
-                    'id' => $project->id,
-                    'name' => $project->name,
-                    'description' => $project->description,
-                    'status' => $project->status,
-                    'sites_count' => $project->sites_count,
-                    'databases_count' => $project->databases_count,
-                    'has_offline_server' => $hasOfflineServer,
-                    'latest_deployment' => $latestDeployment ? [
-                        'status' => $latestDeployment->status,
-                        'deployed_at' => $latestDeployment->deployed_at,
-                        'created_at' => $latestDeployment->created_at,
-                    ] : null,
-                    'created_at' => $project->created_at,
-                ];
-            });
+            return [
+                'id' => $project->id,
+                'name' => $project->name,
+                'description' => $project->description,
+                'status' => $project->status,
+                'sites_count' => $project->sites_count,
+                'databases_count' => $project->databases_count,
+                'has_offline_server' => $hasOfflineServer,
+                'latest_deployment' => $latestDeployment ? [
+                    'status' => $latestDeployment->status,
+                    'deployed_at' => $latestDeployment->deployed_at,
+                    'created_at' => $latestDeployment->created_at,
+                ] : null,
+                'created_at' => $project->created_at,
+            ];
+        });
 
         return Inertia::render('projects/index', [
             'projects' => $projects,
@@ -116,6 +117,19 @@ final class ProjectController extends Controller
     public function destroy(Project $project): RedirectResponse
     {
         $this->authorize('delete', $project);
+
+        // Clean up all sites under this project (handles SSH + database cleanup)
+        $deleteSite = app(DeleteSite::class);
+
+        foreach ($project->sites as $site) {
+            $deleteSite->execute($site, deleteDatabase: true);
+        }
+
+        // Delete any remaining databases not linked to sites
+        foreach ($project->databases as $database) {
+            $database->databaseUsers()->delete();
+            $database->delete();
+        }
 
         $project->delete();
 
