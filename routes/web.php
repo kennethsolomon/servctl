@@ -128,6 +128,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::delete('projects/{project}/databases/{database}/unlink-site', [DatabaseController::class, 'unlinkSite'])->name('projects.databases.unlink-site');
     Route::post('projects/{project}/databases/{database}/backup', [DatabaseController::class, 'backup'])->name('projects.databases.backup');
     Route::post('projects/{project}/databases/{database}/backups/{databaseBackup}/restore', [DatabaseController::class, 'restore'])->name('projects.databases.backups.restore');
+    Route::put('projects/{project}/databases/{database}/backup-schedule', [DatabaseController::class, 'updateBackupSchedule'])->name('projects.databases.backup-schedule');
     Route::post('projects/{project}/databases/{database}/import', [DatabaseController::class, 'import'])->name('projects.databases.import');
     Route::get('projects/{project}/databases/{database}/import-status', [DatabaseController::class, 'importStatus'])->name('projects.databases.import-status');
     Route::post('projects/{project}/databases/{database}/drop', [DatabaseController::class, 'dropAllTables'])->middleware('throttle:5,1')->name('projects.databases.drop');

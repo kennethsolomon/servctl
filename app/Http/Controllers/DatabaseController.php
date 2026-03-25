@@ -274,6 +274,20 @@ final class DatabaseController extends Controller
         return response()->json($progress);
     }
 
+    public function updateBackupSchedule(Request $request, Project $project, Database $database): RedirectResponse
+    {
+        $this->authorize('update', $database);
+
+        $validated = $request->validate([
+            'backup_frequency' => ['required', 'in:none,daily,weekly'],
+            'backup_retention_days' => ['required', 'integer', 'min:1', 'max:365'],
+        ]);
+
+        $database->update($validated);
+
+        return back()->with('flash', ['message' => 'Backup schedule updated.']);
+    }
+
     public function dropAllTables(Project $project, Database $database): RedirectResponse
     {
         $this->authorize('update', $database);

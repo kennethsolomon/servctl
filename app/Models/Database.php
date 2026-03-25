@@ -25,7 +25,18 @@ final class Database extends Model
         'name',
         'type',
         'status',
+        'backup_frequency',
+        'backup_retention_days',
+        'last_backup_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'backup_retention_days' => 'integer',
+            'last_backup_at' => 'datetime',
+        ];
+    }
 
     public function server(): BelongsTo
     {
