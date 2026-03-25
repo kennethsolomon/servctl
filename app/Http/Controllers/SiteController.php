@@ -281,9 +281,12 @@ final class SiteController extends Controller
     {
         $this->authorize('update', $site);
 
+        $site->load(['server', 'linkedDatabase']);
+
         return Inertia::render('projects/sites/settings', [
             'project' => $project,
-            'site' => $site->load('server'),
+            'site' => $site,
+            'linkedDatabase' => $site->linkedDatabase,
         ]);
     }
 

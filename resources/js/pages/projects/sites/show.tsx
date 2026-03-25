@@ -296,9 +296,13 @@ export default function SiteShow({
 
     function handleDeploy() {
         setIsDeploying(true);
-        router.post(`${p}/deploy`, {}, {
-            onFinish: () => setIsDeploying(false),
-        });
+        router.post(
+            `${p}/deploy`,
+            {},
+            {
+                onFinish: () => setIsDeploying(false),
+            },
+        );
     }
 
     return (

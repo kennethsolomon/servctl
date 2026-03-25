@@ -1,6 +1,7 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,16 +11,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -54,16 +46,24 @@ type Project = {
     name: string;
 };
 
+type LinkedDatabase = {
+    id: number;
+    name: string;
+    type: string;
+} | null;
+
 export default function ProjectSiteSettings({
     project,
     site,
+    linkedDatabase,
 }: {
     project: Project;
     site: Site;
+    linkedDatabase: LinkedDatabase;
 }) {
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const p = `/projects/${project.id}/sites/${site.id}`;
-    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [deleteDatabase, setDeleteDatabase] = useState(false);
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Projects', href: '/projects' },
@@ -86,7 +86,12 @@ export default function ProjectSiteSettings({
     }
 
     function handleDelete() {
-        router.delete(p);
+        router.delete(p, {
+            data: {
+                delete_database: deleteDatabase,
+                confirmed_name: site.domain,
+            },
+        });
     }
 
     return (
@@ -253,39 +258,44 @@ export default function ProjectSiteSettings({
                                     permanently removed.
                                 </p>
                             </div>
-                            <Dialog
-                                open={deleteOpen}
-                                onOpenChange={setDeleteOpen}
-                            >
-                                <DialogTrigger asChild>
+                            <ConfirmModal
+                                title="Delete site"
+                                description="This will stop the site, remove all server files, nginx config, and workers. This action cannot be undone."
+                                confirmText={site.domain}
+                                confirmLabel="Delete site"
+                                variant="destructive"
+                                trigger={
                                     <Button variant="destructive" size="sm">
                                         Delete Site
                                     </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <DialogHeader>
-                                        <DialogTitle>Delete Site</DialogTitle>
-                                        <DialogDescription>
-                                            Are you sure you want to delete{' '}
-                                            <strong>{site.domain}</strong>? This
-                                            action cannot be undone.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <DialogFooter>
-                                        <DialogClose asChild>
-                                            <Button variant="outline">
-                                                Cancel
-                                            </Button>
-                                        </DialogClose>
-                                        <Button
-                                            variant="destructive"
-                                            onClick={handleDelete}
+                                }
+                                onConfirm={handleDelete}
+                                onClose={() => setDeleteDatabase(false)}
+                            >
+                                {linkedDatabase && (
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox
+                                            id="delete-database"
+                                            checked={deleteDatabase}
+                                            onCheckedChange={(checked) =>
+                                                setDeleteDatabase(
+                                                    checked === true,
+                                                )
+                                            }
+                                        />
+                                        <Label
+                                            htmlFor="delete-database"
+                                            className="text-sm"
                                         >
-                                            Delete Site
-                                        </Button>
-                                    </DialogFooter>
-                                </DialogContent>
-                            </Dialog>
+                                            Also delete linked database{' '}
+                                            <span className="font-mono font-semibold">
+                                                {linkedDatabase.name}
+                                            </span>{' '}
+                                            ({linkedDatabase.type})
+                                        </Label>
+                                    </div>
+                                )}
+                            </ConfirmModal>
                         </div>
                     </CardContent>
                 </Card>
