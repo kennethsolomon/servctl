@@ -1,5 +1,22 @@
 # servctl — Progress Log
 
+## 2026-03-25
+
+### Phase 25: Guided Deploy UI — COMPLETED
+- Branch: `feature/guided-deploy-ui`
+- Changes:
+  - `app/Events/DeployLogUpdated.php` — added `phase: ?string` param + `broadcastWith()` method
+  - `app/Jobs/DeploySite.php` — updated `broadcastLog()` signature; added 7 phase boundary broadcasts (clone/runtimes/build/activate/migrate/services/health)
+  - `resources/js/components/deploy-phase-progress.tsx` — new component: 7 phase cards with live status + animation
+  - `resources/js/components/deploy-result-card.tsx` — new component: success/failed result card with URL, commit hash, duration
+  - `resources/js/pages/projects/deployments/show.tsx` — added Overview/Logs tabs, phase tracking state, DeployPhaseProgress + DeployResultCard
+  - `resources/js/pages/deployments/show.tsx` — same tabs treatment (legacy path); also fixed pre-existing WifiOff import
+  - `resources/js/pages/projects/sites/show.tsx` — isDeploying state, button loading state, active deploy amber banner
+  - `resources/js/pages/sites/show.tsx` — same deploy button + banner treatment
+- Tests: 1238 BE (3633 assertions) + 78 FE — all pass; 23 new BE tests + 28 new FE tests
+- TypeScript: 0 new errors (fixed 1 pre-existing WifiOff error)
+- Files changed: 10 (8 modified + 2 new components + 2 new test files + 1 new BE test file)
+
 ## 2026-03-23
 
 ### Hotfix: Project Status Offline Propagation — COMPLETED

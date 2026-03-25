@@ -19,7 +19,19 @@ final class DeployLogUpdated implements ShouldBroadcast
         public int $deployment_id,
         public string $log_line,
         public string $status,
+        public ?string $phase = null,
     ) {}
+
+    /** @return array<string, mixed> */
+    public function broadcastWith(): array
+    {
+        return [
+            'deployment_id' => $this->deployment_id,
+            'log_line' => $this->log_line,
+            'status' => $this->status,
+            'phase' => $this->phase,
+        ];
+    }
 
     /** @return array<int, Channel> */
     public function broadcastOn(): array

@@ -12,6 +12,7 @@ import {
     GitBranch,
     Globe,
     Link2,
+    Loader2,
     Lock,
     Play,
     Plus,
@@ -214,6 +215,7 @@ export default function SiteShow({
     const { flash } = usePage<{ flash: { message: string | null } }>().props;
     const p = `/projects/${project.id}/sites/${site.id}`;
     const [addDbOpen, setAddDbOpen] = useState(false);
+    const [isDeploying, setIsDeploying] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [siteCredentials, setSiteCredentials] = useState<{
         password: string;
@@ -281,6 +283,9 @@ export default function SiteShow({
 
     const hasCustomDomain = site.domain && !isIpAddress(site.domain);
     const siteLabel = hasCustomDomain ? site.domain : `${site.server.ip} (IP)`;
+    const activeDeployment = site.deployments.find(
+        (d) => d.status === 'pending' || d.status === 'running',
+    );
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Projects', href: '/projects' },
@@ -383,10 +388,23 @@ export default function SiteShow({
                             <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => router.post(`${p}/deploy`)}
+                                disabled={isDeploying}
+                                onClick={() => {
+                                    setIsDeploying(true);
+                                    router.post(`${p}/deploy`);
+                                }}
                             >
-                                <Rocket className="mr-2 h-4 w-4" />
-                                Deploy Now
+                                {isDeploying ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Deploying...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Rocket className="mr-2 h-4 w-4" />
+                                        Deploy Now
+                                    </>
+                                )}
                             </Button>
                         </div>
                     </div>
@@ -395,6 +413,27 @@ export default function SiteShow({
                 {flash?.message && (
                     <div className="rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-700 dark:text-blue-400">
                         {flash.message}
+                    </div>
+                )}
+
+                {activeDeployment && (
+                    <div className="flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-400">
+                        <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
+                        <span>
+                            Deploy in progress
+                            {activeDeployment.branch
+                                ? ` — ${activeDeployment.branch}`
+                                : ''}
+                            {activeDeployment.commit_hash
+                                ? ` (${activeDeployment.commit_hash.slice(0, 7)})`
+                                : ''}
+                        </span>
+                        <a
+                            href={`${p}/deployments/${activeDeployment.id}`}
+                            className="ml-auto text-amber-300 underline hover:text-amber-200"
+                        >
+                            View →
+                        </a>
                     </div>
                 )}
 
@@ -617,12 +656,23 @@ export default function SiteShow({
                                 <div className="pt-2">
                                     <Button
                                         size="sm"
-                                        onClick={() =>
-                                            router.post(`${p}/deploy`)
-                                        }
+                                        disabled={isDeploying}
+                                        onClick={() => {
+                                            setIsDeploying(true);
+                                            router.post(`${p}/deploy`);
+                                        }}
                                     >
-                                        <Rocket className="mr-2 h-4 w-4" />
-                                        Deploy Now
+                                        {isDeploying ? (
+                                            <>
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                Deploying...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Rocket className="mr-2 h-4 w-4" />
+                                                Deploy Now
+                                            </>
+                                        )}
                                     </Button>
                                 </div>
                             )}

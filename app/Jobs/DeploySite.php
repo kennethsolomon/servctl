@@ -149,6 +149,7 @@ final class DeploySite implements ShouldQueue
             }
 
             // Phase 1: Clone the repository (abort on failure)
+            $this->broadcastLog('', 'running', 'clone');
             if (! $this->runCommand($ssh, "mkdir -p {$safeReleaseDir}", $log, $startTime)) {
                 return;
             }
@@ -180,6 +181,7 @@ final class DeploySite implements ShouldQueue
             }
 
             // Phase 2: Detect and install required runtimes
+            $this->broadcastLog('', 'running', 'runtimes');
             $detected = app(DetectProjectRuntime::class)->detect($ssh, $releaseDir);
 
             $detectedPhp = $detected['php_version'];
@@ -392,6 +394,7 @@ final class DeploySite implements ShouldQueue
 
             // Phase 3: Build commands (abort before symlink swap on failure)
             // Use detected PHP binary so composer/artisan run under the project's required version
+            $this->broadcastLog('', 'running', 'build');
             $phpBin = 'php';
             if ($detectedPhp !== null) {
                 $candidatePhpBin = "php{$detectedPhp}";
@@ -435,6 +438,7 @@ final class DeploySite implements ShouldQueue
             }
 
             // Phase 4: Activate release (linked dirs/files, symlink, permissions)
+            $this->broadcastLog('', 'running', 'activate');
             $activateCommands = [];
 
             $linkedDirs = $site->linked_dirs ?? [];
@@ -526,6 +530,7 @@ final class DeploySite implements ShouldQueue
                 ->where('id', '!=', $this->deployment->id)
                 ->count() === 0;
 
+            $this->broadcastLog('', 'running', 'migrate');
             $postDeployCommands = match ($type) {
                 'laravel', 'laravel-echo' => array_values(array_filter([
                     $needsKeyGenerate
@@ -585,6 +590,7 @@ final class DeploySite implements ShouldQueue
             }
 
             // Auto-detect queue worker for Laravel sites
+            $this->broadcastLog('', 'running', 'services');
             if (! $site->worker_enabled) {
                 $queueConfig = self::detectQueueUsage($site);
 
@@ -702,6 +708,7 @@ final class DeploySite implements ShouldQueue
             }
 
             // Post-deploy health check
+            $this->broadcastLog('', 'running', 'health');
             $healthResult = app(CheckSiteHealth::class)->execute($site);
             $diagnostics = $healthResult !== null ? [$healthResult->toArray()] : null;
 
@@ -794,13 +801,14 @@ final class DeploySite implements ShouldQueue
         $this->deployment->update(['log' => $log]);
     }
 
-    private function broadcastLog(string $logLine, string $status): void
+    private function broadcastLog(string $logLine, string $status, ?string $phase = null): void
     {
         try {
             broadcast(new DeployLogUpdated(
                 deployment_id: $this->deployment->id,
                 log_line: $logLine,
                 status: $status,
+                phase: $phase,
             ));
         } catch (Throwable) {
             // Broadcast is non-critical — don't let it crash the deployment

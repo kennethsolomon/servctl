@@ -53,6 +53,53 @@ final class EventTest extends TestCase
         $this->assertSame('private-deployment.99', $channels[0]->name);
     }
 
+    public function test_deploy_log_updated_accepts_phase_parameter(): void
+    {
+        $event = new DeployLogUpdated(1, 'Cloning repository...', 'running', 'clone');
+
+        $this->assertSame('clone', $event->phase);
+    }
+
+    public function test_deploy_log_updated_phase_defaults_to_null(): void
+    {
+        $event = new DeployLogUpdated(1, 'Deploying...', 'running');
+
+        $this->assertNull($event->phase);
+    }
+
+    public function test_deploy_log_updated_broadcast_with_includes_phase(): void
+    {
+        $event = new DeployLogUpdated(5, 'Deploy complete.', 'success', 'health');
+        $data = $event->broadcastWith();
+
+        $this->assertArrayHasKey('phase', $data);
+        $this->assertSame('health', $data['phase']);
+    }
+
+    public function test_deploy_log_updated_broadcast_with_includes_all_fields(): void
+    {
+        $event = new DeployLogUpdated(5, 'Build complete.', 'running', 'build');
+        $data = $event->broadcastWith();
+
+        $this->assertArrayHasKey('deployment_id', $data);
+        $this->assertArrayHasKey('log_line', $data);
+        $this->assertArrayHasKey('status', $data);
+        $this->assertArrayHasKey('phase', $data);
+        $this->assertSame(5, $data['deployment_id']);
+        $this->assertSame('Build complete.', $data['log_line']);
+        $this->assertSame('running', $data['status']);
+        $this->assertSame('build', $data['phase']);
+    }
+
+    public function test_deploy_log_updated_broadcast_with_phase_null_when_omitted(): void
+    {
+        $event = new DeployLogUpdated(1, 'Pulling latest code...', 'running');
+        $data = $event->broadcastWith();
+
+        $this->assertArrayHasKey('phase', $data);
+        $this->assertNull($data['phase']);
+    }
+
     public function test_server_metrics_updated_implements_should_broadcast(): void
     {
         $server = Server::factory()->create();
