@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Backup download and delete** — download `.sql.gz` backup files via SFTP; delete individual backups (removes file from server + DB record) with confirmation
 - **Global toast notifications** — replaced 16 per-page inline flash message blocks with a single Toaster component in AppLayout; supports success/error/warning/info variants with auto-dismiss (5s) and close button
 - **Security headers middleware** — adds X-Frame-Options (DENY), X-Content-Type-Options (nosniff), Referrer-Policy, and Permissions-Policy headers to all responses
 - **SSL certificate monitoring** — server show page displays all Let's Encrypt certificates with expiry dates and color-coded status badges (green >14 days, amber 7-14 days, red <7 days); data parsed live from `certbot certificates` via SSH
@@ -29,6 +30,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Backup orphaned file cleanup** — scheduled backup cleanup now SSH-deletes expired `.sql.gz` files from servers before removing DB records, preventing disk space accumulation
+- **Restore status feedback** — restore job now sets `restored_at` timestamp on success and stores `error_message` on failure, so users can see restore outcomes
+- **Backup error logging** — failed backups and restores now store error details on the backup record, visible in the backup history UI
 - **Settings delete dialog broken** — replaced broken raw `<Dialog>` on site settings pages with the shared `ConfirmModal` component; delete now correctly sends `confirmed_name` for server-side validation and offers an optional "also delete linked database" checkbox
 - **Project status ignoring server offline** — projects index and show pages now propagate server offline status to site/database status dots; projects index shows offline indicator when any underlying server is down instead of only reflecting deployment status
 
