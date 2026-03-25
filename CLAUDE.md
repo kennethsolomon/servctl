@@ -12,7 +12,7 @@ Server control plane SaaS — manage VPS instances, sites, deployments, database
 - **PHP**: 8.4
 - **Real-time**: Laravel Reverb + Echo
 - **Auth**: Laravel Fortify (custom shadcn UI)
-- **Testing**: Pest v3 (1182 tests, 3521 assertions), Vitest + React Testing Library
+- **Testing**: Pest v3 (1205 tests, 3565 assertions), Vitest + React Testing Library
 - **Code Quality**: PHPStan level 9, Rector, Pint, ESLint, Prettier
 - **CI**: GitHub Actions — `lint.yml` (Pint + PHPStan), `tests.yml` (Pest on PHP 8.4 + 8.5)
 

@@ -68,7 +68,9 @@ final readonly class SyncServerStatus
             return null;
         }
 
-        return $response->json('droplet.status');
+        $status = $response->json('droplet.status');
+
+        return is_string($status) ? $status : null;
     }
 
     private function fetchVultrStatus(string $apiKey, string $providerId): ?string
@@ -80,7 +82,9 @@ final readonly class SyncServerStatus
             return null;
         }
 
-        return $response->json('instance.status');
+        $status = $response->json('instance.status');
+
+        return is_string($status) ? $status : null;
     }
 
     private function fetchHetznerStatus(string $apiKey, string $providerId): ?string
@@ -92,7 +96,9 @@ final readonly class SyncServerStatus
             return null;
         }
 
-        return $response->json('server.status');
+        $status = $response->json('server.status');
+
+        return is_string($status) ? $status : null;
     }
 
     private function mapProviderStatus(string $provider, string $providerStatus): ?string
