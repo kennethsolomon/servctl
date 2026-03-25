@@ -8,6 +8,8 @@ use App\Actions\CheckSiteHealth;
 use App\Actions\DetectProjectRuntime;
 use App\Actions\DiagnoseDeployment;
 use App\Actions\InstallRuntime;
+use App\Actions\LogActivity;
+use App\Actions\ManageWorker;
 use App\Actions\ProvisionSite;
 use App\Actions\SetupDefaultEnvVars;
 use App\Events\DeployLogUpdated;
@@ -17,8 +19,8 @@ use App\Models\Deployment;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\SourceProvider;
+use App\Notifications\DeployFailed;
 use App\Services\SshService;
-use Illuminate\Support\Str;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -27,6 +29,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use phpseclib3\Net\SSH2;
 use Throwable;
 
@@ -252,7 +255,7 @@ final class DeploySite implements ShouldQueue
 
                     if ($isLocalDb) {
                         // Set DB_SOCKET for reliable local connections (bypasses TCP entirely)
-                        $mysqlSocket = trim((string) $ssh->exec("mysql -N -e \"SELECT @@socket\" 2>/dev/null"));
+                        $mysqlSocket = trim((string) $ssh->exec('mysql -N -e "SELECT @@socket" 2>/dev/null'));
                         if ($mysqlSocket !== '') {
                             $site->environmentVariables()->updateOrCreate(
                                 ['key' => 'DB_SOCKET'],
@@ -536,7 +539,7 @@ final class DeploySite implements ShouldQueue
                         'worker_sleep' => 3,
                     ]);
 
-                    app(\App\Actions\ManageWorker::class)->start($site);
+                    app(ManageWorker::class)->start($site);
                     $this->logDeploy($log, "Queue worker started (connection: {$queueConfig['connection']}).", 'running');
                 }
             }
@@ -877,10 +880,15 @@ final class DeploySite implements ShouldQueue
     {
         $this->deployment->update(['status' => 'failed']);
 
-        \App\Actions\LogActivity::log(
+        $error = mb_substr($exception->getMessage(), 0, 500);
+
+        LogActivity::log(
             'deployment.failed',
             $this->deployment->site,
-            ['error' => mb_substr($exception->getMessage(), 0, 500)]
+            ['error' => $error]
         );
+
+        $user = $this->deployment->site->user;
+        $user?->notify(new DeployFailed($this->deployment, $error));
     }
 }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\RoadmapController;
-use App\Http\Controllers\WaitlistController;
 use App\Http\Controllers\DatabaseController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\DeploySettingsController;
@@ -13,15 +11,18 @@ use App\Http\Controllers\DomainController;
 use App\Http\Controllers\EnvController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\MailController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProviderController;
+use App\Http\Controllers\RoadmapController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SourceProviderController;
 use App\Http\Controllers\SshKeyController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\UploadController;
+use App\Http\Controllers\WaitlistController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
@@ -159,6 +160,11 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     // ── Global views ────────────────────────────────────────────
     Route::get('activity', [ActivityController::class, 'index'])->middleware('throttle:60,1')->name('activity.index');
+
+    // ── Notifications ─────────────────────────────────────────
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
     Route::get('ssh-keys', [SshKeyController::class, 'index'])->name('ssh-keys.index');
     Route::get('deployments', [DeployController::class, 'index'])->name('deployments.index');
 

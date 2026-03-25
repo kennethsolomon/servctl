@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Models\DatabaseBackup;
+use App\Notifications\BackupCompleted;
 use App\Services\SshService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -59,6 +60,9 @@ final class BackupDatabase implements ShouldQueue
                 'size_bytes' => $size,
                 'status' => 'completed',
             ]);
+
+            $user = $database->user;
+            $user?->notify(new BackupCompleted($this->backup));
         } catch (Throwable) {
             $this->backup->update(['status' => 'failed']);
         }
