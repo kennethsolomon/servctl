@@ -21,6 +21,7 @@ type Project = {
 type Site = {
     id: number;
     domain: string;
+    url: string;
     server: {
         id: number;
         name: string;
@@ -295,7 +296,7 @@ export default function DeploymentShow({
                             currentStatus === 'failed') && (
                             <DeployResultCard
                                 status={currentStatus as 'success' | 'failed'}
-                                siteUrl={`https://${site.domain}`}
+                                siteUrl={site.url}
                                 commitHash={deployment.commit_hash}
                                 duration={deployment.duration ?? 0}
                                 healthStatus={null}
