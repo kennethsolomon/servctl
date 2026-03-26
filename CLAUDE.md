@@ -16,22 +16,30 @@ Server control plane SaaS — manage VPS instances, sites, deployments, database
 - **Code Quality**: PHPStan level 9, Rector, Pint, ESLint, Prettier
 - **CI**: GitHub Actions — `lint.yml` (Pint + PHPStan), `tests.yml` (Pest on PHP 8.4 + 8.5)
 
+## Code Navigation
+
+<!-- BEGIN:code-navigation -->
+
+- Prefer LSP over Grep for code navigation (go-to-definition, find-references, hover, diagnostics)
+- Use `rg` only when LSP is unavailable or for arbitrary text/pattern matching
+<!-- END:code-navigation -->
+
 ## Workflow — Follow This Order
 
 **Flow:** Explore → Design → Plan → Branch → Write Tests + Implement → Commit → Gates → Finalize
 
 Progress is tracked via git branch + `tasks/todo.md` checkboxes.
 
-| # | Step | Command | Type |
-|---|------|---------|------|
-| 1 | Explore | `/sk:brainstorm` | required |
-| 2 | Design | `/sk:frontend-design` or `/sk:api-design` | optional (auto-skip) |
-| 3 | Plan | `/sk:write-plan` | required |
-| 4 | Branch | `/sk:branch` | required |
-| 5 | Write Tests + Implement | `/sk:write-tests` then `/sk:execute-plan` | required |
-| 6 | Commit | `/sk:smart-commit` | required |
-| 7 | Gates | `/sk:gates` | required (hard gate) |
-| 8 | Finalize | `/sk:finish-feature` | required |
+| #   | Step                    | Command                                   | Type                 |
+| --- | ----------------------- | ----------------------------------------- | -------------------- |
+| 1   | Explore                 | `/sk:brainstorm`                          | required             |
+| 2   | Design                  | `/sk:frontend-design` or `/sk:api-design` | optional (auto-skip) |
+| 3   | Plan                    | `/sk:write-plan`                          | required             |
+| 4   | Branch                  | `/sk:branch`                              | required             |
+| 5   | Write Tests + Implement | `/sk:write-tests` then `/sk:execute-plan` | required             |
+| 6   | Commit                  | `/sk:smart-commit`                        | required             |
+| 7   | Gates                   | `/sk:gates`                               | required (hard gate) |
+| 8   | Finalize                | `/sk:finish-feature`                      | required             |
 
 ### Step Details
 
@@ -49,6 +57,7 @@ Progress is tracked via git branch + `tasks/todo.md` checkboxes.
 1. **Auto-advance by default.** Move to the next step automatically after each step completes. Pause only at: plan approval (step 3), PR push (step 8), and release confirmation.
 
 2. **Conditional summary.** Only output the step summary block when the step was `skipped`, `partial`, or required fixes. Clean passes just move on silently.
+
 ```
 --- Step [#] [Name]: [skipped/partial] ---
 Summary: [1-2 sentence summary]
@@ -56,11 +65,11 @@ Next step: [#] [Name] — run `[command]`
 ```
 
 3. **Auto-skip detection.** After the plan is written (step 3), scan `tasks/todo.md` for keywords:
-   - **Step 2 (Design)**: Auto-skip if NO frontend keywords (component, view, page, CSS, template, blade, vue, react, svelte, UI, form, modal, button) AND NO API keywords (endpoint, route, controller, API)
-   - **Migrate** (inside step 5): Auto-skip if NO database keywords (migration, schema, table, column, model, database, foreign key, index, seed)
-   - **Performance** (inside gates): Auto-skip if NO frontend AND NO database keywords
-   - **Release** (inside step 8): NEVER auto-skipped — always ask
-   - Output: `Auto-skipped: [Name] ([reason])`
+    - **Step 2 (Design)**: Auto-skip if NO frontend keywords (component, view, page, CSS, template, blade, vue, react, svelte, UI, form, modal, button) AND NO API keywords (endpoint, route, controller, API)
+    - **Migrate** (inside step 5): Auto-skip if NO database keywords (migration, schema, table, column, model, database, foreign key, index, seed)
+    - **Performance** (inside gates): Auto-skip if NO frontend AND NO database keywords
+    - **Release** (inside step 8): NEVER auto-skipped — always ask
+    - Output: `Auto-skipped: [Name] ([reason])`
 
 4. **Gates are a hard gate.** Step 7 BLOCKS all forward progress until every check passes. Gates auto-fix and re-run internally. Do NOT ask the user to re-run — fix and re-run automatically.
 
@@ -79,6 +88,7 @@ When a gate requires a fix, classify the fix before committing:
 **a. Format/style/config/wording change** (formatter auto-fix, CSS tweak, copy change, config value, comment) → include in the gate's squash commit and re-run. No test update needed.
 
 **b. Logic change** (new branch, modified condition, new data path, query change, new function, changed algorithm, API change) → trigger protocol:
+
 1. Update or add failing unit tests for the new behavior
 2. Re-run `/sk:test` — must pass at 100% coverage
 3. Commit (tests + fix together in one commit)
@@ -90,28 +100,28 @@ When a gate requires a fix, classify the fix before committing:
 
 Use `/sk:debug` as the entry point:
 
-| # | Step | Command |
-|---|------|---------|
-| 1 | Debug | `/sk:debug` |
-| 2 | Branch | `/sk:branch` |
-| 3 | Write Tests | `/sk:write-tests` (regression test) |
-| 4 | Fix | implement the fix |
-| 5 | Commit | `/sk:smart-commit` |
-| 6 | Gates | `/sk:gates` |
-| 7 | Finalize | `/sk:finish-feature` |
+| #   | Step        | Command                             |
+| --- | ----------- | ----------------------------------- |
+| 1   | Debug       | `/sk:debug`                         |
+| 2   | Branch      | `/sk:branch`                        |
+| 3   | Write Tests | `/sk:write-tests` (regression test) |
+| 4   | Fix         | implement the fix                   |
+| 5   | Commit      | `/sk:smart-commit`                  |
+| 6   | Gates       | `/sk:gates`                         |
+| 7   | Finalize    | `/sk:finish-feature`                |
 
 ### Hotfix Flow
 
 For production emergencies. Skips brainstorm, design, and write-tests. Quality gates still apply.
 
-| # | Step | Command |
-|---|------|---------|
-| 1 | Investigate | `/sk:debug` |
-| 2 | Branch | `/sk:branch` |
-| 3 | Fix | implement directly |
-| 4 | Commit | `/sk:smart-commit` |
-| 5 | Gates | `/sk:gates` |
-| 6 | Finalize | `/sk:finish-feature` |
+| #   | Step        | Command              |
+| --- | ----------- | -------------------- |
+| 1   | Investigate | `/sk:debug`          |
+| 2   | Branch      | `/sk:branch`         |
+| 3   | Fix         | implement directly   |
+| 4   | Commit      | `/sk:smart-commit`   |
+| 5   | Gates       | `/sk:gates`          |
+| 6   | Finalize    | `/sk:finish-feature` |
 
 After merging: add a regression test and a lessons.md entry.
 
@@ -119,14 +129,15 @@ After merging: add a regression test and a lessons.md entry.
 
 When requirements change mid-workflow, run `/sk:change`:
 
-| # | Step | Command |
-|---|------|---------|
-| 1 | Assess | `/sk:change` — classify scope (Tier 1/2/3) |
-| 2 | Tier 1 (test update only) | update tests → re-enter at step 5 |
-| 3 | Tier 2 (plan revision) | revise plan → re-enter at step 3 |
-| 4 | Tier 3 (re-brainstorm) | re-enter at step 1 |
+| #   | Step                      | Command                                    |
+| --- | ------------------------- | ------------------------------------------ |
+| 1   | Assess                    | `/sk:change` — classify scope (Tier 1/2/3) |
+| 2   | Tier 1 (test update only) | update tests → re-enter at step 5          |
+| 3   | Tier 2 (plan revision)    | revise plan → re-enter at step 3           |
+| 4   | Tier 3 (re-brainstorm)    | re-enter at step 1                         |
 
 ## Sub-Agent Patterns
+
 <!-- BEGIN:sub-agent-patterns -->
 
 Use Claude Code sub-agents to parallelize independent work and speed up development.
@@ -187,6 +198,7 @@ Use `run_in_background: true` for tasks that don't block your next step:
 - Background agent: Static analysis while you fix other suggestions
 - You'll be notified when they complete
 ```
+
 <!-- END:sub-agent-patterns -->
 
 ## Cross-Platform Tracking
@@ -194,6 +206,7 @@ Use `run_in_background: true` for tasks that don't block your next step:
 This project may have a companion codebase (web <-> mobile). During implementation, **log every change that affects the other platform** to `tasks/cross-platform.md`.
 
 **When to log:**
+
 - API contract changes (new/modified endpoints, payload shapes, auth)
 - Data model changes (new fields, type changes, validation rules)
 - Business logic that must behave identically on both platforms
@@ -207,6 +220,7 @@ This project may have a companion codebase (web <-> mobile). During implementati
 ## Project Memory
 
 Read these files at the start of every task:
+
 - `tasks/findings.md` — key decisions and project constraints
 - `tasks/lessons.md` — past mistakes and how to avoid them
 - `tasks/todo.md` — current plan
@@ -214,6 +228,7 @@ Read these files at the start of every task:
 - `tasks/cross-platform.md` — pending changes from the other codebase
 
 Write to these files continuously:
+
 - `tasks/progress.md` — every attempt, error, and resolution
 - `tasks/findings.md` — anything important discovered mid-task
 - `tasks/cross-platform.md` — any change that impacts the other platform
@@ -223,10 +238,12 @@ Write to these files continuously:
 ## Lessons Capture
 
 When the user corrects you:
+
 - Explicit: `lesson:`, `remember:`, `don't do this again:` → append to `tasks/lessons.md` immediately
 - Implicit: detect "no", "don't", "instead", "wrong" → ask "Should I add this to lessons.md?" → append on confirmation
 
 Entry format:
+
 ```
 ### [YYYY-MM-DD] [Brief title]
 **Mistake:** What went wrong
@@ -254,6 +271,7 @@ Every new function, endpoint, component, and module needs tests. No code proceed
 ## 3-Strike Protocol
 
 When blocked:
+
 1. Log attempt + error to `tasks/progress.md`
 2. Try a different approach
 3. On 3rd failure — stop and ask the user what was tried
@@ -262,54 +280,61 @@ Never retry the same failing approach.
 
 ## Commands
 
-| Command | Purpose |
-|---------|---------|
-| `/sk:accessibility` | WCAG 2.1 AA audit — runs after design, before implementation |
-| `/sk:api-design` | Design API contracts (endpoints, payloads, auth, errors) before implementation |
-| `/sk:autopilot` | Hands-free workflow — all 8 steps, auto-skip, auto-advance, auto-commit |
-| `/sk:brainstorm` | Explore requirements and design |
-| `/sk:branch` | Create feature branch auto-named from current task |
-| `/sk:change` | Handle mid-workflow requirement changes — re-enter at correct step |
-| `/sk:context` | Load all context files + output session brief for fast session start |
-| `/sk:dashboard` | Read-only workflow Kanban board — localhost server, multi-worktree |
-| `/sk:debug` | Investigate and debug issues (bug fix entry point) |
-| `/sk:e2e` | E2E behavioral verification using agent-browser (final quality gate) |
-| `/sk:execute-plan` | Execute `tasks/todo.md` checkboxes in batches |
-| `/sk:fast-track` | Abbreviated workflow for small changes — skip planning, keep all gates |
-| `/sk:features` | Sync feature specs with shipped implementation |
-| `/sk:finish-feature` | Changelog + PR creation |
-| `/sk:frontend-design` | UI mockup before implementation. Prompts to create Pencil visual mockup |
-| `/sk:gates` | Run all quality gates in optimized parallel batches |
-| `/sk:hotfix` | Emergency fix workflow — skip design/TDD, quality gates enforced |
-| `/sk:lint` | Run Pint + PHPStan + Rector + ESLint + Prettier + dep audits |
-| `/sk:perf` | Performance audit — bundle, N+1, Core Web Vitals, memory |
-| `/sk:release` | Version bump + changelog + tag |
-| `/sk:retro` | Post-ship retrospective: velocity, blockers, action items |
-| `/sk:reverse-doc` | Generate architecture/design docs from existing code |
-| `/sk:review` | Self-review with simplify pre-pass + multi-dimensional review |
-| `/sk:schema-migrate` | Database migration analysis |
-| `/sk:scope-check` | Compare implementation against plan, detect scope creep |
-| `/sk:security-check` | OWASP security audit on changed files |
-| `/sk:seo-audit` | SEO audit — dual-mode (source templates + dev server), ask-before-fix |
-| `/sk:setup-optimizer` | Diagnose + update workflow + enrich CLAUDE.md |
-| `/sk:smart-commit` | Conventional commit with approval |
-| `/sk:start` | Smart entry point — classifies task, routes to optimal flow/mode/agents |
-| `/sk:status` | Show workflow + task status |
-| `/sk:team` | Parallel domain agents (backend + frontend + QA) for full-stack tasks |
-| `/sk:test` | Run Pest (BE) + Vitest (FE) with coverage |
-| `/sk:update-task` | Mark task done and log completion |
-| `/sk:write-plan` | Write decision-complete plan into `tasks/todo.md` |
-| `/sk:write-tests` | TDD: Write failing tests before implementation |
-| `npm run dev` | Vite dev server |
-| `npm run build` | Vite production build |
-| `npm run build:ssr` | Vite production build + SSR |
-| `npm run lint` | ESLint fix |
-| `npm run lint:check` | ESLint check (no fix) |
-| `npm run format` | Prettier format `resources/` |
-| `npm run format:check` | Prettier check (no fix) |
-| `npm run test` | Vitest run |
-| `npm run test:coverage` | Vitest with coverage |
-| `npm run types:check` | TypeScript type check (`tsc --noEmit`) |
+| Command                 | Purpose                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `/sk:accessibility`     | WCAG 2.1 AA audit — runs after design, before implementation                   |
+| `/sk:api-design`        | Design API contracts (endpoints, payloads, auth, errors) before implementation |
+| `/sk:autopilot`         | Hands-free workflow — all 8 steps, auto-skip, auto-advance, auto-commit        |
+| `/sk:brainstorm`        | Explore requirements and design                                                |
+| `/sk:branch`            | Create feature branch auto-named from current task                             |
+| `/sk:change`            | Handle mid-workflow requirement changes — re-enter at correct step             |
+| `/sk:context`           | Load all context files + output session brief for fast session start           |
+| `/sk:context-budget`    | Audit context window token consumption and find savings                        |
+| `/sk:dashboard`         | Read-only workflow Kanban board — localhost server, multi-worktree             |
+| `/sk:debug`             | Investigate and debug issues (bug fix entry point)                             |
+| `/sk:e2e`               | E2E behavioral verification using agent-browser (final quality gate)           |
+| `/sk:eval`              | Define, run, and report on evaluations for agent reliability                   |
+| `/sk:execute-plan`      | Execute `tasks/todo.md` checkboxes in batches                                  |
+| `/sk:fast-track`        | Abbreviated workflow for small changes — skip planning, keep all gates         |
+| `/sk:features`          | Sync feature specs with shipped implementation                                 |
+| `/sk:finish-feature`    | Changelog + PR creation                                                        |
+| `/sk:frontend-design`   | UI mockup before implementation. Prompts to create Pencil visual mockup        |
+| `/sk:gates`             | Run all quality gates in optimized parallel batches                            |
+| `/sk:health`            | Harness self-audit scorecard (7 categories, 0-70)                              |
+| `/sk:hotfix`            | Emergency fix workflow — skip design/TDD, quality gates enforced               |
+| `/sk:learn`             | Extract reusable patterns from sessions into learned instincts                 |
+| `/sk:lint`              | Run Pint + PHPStan + Rector + ESLint + Prettier + dep audits                   |
+| `/sk:perf`              | Performance audit — bundle, N+1, Core Web Vitals, memory                       |
+| `/sk:release`           | Version bump + changelog + tag                                                 |
+| `/sk:resume-session`    | Resume a previously saved session with full context restoration                |
+| `/sk:retro`             | Post-ship retrospective: velocity, blockers, action items                      |
+| `/sk:reverse-doc`       | Generate architecture/design docs from existing code                           |
+| `/sk:review`            | Self-review with simplify pre-pass + multi-dimensional review                  |
+| `/sk:safety-guard`      | Protect against destructive ops (careful/freeze/guard modes)                   |
+| `/sk:save-session`      | Save current session state for cross-session continuity                        |
+| `/sk:schema-migrate`    | Database migration analysis                                                    |
+| `/sk:scope-check`       | Compare implementation against plan, detect scope creep                        |
+| `/sk:security-check`    | OWASP security audit on changed files                                          |
+| `/sk:seo-audit`         | SEO audit — dual-mode (source templates + dev server), ask-before-fix          |
+| `/sk:setup-optimizer`   | Diagnose + update workflow + enrich CLAUDE.md                                  |
+| `/sk:smart-commit`      | Conventional commit with approval                                              |
+| `/sk:start`             | Smart entry point — classifies task, routes to optimal flow/mode/agents        |
+| `/sk:status`            | Show workflow + task status                                                    |
+| `/sk:team`              | Parallel domain agents (backend + frontend + QA) for full-stack tasks          |
+| `/sk:test`              | Run Pest (BE) + Vitest (FE) with coverage                                      |
+| `/sk:update-task`       | Mark task done and log completion                                              |
+| `/sk:write-plan`        | Write decision-complete plan into `tasks/todo.md`                              |
+| `/sk:write-tests`       | TDD: Write failing tests before implementation                                 |
+| `npm run dev`           | Vite dev server                                                                |
+| `npm run build`         | Vite production build                                                          |
+| `npm run build:ssr`     | Vite production build + SSR                                                    |
+| `npm run lint`          | ESLint fix                                                                     |
+| `npm run lint:check`    | ESLint check (no fix)                                                          |
+| `npm run format`        | Prettier format `resources/`                                                   |
+| `npm run format:check`  | Prettier check (no fix)                                                        |
+| `npm run test`          | Vitest run                                                                     |
+| `npm run test:coverage` | Vitest with coverage                                                           |
+| `npm run types:check`   | TypeScript type check (`tsc --noEmit`)                                         |
 
 ## Project Conventions
 
@@ -366,22 +391,23 @@ Never retry the same failing approach.
 
 ## Key Actions (app/Actions/)
 
-38 actions across domains:
+42 actions across domains:
 
-Server: `TestServerConnection`, `CheckServiceStatus`, `GenerateSshKeyPair`, `RebootServer`, `SyncServerStatus`
+Server: `TestServerConnection`, `CheckServiceStatus`, `GenerateSshKeyPair`, `RebootServer`, `SyncServerStatus`, `DeleteServer`
 Sites: `ProvisionSite`, `InstallRuntime`, `DetectProjectRuntime`, `SetupDefaultEnvVars`, `DeleteSite`, `CheckSiteHealth`, `ScanProject`
 Deploy: `ManageWorker`, `ManageScheduler`, `LogActivity`, `DiagnoseDeployment`
 Database: `CreateDatabase`, `CreateDatabaseUser`, `LinkDatabaseToSite`, `UnlinkDatabaseFromSite`
 WordPress: `DownloadWordPress`, `GenerateWpConfig`, `ProvisionWordPressDatabase`
+Firewall/SSL: `GetFirewallRules`, `ManageFirewallRule`, `GetSslCertificates`
 Mail: `ProvisionMailServer`, `ConfigureMailDomain`, `ProvisionMailbox`, `ProvisionMailAlias`, `RemoveMailbox`, `RemoveMailAlias`, `RemoveMailDomain`, `RequestMailCertificate`, `GenerateDkimKeyPair`, `EnableSpamFiltering`, `DisableSpamFiltering`, `EnableWebmail`, `DisableWebmail`
 Waitlist: `JoinWaitlist`, `InviteFromWaitlist`
 Auth: `Actions/Fortify/` (registration, password reset, profile)
 
 ## Key Jobs (app/Jobs/)
 
-19 queued jobs:
+21 queued jobs:
 
-`ProvisionServer`, `BootstrapServer`, `ProvisionSiteJob`, `DeploySite`, `DeployWordPress`, `RollbackDeployment`, `CreateDatabaseJob`, `BackupDatabase`, `RestoreDatabase`, `ImportDatabase`, `LinkDatabaseToSiteJob`, `RequestSslCertificate`, `CollectServerMetrics`, `ProvisionMailServerJob`, `ProvisionMailboxJob`, `ProvisionMailAliasJob`, `RequestMailCertificateJob`, `ToggleSpamFilteringJob`, `ToggleWebmailJob`
+`ProvisionServer`, `BootstrapServer`, `ProvisionSiteJob`, `DeploySite`, `DeployWordPress`, `RollbackDeployment`, `CreateDatabaseJob`, `BackupDatabase`, `RestoreDatabase`, `ImportDatabase`, `LinkDatabaseToSiteJob`, `RequestSslCertificate`, `RequestDomainSslCertificate`, `CollectServerMetrics`, `DestroyProviderServer`, `ProvisionMailServerJob`, `ProvisionMailboxJob`, `ProvisionMailAliasJob`, `RequestMailCertificateJob`, `ToggleSpamFilteringJob`, `ToggleWebmailJob`
 
 ## Routes
 
@@ -405,7 +431,7 @@ app/
 ├── Enums/            # Backed enums (MailMode)
 ├── Events/           # Broadcast events (BootstrapLogUpdated, DeployLogUpdated, ImportProgressUpdated, ServerMetricsUpdated, ServiceStatusUpdated)
 ├── Http/
-│   ├── Controllers/  # Thin — delegate to Actions (22 controllers + Settings/Profile, Settings/Security)
+│   ├── Controllers/  # Thin — delegate to Actions (23 controllers + Settings/Profile, Settings/Security)
 │   └── Requests/     # Form requests (StoreDatabase, StoreProject, StoreServer, StoreSite, StoreProviderCredential, DeleteSite, DeployFromPlan, ImportDatabase, StoreWaitlist, TwoFactorAuthentication + Settings/)
 ├── Jobs/             # Queued jobs (19 jobs)
 ├── Models/           # Eloquent models (20 models)
